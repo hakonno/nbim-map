@@ -90,6 +90,7 @@ export default function Atlas() {
     [compare, setCompare] = useState(false),
     [filters, setFilters] = useState(false),
     [info, setInfo] = useState(false);
+  const [lastViewed, setLastViewed] = useState<string | null>(null);
   const [lastTitle, setLastTitle] = useState("");
   const [selection, select] = useState<string | null>(null),
     [focus, setFocus] = useState<Camera | null>(null),
@@ -265,6 +266,7 @@ export default function Atlas() {
     }
   }, [detailId]);
   function backToList() {
+    setLastViewed(detailId);
     restoreList.current = true;
     select(null);
     setLastTitle("");
@@ -698,6 +700,7 @@ export default function Atlas() {
                     briefly collapses the panel and resets its scroll position. */}
                 {snapshot && (
                   <PropertyList
+                    lastViewed={lastViewed}
                     listActive={listActive}
                     visible={visible}
                     country={country}

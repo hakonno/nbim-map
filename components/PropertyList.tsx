@@ -29,6 +29,7 @@ const icons: Record<string, typeof Building2> = {
 };
 
 export function PropertyList({
+  lastViewed,
   listActive,
   visible,
   country,
@@ -47,6 +48,7 @@ export function PropertyList({
   onMore,
   onDirectory,
 }: {
+  lastViewed: string | null;
   listActive: boolean;
   visible: SearchPoint[];
   country: string;
@@ -130,16 +132,21 @@ export function PropertyList({
             return (
               <button
                 className="property row"
+                data-last-viewed={lastViewed === p.id || undefined}
                 key={p.id}
                 onClick={() => open(p.id)}
               >
-                <span>
-                  <Icon />
+                <span className="property-type">
+                  <Icon aria-hidden="true" />
+                  {p.sector}
                 </span>
                 <div>
                   <b>{nameOf(p)}</b>
-                  <small>
-                    {p.city} · {p.sector}
+                  <small className="property-location">
+                    <span>{p.city}</span>
+                    {lastViewed === p.id && (
+                      <span className="last-viewed">Last viewed</span>
+                    )}
                   </small>
                 </div>
                 <div className="stake">

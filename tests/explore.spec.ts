@@ -446,6 +446,14 @@ test("stake counts follow other filters and remain usable after scrolling", asyn
   await page.getByRole("button", { name: "Back", exact: true }).click();
   await expect(row).toBeInViewport();
   expect(await panel.evaluate((el) => el.scrollTop)).toBe(offset);
+  await expect(row.getByText("Last viewed")).toBeVisible();
+  await expect(row.locator(".property-type")).toHaveText("Office");
+  const next = page.locator(".property").nth(43);
+  await next.click();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(next.getByText("Last viewed")).toBeVisible();
+  await expect(page.getByText("Last viewed")).toHaveCount(1);
+  await expect(row.locator("time")).toBeVisible();
 });
 
 test("phone tabs keep the full history reachable by touch", async ({

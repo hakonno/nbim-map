@@ -95,8 +95,7 @@ header {
 .brand strong {
   font-weight: 480;
 }
-.brand span,
-.property > span {
+.brand span {
   display: grid;
   place-items: center;
   border-radius: 10px;
@@ -418,10 +417,42 @@ footer a {
   color: #8799a8;
   width: 15px;
 }
-.property > span {
+.property-type {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  flex: 0 0 60px;
+  padding: 5px 0;
+  border-radius: 9px;
   background: #e7f4f3;
-  color: var(--sea);
-  flex-shrink: 0;
+  color: #086a65;
+  font-size: 10px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+.property[data-last-viewed] {
+  background: #fff8e9;
+  box-shadow: 0 0 0 6px #fff8e9;
+  clip-path: inset(0 -6px);
+}
+.property[data-last-viewed]:focus-visible {
+  outline-offset: -2px;
+}
+.property .property-location {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 6px;
+  overflow-wrap: anywhere;
+}
+.last-viewed {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: #ffe6ab;
+  color: #7d4605;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 .property div {
   min-width: 0;
