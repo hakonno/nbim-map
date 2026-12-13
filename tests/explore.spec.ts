@@ -650,3 +650,26 @@ test("browse the Rome campus and return without needing a map", async ({
   await expect(page.locator("h1")).toContainText("Cadiz");
   await expect(neighbours).toHaveCount(0);
 });
+
+test("archive links advertise their own address and the shared preview image", async ({
+  page,
+}) => {
+  const path = "/property/prop_be52815df202cf";
+  await page.goto(path);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    new RegExp(path + "$"),
+  );
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+    "content",
+    new RegExp(path + "$"),
+  );
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    /\/opengraph-image/,
+  );
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+    "content",
+    "summary_large_image",
+  );
+});

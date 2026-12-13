@@ -9,6 +9,20 @@ export function pageMetadata(path: string, title: string, description: string) {
     title: path === "/" ? { absolute: title } : title,
     description,
     alternates: { canonical: path },
-    openGraph: { url: path, title, description, siteName: SITE_NAME },
+    // Setting page-level Open Graph fields replaces the inherited image on
+    // nested routes. Reference the shared static image on every archive page.
+    openGraph: {
+      url: path,
+      title,
+      description,
+      siteName: SITE_NAME,
+      images: [
+        { url: "/opengraph-image", width: 1200, height: 630, alt: SITE_NAME },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image" as const,
+      images: ["/opengraph-image"],
+    },
   };
 }

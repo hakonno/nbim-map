@@ -1,9 +1,8 @@
 import { pageMetadata } from "../../siteMetadata";
-import { period } from "@/lib/atlas";
 import { Brand } from "@/components/Brand";
 import { Facts, History } from "@/components/History";
 import { records, archive, cityKey } from "@/lib/archive";
-import { nameOf, slug } from "@/lib/atlas";
+import { nameOf, period, slug } from "@/lib/atlas";
 import { notFound } from "next/navigation";
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -12,15 +11,16 @@ export function generateStaticParams() {
 type Props = { params: Promise<{ id: string }> };
 export async function generateMetadata({ params }: Props) {
   const { id } = await params;
-  const p = records.get(id)?.[0].point;
-  if (!p) notFound();
+  const latest = records.get(id)?.[0];
+  if (!latest) notFound();
+  const { point: p, date } = latest;
   const name = nameOf(p);
   const place =
     name.toLowerCase() === p.city.toLowerCase() ? p.country : p.city;
   return pageMetadata(
     "/property/" + id,
     name + " · " + place,
-    `On ${period(records.get(id)![0].date)}, Norway’s oil fund reported a ${p.ownership}% stake in ${p.address}, ${p.country}. Explore the ownership history.`,
+    `On ${period(date)}, Norway’s oil fund reported a ${p.ownership}% stake in ${p.address}, ${p.country}. Explore the ownership history.`,
   );
 }
 export default async function Page({ params }: Props) {
