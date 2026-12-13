@@ -13,8 +13,8 @@ We appreciate your interest in contributing! Here's how you can help:
 
 - Run dev server: `npm run dev`
 - Run linter: `npm run lint`
-- Run tests: `npm run test` (if tests are added)
-- Run data pipeline: `npm run pipeline` (requires raw data CSV)
+- Run tests: `npm run build && npm test`
+- Run data pipeline: `npm run import -- --dry-run`
 
 ## Code Style
 
@@ -40,7 +40,7 @@ Please create an issue with:
 ## Data
 
 If you're adding new data or modifying the pipeline:
-- Document changes to `scripts/pipeline.mjs`
+- Document changes to `scripts/import.mjs`
 - Test with sample data
 - Ensure coordinates are accurate
 

@@ -1,96 +1,58 @@
-# NBIM Investment Map
+# NBIM Real Estate Map
 
-Interactive map of NBIM real estate investments, with city-level and property-level views.
+Explore the unlisted real estate portfolio of Norway’s sovereign wealth fund. The map and directory use [NBIM disclosures](https://www.nbim.no/en/investments/all-investments/). This independent project is not affiliated with NBIM.
 
-## Tech
+## Development
 
-- Next.js 16
-- React 19
-- TypeScript
-- MapLibre GL
-- Playwright
+Use Node.js 22.23 or a newer supported LTS and npm.
 
-## Run Locally
-
-```bash
-npm install
+```sh
+npm ci
 npm run dev
 ```
 
-Open http://localhost:3000
+For a production check, run the following commands in order.
 
-## Scripts
-
-```bash
-npm run dev
-npm run build
-npm run start
+```sh
 npm run lint
-npm run test
-npm run dataset:activate -- --year 2026 --source /path/to/re_20261231.csv
-npm run pipeline
-npm run pipeline:properties
-npm run pipeline:cities
+npm run build
+npx playwright install chromium
+npm test
+npm start
 ```
 
-## Base Map
+The browser tests serve the static build on port 3478. Rebuild after editing the app or data.
 
-The map is MapLibre GL over an ordered chain of interchangeable basemap
-providers (`components/map/gl/basemapProviders.ts`). Every tier renders through
-the same engine, so clustering, callouts, hover labels, tilt and camera framing
-behave identically on all of them:
+## Architecture decision
 
-| Tier | Provider | Key | 3D buildings |
-| --- | --- | --- | --- |
-| 1 | MapTiler `streets-v2` | `MAPTILER_API_KEY` | yes |
-| 2 | [OpenFreeMap](https://openfreemap.org) Liberty (vector) | none | yes |
-| 3 | OpenStreetMap raster tiles | none | no (raster has no building geometry) |
+The site has no mutable user accounts or per-request data requirements. Next.js exports the directory and permanent property URLs as static HTML. React loads a single dated snapshot for the map. A comparison loads one more period on demand. The ownership series is generated before builds and loaded on the first detail view. MapLibre uses OpenFreeMap Positron and a single style. The list remains usable without WebGL or a working basemap.
 
-The map opens on the first tier it can use and drops to the next one by itself
-when a style or tile request comes back 401/402/403/429 (rejected key, spent
-credits), fails outright, or never arrives. The swap happens in place — same map
-instance, same camera, markers re-added onto the new style — so a reader mid-session
-only sees the basemap art change. Only a browser without WebGL, or every tier
-failing, falls back to the list-only view.
+Serve the contents of `out/` with clean URLs resolving to the corresponding HTML files. No database, map key, app server, scheduled server functions or runtime ingestion are required. Cache content-hashed files under `/holdings/` long term. Revalidate HTML and `history.json` on each release.
 
-Set `MAP_PROVIDER=openfreemap` (or `osm`) to pin a keyless tier without touching
-the key, and `MAPTILER_API_KEY` is optional: leave it blank and tier 2 leads.
-The container element carries `data-basemap="<tier id>"` so the tier in use is
-visible in devtools.
+## Updating data
 
-## Data Pipeline
+```sh
+npm run check:releases
+npm run import -- --dry-run
+npm run import
+npm run build
+npm test
+```
 
-The pipeline reads raw CSV input from `data/raw/<year>/` (based on `data/active-dataset.json`) and generates:
+Discovery reads the public NBIM holdings index. The weekly read-only check exits with code 2 when a newer reporting period is available. GitHub Actions surfaces that as a failed check. Notification delivery follows repository settings. No publication is automatic. Scheduled workflows only run from the default branch and may be suspended after inactivity. Use the manual check before a planned release.
 
-- `data/releases/<active-year>/properties.json`
-- `data/releases/<active-year>/property-coordinates.json`
-- `data/releases/<active-year>/geocode-cache.json`
-- `data/releases/<active-year>/cities.json`
-- `data/releases/<active-year>/realestate.json` (normalized graph: countries -> cities -> properties)
+Import defaults to the newest published date. Import missed periods individually, oldest first. Use an explicit date to check a revised disclosure or supply a local CSV for comparison with the live map data.
 
-For runtime convenience, active snapshots are mirrored to:
+```sh
+npm run import -- --date 2026-06-30 --source data/raw/2026-06-30/re_20260630.csv --dry-run
+```
 
-- `data/cities.json`
-- `data/realestate.json`
+The importer verifies the CSV against the same period’s official JSON, checks geographic records, writes the raw CSV and content-hashed snapshot, then replaces the manifest last. Review changes in Git, including unusual count changes, before publishing. If a release is revised, review and remove any superseded unreferenced snapshot. Reverting the release commit restores the previous manifest. Restart the dev server after an import.
 
-`data/realestate.json` is optimized for ID-based lookups and deduplicated country-level values. It includes dictionaries for repeated property strings (`partnerships`, `sectors`) and references those values by numeric IDs.
+## Reading the numbers
 
-For a simple file-by-file data overview and yearly update flow, see `data/README.md`.
-
-## Deployment
-
-Deploy directly on Vercel by importing this repository.
-
-## Data Disclaimer
-
-This is an independent project using publicly available data. It is not affiliated with Norges Bank Investment Management (NBIM). Data may be inaccurate.
-
-Source: [NBIM holdings data (31 Dec 2025)](https://www.nbim.no/en/investments/all-investments/#/2025-12-31/2-real_estate)
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## License
-
-MIT. See [LICENSE](LICENSE).
+- Dates are reporting cutoffs. A change of status between cutoffs does not establish a trade or its execution date.
+- Property IDs follow NBIM across periods. The legacy map preserves existing public URLs. Changed source IDs can cause an apparent removal and addition.
+- Ownership is the reported stake. A missing record is distinct from a 0% holding. The map excludes non-geographic fund interests. Country totals are in NOK, counted once per country, including the separate international fund bucket in the portfolio value.
+- The last address component supplies the city. Earlier records can have unspecified cities. Locations are approximate. The known missing west sign for Americas Tower is corrected only for the exact source ID and longitude.
+- The map does not send search text, location coordinates or property IDs to an analytics service. Optional event counts are disabled unless `NEXT_PUBLIC_METRICS_URL` is set before build. Only fixed event names are sent via credential-free POST with no referrer. An operator must evaluate the receiving service’s logging, privacy and retention before enabling it. Tile providers receive requests for the viewed area.

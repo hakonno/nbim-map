@@ -43,7 +43,7 @@ const childSchema = z.looseObject({
   id: z.string().min(1),
   n: z.string().min(1),
   s: z.string().min(1),
-  o: z.number().finite(),
+  o: z.number().min(0).max(100),
   la: z.number().finite().optional(),
   lo: z.number().finite().optional(),
 });

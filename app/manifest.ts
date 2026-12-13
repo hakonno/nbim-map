@@ -9,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: SITE_DESCRIPTION,
     start_url: "/",
     display: "standalone",
-    background_color: "#12117b",
-    theme_color: "#12117b",
+    background_color: "#102d44",
+    theme_color: "#102d44",
     lang: "en",
     icons: [
       {
@@ -33,3 +33,4 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
   };
 }
+export const dynamic = "force-static";
