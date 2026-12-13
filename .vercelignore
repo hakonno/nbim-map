@@ -1,24 +1,12 @@
-# Build-only raw source data and pipeline artifacts
 data/raw/
-data/releases/
-# NOTE: active-dataset.json is imported at build time (app/siteMetadata.ts for
-# DATASET_YEAR), so it must ship to Vercel — do not add it here.
-data/cities.test.json
-data/properties.json
-data/properties.test.json
-data/property-coordinates.json
-data/property-coordinates.test.json
-data/geocode-cache.json
-data/geocode-cache.test.json
-data/city-coordinates.json
-data/realestate.json
-
-# Local testing and preprocessing tooling not needed by Next runtime build
+data/legacy.json
 tests/
-scripts/
 playwright.config.ts
-
-# Local agent/context docs
 .agents/
 AGENTS.md
 CLAUDE.md
+.claude/
+skills-lock.json
+devtools/
+test-results/
+playwright-report/

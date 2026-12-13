@@ -1,96 +1,86 @@
-# NBIM Investment Map
+# NBIM Real Estate Map
 
-Interactive map of NBIM real estate investments, with city-level and property-level views.
+Explore the unlisted real estate holdings of Norway’s sovereign wealth fund. Search for a building, check the fund’s stake over time or compare two [NBIM disclosures](https://www.nbim.no/en/investments/all-investments/). This independent project is not affiliated with NBIM.
 
-## Tech
+[Contributing](CONTRIBUTING.md) · [Data guide](docs/data.md) · [NBIM fields and financial measures](docs/nbim-fields.md) · [Software license](LICENSE)
 
-- Next.js 16
-- React 19
-- TypeScript
-- MapLibre GL
-- Playwright
+## Development
 
-## Run Locally
+Use a current Node.js 22 or 24 release and npm. From a fresh checkout, run the following commands.
 
-```bash
-npm install
+```sh
+npm ci
 npm run dev
 ```
 
-Open http://localhost:3000
+Open [localhost:3000](http://localhost:3000). The repository includes the holdings. You need no account, API key or local configuration. The basemap requires internet access. Choose **Satellite** for [imagery and coverage](docs/data.md#satellite-and-aerial-imagery). Enable **Follow year** to see annual mosaics where available. The default satellite imagery is licensed for noncommercial use. Search and the list still work if the map fails.
 
-## Scripts
+Property cards on the map and in the list show the property type under its icon. The stake is the fund’s reported ownership share in that property.
 
-```bash
-npm run dev
-npm run build
-npm run start
-npm run lint
-npm run test
-npm run dataset:activate -- --year 2026 --source /path/to/re_20261231.csv
-npm run pipeline
-npm run pipeline:properties
-npm run pipeline:cities
+On a phone, tap a marker and choose **View details** on its card. Use the arrows beside the date to step through reports or tap the date to jump. On desktop the chart shows the worldwide property count by disclosure.
+
+Open **Nearby properties** in a property's single-disclosure view to explore up to five other holdings within 10 km. Distances use the reported coordinates and ignore list filters. Back returns to the starting building, then to the list. No location permission is needed.
+
+Map edge buttons show up to two groups beyond the viewport, using the current filters. At world scale they include distant places such as Japan. Zoom in and only the next 45% of the screen beyond each edge is considered. Choose an arrow to reframe the map without applying a filter.
+
+**Near me** uses a single location reading, clears filters and keeps the selected disclosure. The blue marker shows your approximate position. The nearest property is named on the map and outlined in blue when its pin is visible. Tap the distance to open its details. Nearby properties in the map view are sorted by straight-line distance. Distances are estimates, not walking or driving directions. Reset the map to clear the location.
+
+The mobile map summary shows the global count and its net change since the preceding report. Zoom into a city to see how many properties are in view and tap the summary to list them. Searches and filters keep their own result counts. A net change counts reported properties and does not establish purchases or sales.
+
+**Properties** lets you search, narrow the results and inspect ownership history. **Back** returns to your place in the list and marks the last property you viewed. Closing a map preview without opening the details leaves the marker in place. Reloading the page clears it. **Changes** compares two disclosures. The date at the top applies across tabs.
+
+Try searching for **Americas Tower**. Select the building and switch between June 2026 and December 2025. The map keeps its position and the panel stays visible while new data loads. Open **Changes** to compare the whole portfolio. A missing record does not prove a sale, and a disclosure date is not a transaction date.
+
+Use the currency selector beside the amount for NBIM’s own NOK or USD figures. Select the amount below the counts to explore unlisted real estate market value over time. Switch between NOK and USD, compare country or regional allocations and download the full series as CSV. [The worked example](docs/nbim-fields.md#worked-example-for-30-june-2026) explains why the holdings subtotal differs from market value.
+
+Use **Search in** to choose a disclosure. Select **×** next to the date to search every disclosure. Results show the latest matching observation for each ID. Open a result for its dated NBIM listing, ownership changes and complete list of observations. [How to read the history](docs/data.md#reading-a-property).
+
+## Verify a build
+
+```sh
+npx playwright install chromium
+npm run verify
+npm start
 ```
 
-## Base Map
+Verification runs lint, builds the static site, validates the data and runs desktop and mobile Chromium tests. The test server uses port 3478 by default. After verification, `npm start` serves the production build at the address printed in the terminal. See [testing and troubleshooting](CONTRIBUTING.md#test-a-change) for faster checks.
 
-The map is MapLibre GL over an ordered chain of interchangeable basemap
-providers (`components/map/gl/basemapProviders.ts`). Every tier renders through
-the same engine, so clustering, callouts, hover labels, tilt and camera framing
-behave identically on all of them:
+## Updating data
 
-| Tier | Provider | Key | 3D buildings |
-| --- | --- | --- | --- |
-| 1 | MapTiler `streets-v2` | `MAPTILER_API_KEY` | yes |
-| 2 | [OpenFreeMap](https://openfreemap.org) Liberty (vector) | none | yes |
-| 3 | OpenStreetMap raster tiles | none | no (raster has no building geometry) |
+Check for new dates whenever you expect a release. NBIM’s publication schedule can change.
 
-The map opens on the first tier it can use and drops to the next one by itself
-when a style or tile request comes back 401/402/403/429 (rejected key, spent
-credits), fails outright, or never arrives. The swap happens in place — same map
-instance, same camera, markers re-added onto the new style — so a reader mid-session
-only sees the basemap art change. Only a browser without WebGL, or every tier
-failing, falls back to the list-only view.
+```sh
+npm run check:releases
+npm run import -- --dry-run
+```
 
-Set `MAP_PROVIDER=openfreemap` (or `osm`) to pin a keyless tier without touching
-the key, and `MAPTILER_API_KEY` is optional: leave it blank and tier 2 leads.
-The container element carries `data-basemap="<tier id>"` so the tier in use is
-visible in devtools.
+The check exits with code 2 if it finds a newer date. A dry run previews the latest release without writing files. If multiple dates are missing, import them oldest first with `npm run import -- --date YYYY-MM-DD`. For a single new release, run the following commands after reviewing the preview.
 
-## Data Pipeline
+```sh
+npm run import
+git status --short
+npm run verify
+```
 
-The pipeline reads raw CSV input from `data/raw/<year>/` (based on `data/active-dataset.json`) and generates:
+Review the CSV, snapshot and manifest together. Restart the dev server after importing. The [data guide](docs/data.md) covers local CSVs, same-date revisions, rollback and the weekly discovery workflow.
 
-- `data/releases/<active-year>/properties.json`
-- `data/releases/<active-year>/property-coordinates.json`
-- `data/releases/<active-year>/geocode-cache.json`
-- `data/releases/<active-year>/cities.json`
-- `data/releases/<active-year>/realestate.json` (normalized graph: countries -> cities -> properties)
+## How it works
 
-For runtime convenience, active snapshots are mirrored to:
+Next.js builds the directory and permanent property URLs as static HTML. The interactive map loads one dated snapshot and fetches a second for comparisons. Opening a property or a results list loads the shared ownership history. “First listed” is the earliest observation in this archive. Search uses the disclosure shown below the input. MapLibre uses a single OpenFreeMap Positron style. The site needs no runtime database or application server.
 
-- `data/cities.json`
-- `data/realestate.json`
+Serve `out/` from the site root with clean URLs resolving to the corresponding HTML files. Cache content-hashed snapshots under `/holdings/` long term. Revalidate HTML, `/search.json`, `/portfolio.csv` and `/holdings/history.json` on each release.
 
-`data/realestate.json` is optimized for ID-based lookups and deduplicated country-level values. It includes dictionaries for repeated property strings (`partnerships`, `sectors`) and references those values by numeric IDs.
+## Configuration and privacy
 
-For a simple file-by-file data overview and yearly update flow, see `data/README.md`.
+Both settings in [the example environment file](.env.example) are optional and public. Set them before building. Never put secrets in either value.
 
-## Deployment
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | Set the public origin for metadata and the sitemap when hosting a fork. |
+| `NEXT_PUBLIC_METRICS_URL` | Enable optional event counts by supplying a receiving endpoint. Empty by default. |
 
-Deploy directly on Vercel by importing this repository.
+Production builds on Vercel keep [Web Analytics](https://vercel.com/docs/analytics) for page views. [The page filter](components/PageAnalytics.tsx) strips query strings and fragments and groups individual property URLs. Search and disclosure changes stay on the same page. Local builds and previews omit the analytics component. The site sends only the origin in the HTTP referrer header.
 
-## Data Disclaimer
+When event counts are enabled at build time, About explains what the browser sends. The separate optional [event sender](lib/atlas.ts) posts a fixed event name as plain text without credentials or a referrer. It sends no search terms, property IDs or coordinates. Counts describe actions, not unique people. A filter counts when selected, a search when typing begins and Near me when a location is returned. For a cross-origin endpoint, allow the site origin and accept plain-text POST bodies from the [fixed event list](lib/atlas.ts). The repository includes no collector. Review server logging and retention before enabling it. The tile provider receives requests for the viewed area.
 
-This is an independent project using publicly available data. It is not affiliated with Norges Bank Investment Management (NBIM). Data may be inaccurate.
-
-Source: [NBIM holdings data (31 Dec 2025)](https://www.nbim.no/en/investments/all-investments/#/2025-12-31/2-real_estate)
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## License
-
-MIT. See [LICENSE](LICENSE).
+The [MIT license](LICENSE) covers the software. See [source attribution](docs/data.md#source-attribution) for the holdings and basemap.

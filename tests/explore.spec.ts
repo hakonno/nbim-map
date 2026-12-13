@@ -1,403 +1,775 @@
-import { test, expect, type Page } from '@playwright/test';
-
-/**
- * Regression suite for the explore homepage (unified map + filterable list).
- *
- * The map is MapLibre GL over a chain of interchangeable basemap providers
- * (MapTiler -> OpenFreeMap -> OpenStreetMap raster); only a browser without
- * WebGL, or every provider failing, drops it to a list-only view. Map
- * assertions therefore still check availability first. List, search, and
- * detail flows are asserted unconditionally — they must work everywhere.
- *
- * Mobile projects (Pixel 5 / iPhone 12, < 768px) default to a full-screen map
- * with a floating Map/List pill; the list pane is display-hidden until the
- * pill's List button is tapped. Helpers below normalize that difference.
- */
-const PROVIDER_HOSTS: Record<string, string> = {
-  maptiler: 'api.maptiler.com',
-  openfreemap: 'tiles.openfreemap.org',
-  osm: 'tile.openstreetmap.org',
-};
-
-/** The basemap tier the map is actually painting with. */
-async function activeBasemap(page: Page): Promise<string | null> {
-  return page.locator('[data-basemap]').first().getAttribute('data-basemap');
+import { test, expect, type Page } from "@playwright/test";
+import releases from "../data/releases.json";
+async function mobileTab(page: Page, name: "Map" | "Properties") {
+  const nav = page.getByRole("navigation", { name: "Mobile" });
+  if (await nav.isVisible())
+    await nav.getByRole("button", { name, exact: true }).click();
 }
-
-function isMobileViewport(page: Page): boolean {
-  const viewport = page.viewportSize();
-  return viewport ? viewport.width < 768 : false;
-}
-
-async function gotoExplore(page: Page) {
-  await page.goto('/');
-  // The brand link renders server-side — proof the app shell is up.
-  await expect(page.getByRole('link', { name: /NBIM Real Estate Map/ })).toBeVisible({
-    timeout: 30_000,
-  });
-}
-
-/**
- * The map chunk is dynamically imported behind a skeleton, so availability
- * can only be decided by waiting: canvas attached => available; the wait
- * timing out => fallback (no WebGL) or genuinely broken map, which
- * dedicated tests cover. Never call this before deciding to skip.
- */
-async function waitForMapAvailability(page: Page, timeoutMs = 20_000): Promise<boolean> {
-  try {
-    await page.locator('.maplibregl-canvas').waitFor({ state: 'visible', timeout: timeoutMs });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** Mobile defaults to the map surface; the list must be summoned via the pill. */
-async function ensureListVisible(page: Page) {
-  if (!isMobileViewport(page)) return;
-  const listButton = page.getByRole('button', { name: /^List\b/ });
-  if (await listButton.isVisible().catch(() => false)) {
-    await listButton.click();
-  }
-  // Either way (pill tap or list-only fallback) the search box must appear.
-  await expect(page.getByLabel('Search properties')).toBeVisible({ timeout: 10_000 });
-}
-
-/** FilterBar's live result counter, e.g. "1,388 properties" / "94 of 1,388 properties". */
-function resultSummary(page: Page) {
+function disclosure(page: Page) {
   return page
-    .locator('[aria-live="polite"]')
-    .filter({ hasText: /of|properties$/ })
-    .last();
+    .locator(
+      'select[aria-label="Active disclosure"]:visible, .timeline select:visible',
+    )
+    .first();
 }
 
-function parseCount(text: string): number {
-  const match = text.match(/([\d,]+)/);
-  return match ? parseInt(match[1].replace(/,/g, ''), 10) : 0;
-}
-
-test.describe('explore homepage', () => {
-  test('loads without uncaught page errors', async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-
-    await gotoExplore(page);
-    await ensureListVisible(page);
-
-    const search = page.getByLabel('Search properties');
-    await search.fill('London');
-    await page.getByRole('button', { name: 'Clear search' }).click();
-
-    // Give late async work (map load, tile errors) a moment to surface.
-    await page.waitForTimeout(2_000);
-    expect(errors, `uncaught errors:\n${errors.join('\n')}`).toHaveLength(0);
+test("map 403 leaves a searchable, linked portfolio with history", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("https://tiles.openfreemap.org/**", (r) =>
+    r.fulfill({ status: 403, headers: { "access-control-allow-origin": "*" } }),
+  );
+  await page.goto("/?date=2026-06-30");
+  await expect(page.getByText("Map unavailable")).toBeVisible({
+    timeout: 16000,
   });
-
-  test('map initializes against the active basemap provider', async ({ page }) => {
-    const hosts = new Set<string>();
-    page.on('request', (request) => {
-      // A GL style pulls everything (style JSON, tiles, glyphs, sprites) from
-      // its provider — any request proves the wiring, so don't pattern-match
-      // raster z/x/y paths that vector tiles won't have.
-      try {
-        hosts.add(new URL(request.url()).hostname);
-      } catch {
-        // Ignore malformed/non-standard request URLs.
-      }
+  await mobileTab(page, "Properties");
+  await page.getByLabel("Search holdings").fill("Americas Tower");
+  await page.locator(".property").first().click();
+  await expect(
+    page.getByRole("heading", { name: "Americas Tower" }),
+  ).toBeVisible();
+  await expect(
+    page.locator(".history a").filter({ hasText: "30 Jun 2026" }),
+  ).toContainText("95%");
+  await expect(page.getByText("Google Maps")).toHaveAttribute(
+    "href",
+    /-73.98285/,
+  );
+  await expect(page.getByText("Full property page")).toHaveCount(0);
+  await page.goto("/property/prop_f223a4f4ee1d7d");
+  await expect(page).toHaveURL(/property\/prop_f223a4f4ee1d7d/);
+  await page.getByText("Show on map").click();
+  await expect(page.locator("h1")).toHaveText("Americas Tower");
+  expect(errors).toEqual([]);
+});
+test("inspect a fixed period, compare disclosures and open removed assets", async ({
+  page,
+}) => {
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  await page.goto("/?date=2026-06-30");
+  await mobileTab(page, "Properties");
+  await expect(page.locator(".stats")).toContainText("1,624");
+  await page.getByRole("button", { name: "Changes", exact: true }).click();
+  await expect(page.locator(".deltas b")).toHaveText(["240", "4", "0"]);
+  await page.getByText("No longer listed").click();
+  await expect(page.locator(".property")).toHaveCount(4);
+  await page.locator(".property").first().click();
+  await expect(page.locator("dl")).toContainText("31 Dec 2025");
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByLabel("Compare from").selectOption({ label: "31 Dec 2024" });
+  await page.getByText("Stake changed").click();
+  await expect(page.locator(".property strong").first()).toContainText("→");
+});
+test("filters, date controls and a delayed basemap", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("https://tiles.openfreemap.org/**", async (route) => {
+    if (route.request().url().includes("styles/")) {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await route.fulfill({
+        json: {
+          version: 8,
+          sources: {},
+          glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+          layers: [],
+        },
+        headers: { "access-control-allow-origin": "*" },
+      });
+    } else
+      await route.fulfill({
+        status: 403,
+        headers: { "access-control-allow-origin": "*" },
+      });
+  });
+  await page.goto("/?date=2026-06-30");
+  await mobileTab(page, "Properties");
+  await expect(page.locator(".country").first()).toBeVisible();
+  await page.getByLabel("Filters", { exact: true }).click();
+  await page.getByLabel("Country", { exact: true }).selectOption("Japan");
+  await expect(page.locator(".property")).toHaveCount(6);
+  await page.getByLabel("Search holdings").fill("Otemachi");
+  await expect(page.locator(".property")).toHaveCount(1);
+  await mobileTab(page, "Map");
+  await expect(page.locator("canvas")).toBeVisible();
+  await mobileTab(page, "Properties");
+  await expect(page.locator(".loading")).toHaveCount(0);
+  await page.locator(".property").first().click();
+  await expect(page.locator(".history")).toContainText("First listed");
+  const canvas = await page.locator("canvas").elementHandle();
+  await page.locator(".history a").filter({ hasText: "31 Dec 2025" }).click();
+  await expect(page.locator("dl")).toContainText("31 Dec 2025");
+  expect(await canvas?.evaluate((node) => node.isConnected)).toBe(true);
+  expect(errors).toEqual([]);
+});
+test("browse without WebGL, reset and follow a country link", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.goto("/country/united-kingdom");
+  await page.getByText("View on map").click();
+  await expect(page.locator(".canvas")).toBeVisible();
+  await mobileTab(page, "Properties");
+  await expect(page.locator(".property").first()).toBeVisible();
+  await page.getByText("Clear all").click();
+  await expect(page.locator(".country").first()).toBeVisible();
+  await disclosure(page).selectOption(String(releases.length - 1));
+  await expect(page.locator(".stats")).toContainText("120");
+});
+test("a manual zoom and pan survive a disclosure change", async ({ page }) => {
+  let styles = 0;
+  await page.route("https://tiles.openfreemap.org/**", async (route) => {
+    if (!route.request().url().includes("/styles/")) return route.abort();
+    styles++;
+    await route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: {
+        version: 8,
+        glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+        sources: {},
+        layers: [
+          {
+            id: "level",
+            type: "background",
+            paint: {
+              "background-color": [
+                "interpolate",
+                ["linear"],
+                ["zoom"],
+                0,
+                "#000000",
+                18,
+                "#ffffff",
+              ],
+            },
+          },
+        ],
+      },
     });
-
-    await gotoExplore(page);
-    const mapAvailable = await waitForMapAvailability(page);
-    test.skip(!mapAvailable, 'map unavailable here (no WebGL) — list fallback covers it');
-
-    const basemap = await activeBasemap(page);
-    expect(Object.keys(PROVIDER_HOSTS)).toContain(basemap);
-
-    const expectedHost = PROVIDER_HOSTS[basemap!];
-    await expect
-      .poll(() => [...hosts].some((host) => host.endsWith(expectedHost)), {
-        message: `expected requests to ${expectedHost}, saw ${[...hosts].join(', ')}`,
-        timeout: 15_000,
-      })
-      .toBe(true);
   });
+  await page.goto("/?date=2026-06-30&id=prop_f223a4f4ee1d7d");
+  await expect(page.locator(".history")).toBeVisible();
+  await expect(page.locator(".loading")).toHaveCount(0);
+  await mobileTab(page, "Map");
+  await page.getByRole("button", { name: "Zoom in", exact: true }).click();
+  const canvas = page.locator("canvas");
+  const box = await canvas.boundingBox();
+  if (!box) throw Error("Missing canvas");
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 40, y - 30, { steps: 10 });
+  await page.waitForTimeout(250);
+  await page.mouse.up();
+  await page.waitForTimeout(550);
+  // Only compare the central map, excluding the changing disclosure controls.
+  const capture = () =>
+    page.screenshot({
+      clip: { x: x - 95, y: y - 85, width: 190, height: 170 },
+    });
+  const before = await capture();
+  await mobileTab(page, "Properties");
+  await mobileTab(page, "Map");
+  expect((await capture()).equals(before)).toBe(true);
+  await page.getByRole("button", { name: "Previous disclosure" }).click();
+  await expect(page.locator("dl")).toContainText("31 Dec 2025");
+  await page.waitForTimeout(500);
+  expect(styles).toBe(1);
+  expect((await capture()).equals(before)).toBe(true);
+});
 
-  test('the map survives its primary basemap provider failing', async ({ page }) => {
-    // The "MapTiler credits ran out" case: every request to the leading
-    // provider is answered 402, exactly as an exhausted quota would be. The
-    // map must switch itself to the next tier rather than disappear — with
-    // the property markers and their interactions intact on the new style.
-    await page.route('**://api.maptiler.com/**', (route) =>
-      route.fulfill({ status: 402, contentType: 'text/plain', body: 'Payment Required' }),
+test("browse the directory in place and open directory links on the map", async ({
+  page,
+}) => {
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  await page.goto("/?date=2026-06-30");
+  await mobileTab(page, "Properties");
+  await expect(
+    page.locator(".country").filter({ hasText: "United Kingdom" }),
+  ).toContainText("🇬🇧");
+  await page.getByRole("button", { name: "All properties" }).click();
+  await page.locator(".property").first().click();
+  await expect(page).toHaveURL(/\?date=2026-06-30&id=/);
+  await expect(page.locator(".history")).toBeVisible();
+  const directory = page.getByRole("link", {
+    name: "Skip map and browse all properties",
+  });
+  await directory.focus();
+  await expect(directory).toBeInViewport();
+  await directory.press("Enter");
+  await expect(page).toHaveURL(/\/properties$/);
+  await expect(page.locator(".record-link").first()).toHaveAttribute(
+    "href",
+    /^\/property\//,
+  );
+  const first = page.locator(".row").first();
+  await expect(first.locator("strong")).toHaveText(/% stake$/);
+  const name = await first.locator("b").innerText();
+  await first.click();
+  await expect(page.locator("h1")).toHaveText(name);
+  await expect(page.locator(".history")).toBeVisible();
+});
+
+test("holdings stay mounted while the next disclosure loads", async ({
+  page,
+}) => {
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  await page.goto("/?date=2026-06-30");
+  await mobileTab(page, "Properties");
+  const row = await page.locator(".country").first().elementHandle();
+  // Hold the response until we have inspected the intermediate render.
+  const request = page.waitForRequest("**/holdings/2025-12-31-*.json");
+  let resume!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  await page.route("**/holdings/2025-12-31-*.json", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  try {
+    await disclosure(page).selectOption({ label: "31 Dec 2025" });
+    await request;
+    expect(await row?.evaluate((node) => node.isConnected)).toBe(true);
+    await expect(page.locator(".stats")).toContainText("1,624");
+  } finally {
+    resume();
+  }
+  await expect(page.locator(".stats")).toContainText("1,388");
+  await expect(page.locator(".country").first()).toBeVisible();
+});
+
+test("satellite is opt-in and tile errors preserve the map", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.route("https://tiles.openfreemap.org/**", (route) =>
+    route.fulfill({
+      json: {
+        version: 8,
+        sources: {},
+        glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+        layers: [],
+      },
+      headers: { "access-control-allow-origin": "*" },
+    }),
+  );
+  let tiles = 0;
+  let denied = false;
+  await page.route("https://tiles.maps.eox.at/**", (route) => {
+    tiles++;
+    return route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      ...(denied ? { status: 403 } : { path: "app/apple-icon.png" }),
+    });
+  });
+  await page.route("https://basemap.nationalmap.gov/**", (route) =>
+    route.fulfill({ status: 403 }),
+  );
+  await page.goto("/?date=2026-06-30");
+  const satellite = page.getByRole("button", { name: "Satellite" });
+  await expect(satellite).toBeVisible();
+  const canvas = await page.locator("canvas").elementHandle();
+  expect(tiles).toBe(0);
+  await satellite.click();
+  await expect.poll(() => tiles).toBeGreaterThan(0);
+  await disclosure(page).selectOption({ label: "31 Dec 2025" });
+  await expect(page.locator(".stats")).toContainText("1,388");
+  await expect(satellite).toHaveAttribute("aria-pressed", "true");
+  await page.getByLabel("Follow year").check();
+  await expect(page.getByText("Mosaic · 2025")).toBeVisible();
+  const historicalTile = page.waitForRequest("**/s2cloudless-2018_3857/**");
+  await disclosure(page).selectOption({ label: "31 Dec 2018" });
+  await historicalTile;
+  await expect(page.getByText("Mosaic · 2017–18")).toBeVisible();
+  await disclosure(page).selectOption({ label: "31 Dec 2011" });
+  await expect(page.getByText("No imagery · 2011")).toBeVisible();
+  await page.getByLabel("Follow year").uncheck();
+  await page
+    .getByLabel("Map background")
+    .getByRole("button", { name: "Map", exact: true })
+    .click();
+  denied = true;
+  await satellite.click();
+  await expect(page.getByText("Satellite unavailable")).toBeVisible();
+  await expect(satellite).toHaveAttribute("aria-pressed", "false");
+  expect(await canvas?.evaluate((node) => node.isConnected)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test("search shows its disclosure, first listing and portfolio scope", async ({
+  page,
+}) => {
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  await page.goto("/?date=2026-06-30");
+  await mobileTab(page, "Properties");
+  await expect(page.locator(".value")).toContainText("372.81bn");
+  await page.locator(".value").click();
+  const report = page.getByRole("dialog");
+  await expect(report.locator("dd")).toHaveText([
+    "366.48bn",
+    "4.72bn",
+    /NOK 371,200,943,411/,
+    "+1.6bn",
+  ]);
+  await expect(report.locator(".change")).toContainText("+428.34m");
+  await expect(report).toContainText("84.1%");
+  await expect(report).toContainText(
+    "1,624 mapped properties compared with 1,388",
+  );
+  const csv = await page.request.get("/portfolio.csv");
+  expect(await csv.text()).toContain(
+    "2026-06-30,market,,,372805033083,37674198685,,",
+  );
+  await expect(report.locator("tbody tr").first()).toContainText("43.9%");
+  await report.getByLabel("Currency").selectOption("USD");
+  await expect(report.locator(".market")).toHaveText("USD 37.67bn");
+  await report.getByLabel("Group values by").selectOption("region");
+  await expect(report.locator("tbody tr")).toHaveCount(4);
+  await report.getByLabel("Value date").selectOption({ label: "31 Dec 2011" });
+  await expect(report.locator(".market")).toHaveText("USD 1.86bn");
+  await expect(report.locator(".change")).toHaveCount(0);
+  await report.getByLabel("Close report").click();
+  const search = page.getByLabel("Search holdings");
+  await search.fill("1 Heddon Street");
+  await expect(page.locator("#search-date option:checked")).toContainText(
+    "30 Jun 2026",
+  );
+  await expect(page.locator(".property time").first()).toHaveText(
+    "First listed 2011",
+  );
+  await disclosure(page).selectOption({ label: "30 Jun 2025" });
+  await expect(page.locator("#search-date option:checked")).toContainText(
+    "30 Jun 2025",
+  );
+  await search.fill("1 Cork Street");
+  await expect(page.locator(".property time").first()).toHaveText(
+    "First listed 2014",
+  );
+});
+
+test("a flat ownership history shows every disclosure and links to the dated NBIM property", async ({
+  page,
+}) => {
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  await page.goto("/?date=2026-06-30&id=prop_bb15d247e5bfae");
+  await expect(page.locator("h1")).toHaveText("2 Herald Square");
+  await expect(page.locator(".address")).not.toContainText("2 Herald Square");
+  await expect(page.getByText("NBIM listing")).toHaveAttribute(
+    "href",
+    /2026-06-30\/2-real_estate\/2q3cdazsah82\/6bm5njq9jvbx$/,
+  );
+  // The history also includes observations after the selected date. Only
+  // the ten reports in this interval are known to have a flat stake.
+  if (releases[0].date === "2026-06-30")
+    await expect(page.locator(".history")).toContainText("unchanged");
+  await expect(page.locator(".history details")).toHaveCount(0);
+  const reports = releases.filter(
+    (r) => r.date >= "2019-12-31" && r.date <= "2026-06-30",
+  );
+  expect(reports).toHaveLength(10);
+  for (const { date } of reports) {
+    await expect(
+      page.locator(`.history a[href*="date=${date}&"] b`),
+    ).toHaveText("49.9%");
+  }
+  await page.locator(".history a").filter({ hasText: "31 Dec 2019" }).click();
+  await expect(page.locator(".ownership")).toContainText("31 Dec 2019");
+  await expect(page.getByText("NBIM listing")).toHaveAttribute(
+    "href",
+    /2019-12-31\/2-real_estate\//,
+  );
+});
+
+test("search past disclosures without duplicating properties or implying a sale", async ({
+  page,
+}) => {
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  await page.goto("/?date=2026-06-30");
+  await mobileTab(page, "Properties");
+  await page.getByLabel("Display currency").selectOption("USD");
+  await expect(page.locator(".value")).toContainText("37.67bn");
+  await page.getByLabel("Search holdings").fill("Nuneaton Bermuda Park DC1");
+  await expect(page.getByText(/No properties match/)).toBeVisible();
+  await page.getByLabel("Search all disclosures").click();
+  await expect(page.locator(".property")).toHaveCount(1);
+  await expect(page.locator(".property")).toContainText("31 Dec 2025");
+  await page.locator(".property").click();
+  const missing = page
+    .locator(".history > .missing")
+    .filter({ hasText: "30 Jun 2026" });
+  await expect(missing).toContainText("Not listed");
+  await expect(page.locator(".ownership")).toContainText("50%");
+  await expect(page).toHaveURL(/date=2025-12-31&id=prop_2c079886680d12/);
+  await page.getByRole("button", { name: "Back" }).click();
+  await page
+    .getByLabel("Search in", { exact: true })
+    .selectOption({ label: "31 Dec 2025" });
+  await expect(page.locator(".property")).toHaveCount(1);
+  await expect(page.locator(".value")).toContainText("36.92bn");
+});
+
+test("stepping into an absent period keeps the history but hides the stake", async ({
+  page,
+}) => {
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  await page.goto("/?date=2025-12-31&sel=prop_2c079886680d12");
+  await expect(page.locator(".ownership")).toContainText("50%");
+  await disclosure(page).selectOption({ label: "30 Jun 2026" });
+  await expect(page.getByText(/Not listed on 30 Jun 2026/)).toBeVisible();
+  await expect(page).toHaveURL(/date=2026-06-30&id=prop_2c079886680d12/);
+  await page.reload();
+  await expect(page.getByText(/Not listed on 30 Jun 2026/)).toBeVisible();
+  await expect(page.locator(".ownership")).toHaveCount(0);
+  await page.locator(".history a").filter({ hasText: "31 Dec 2025" }).click();
+  await expect(page.locator(".ownership")).toContainText("50%");
+});
+
+test("stake counts follow other filters and remain usable after scrolling", async ({
+  page,
+}) => {
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  await page.goto("/?date=2026-06-30");
+  await mobileTab(page, "Properties");
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  const select = page.getByLabel("Ownership", { exact: true });
+  const choices = select.locator("option");
+  await expect(choices).toHaveText([
+    "All stakes (1,624)",
+    "Below 50% (1,263)",
+    "50% to <100% (337)",
+    "100% (24)",
+  ]);
+  await page
+    .getByLabel("Country", { exact: true })
+    .selectOption("United Kingdom");
+  await page.getByLabel("Property type").selectOption("Office");
+  await expect(choices).toHaveText([
+    "All stakes (153)",
+    "Below 50% (127)",
+    "50% to <100% (22)",
+    "100% (4)",
+  ]);
+  const panel = page.locator(".scroll");
+  await panel.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await expect(select).toBeInViewport({ ratio: 0.95 });
+  await select.selectOption("full");
+  await expect(page.locator(".property")).toHaveCount(4);
+  await expect(page.locator(".property").first()).toBeInViewport();
+  await select.selectOption("");
+  await page.getByRole("button", { name: "Show more" }).click();
+  const row = page.locator(".property").nth(42);
+  await row.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const offset = await panel.evaluate((el) => el.scrollTop);
+  await row.click();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(row).toBeInViewport();
+  expect(await panel.evaluate((el) => el.scrollTop)).toBe(offset);
+  await expect(row.getByText("Last viewed")).toBeVisible();
+  await expect(row.locator(".property-type")).toHaveText("Office");
+  await expect(row.locator("strong")).toHaveText(/% stake$/);
+  const next = page.locator(".property").nth(43);
+  await next.click();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(next.getByText("Last viewed")).toBeVisible();
+  await expect(page.getByText("Last viewed")).toHaveCount(1);
+  await expect(row.locator("time")).toBeVisible();
+});
+
+test("phone tabs keep the full history reachable by touch", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Phone navigation only");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  await page.goto("/?date=2026-06-30&id=prop_460250634a8f34");
+  const last = page.locator(".history a").last();
+  await expect(last).not.toBeInViewport();
+  const session = await page.context().newCDPSession(page);
+  // Simulate a finger on the content. Setting scrollTop would skip gesture handling.
+  for (let swipe = 0; swipe < 5; swipe++) {
+    for (let step = 0; step <= 10; step++) {
+      await session.send("Input.dispatchTouchEvent", {
+        type: step ? "touchMove" : "touchStart",
+        touchPoints: [{ x: 163, y: 455 - step * 25 }],
+      });
+    }
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    if (await last.evaluate((el) => el.getBoundingClientRect().bottom < 500))
+      break;
+  }
+  await expect(last).toBeInViewport({ ratio: 1 });
+  await expect(last).toContainText("2011");
+  const nav = page.getByRole("navigation", { name: "Mobile" });
+  for (const tab of ["Map", "Changes"]) {
+    await nav.getByText(tab, { exact: true }).tap();
+    if (tab === "Map")
+      await expect(page.locator(".map-preview")).toContainText(
+        "1 Heddon Street",
+      );
+    else await expect(page.locator(".deltas")).toBeVisible();
+    await nav.getByText("Properties").tap();
+    await expect(last).toBeInViewport({ ratio: 1 });
+    expect(
+      await last.evaluate(
+        (el) =>
+          el.getBoundingClientRect().bottom <=
+          document.querySelector(".mobile-nav")!.getBoundingClientRect().top,
+      ),
+    ).toBe(true);
+  }
+  await page.getByRole("button", { name: "Back", exact: true }).tap();
+  await expect(page.getByLabel("Search holdings")).toBeVisible();
+});
+
+test("a marker opens an anchored property card and a clear route to details", async ({
+  page,
+  isMobile,
+}) => {
+  await page.route("https://tiles.openfreemap.org/**", (route) =>
+    route.request().url().includes("/styles/")
+      ? route.fulfill({
+          headers: { "access-control-allow-origin": "*" },
+          json: {
+            version: 8,
+            glyphs:
+              "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+            sources: {},
+            layers: [],
+          },
+        })
+      : route.abort(),
+  );
+  await page.goto("/?view=map&date=2026-06-30&id=prop_bb15d247e5bfae");
+  const card = page.locator(".pin-card");
+  await expect(card).toContainText("2 Herald Square");
+  await card.getByLabel("Close map card").click();
+  await expect(card).toHaveCount(0);
+  if (isMobile) {
+    const summary = page.locator(".map-summary");
+    await expect(summary).toContainText("in view");
+    const visible = Number.parseInt(await summary.locator("b").innerText());
+    expect(visible).toBeGreaterThan(0);
+    await summary.tap();
+    await expect(page.locator(".property")).toHaveCount(visible);
+    await expect(page.getByText("Last viewed")).toHaveCount(0);
+    await mobileTab(page, "Map");
+    await expect(page.locator(".bars")).not.toBeVisible();
+  } else
+    await expect(page.locator(".trend")).toContainText(
+      "1,624 properties worldwide",
     );
+  // Closing the card leaves the selected building at the camera center.
+  await expect(async () => {
+    if (!(await card.isVisible())) await page.locator("canvas").click();
+    await expect(card).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 6000 });
+  await expect(card).toContainText("49.9% stake");
+  await expect(card.locator(".property-type")).toHaveText("Office");
+  await expect(card.locator(".property-type svg")).toBeVisible();
+  await expect(card.locator(".property-location")).toHaveText("New York");
+  if (isMobile) {
+    for (const viewport of [
+      { width: 844, height: 390 },
+      { width: 320, height: 568 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await expect(card).toBeInViewport({ ratio: 1 });
+      await card.getByText("View details").tap({ trial: true });
+    }
+    await card.getByText("View details").tap();
+  }
+  await expect(page.locator("h1")).toHaveText("2 Herald Square");
+  await expect(page.locator(".history")).toBeVisible();
+  if (isMobile) {
+    await mobileTab(page, "Map");
+    await page.getByLabel("Dismiss property").tap();
+    await mobileTab(page, "Properties");
+    await expect(page.locator(".property[data-last-viewed] b")).toHaveText(
+      "2 Herald Square",
+    );
+  }
+});
 
-    await page.goto('/?q=79%20Avenue%20des%20Champs');
-    await expect(page.getByRole('link', { name: /NBIM Real Estate Map/ })).toBeVisible({
-      timeout: 30_000,
+test("map summary distinguishes filtered results from the global change", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Mobile map summary only");
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  await page.goto("/?view=map&date=2026-06-30&country=Japan");
+  const summary = page.locator(".map-summary");
+  await expect(summary).toContainText("6 matches");
+  await expect(summary).not.toContainText("worldwide");
+  await summary.tap();
+  await expect(page.locator(".property")).toHaveCount(6);
+  await page.getByText("Clear all").tap();
+  await mobileTab(page, "Map");
+  await expect(summary).toContainText("1,624 properties worldwide");
+  await expect(summary).toContainText("+236 since 31 Dec 2025");
+  await page.getByRole("button", { name: "Previous disclosure" }).tap();
+  await expect(summary).toContainText("1,388 properties worldwide");
+  await summary.tap();
+  await expect(page.locator(".property").first()).toBeVisible();
+});
+
+test("About describes the disclosure controls visible at this width", async ({
+  page,
+  isMobile,
+}) => {
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  await page.goto("/");
+  await expect(
+    page.getByText("Disclosure", { exact: true }).filter({ visible: true }),
+  ).toHaveCount(1);
+  await page.getByRole("button", { name: "About" }).click();
+  const help = page.getByRole("dialog");
+  await expect(help.getByText(/Tap the date/)).toBeVisible({
+    visible: isMobile,
+  });
+  await expect(help.getByText(/Each bar shows/)).toBeVisible({
+    visible: !isMobile,
+  });
+  await expect(help).toContainText("We don’t save your location");
+  await expect(help.getByRole("link", { name: /GitHub/ })).toHaveAttribute(
+    "href",
+    "https://github.com/hakonno/nbim-map",
+  );
+  await help.getByRole("link", { name: /NBIM/ }).scrollIntoViewIfNeeded();
+  const close = help.getByRole("button", { name: "Close" });
+  await expect(close).toBeInViewport();
+  await close.click();
+  await expect(help).toHaveCount(0);
+});
+
+test("browse the Rome campus and return without needing a map", async ({
+  page,
+}) => {
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  await page.goto("/?date=2026-06-30&id=prop_be52815df202cf");
+  const neighbours = page.locator(".neighbours");
+  await neighbours.locator("summary").click();
+  const rows = neighbours.getByRole("button");
+  await expect(rows).toHaveCount(5);
+  await expect(rows.first()).toContainText("DC1");
+  await expect(rows.first()).toContainText("100 m");
+  await rows.first().click();
+  await expect(page.locator("h1")).toHaveText("Rome La Rustica DC1");
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page.locator("h1")).toHaveText("Rome La Rustica DC6 (Office)");
+  await page.goto("/?date=2026-06-30&id=prop_59929e5d082494");
+  await expect(page.locator("h1")).toContainText("Cadiz");
+  await expect(neighbours).toHaveCount(0);
+});
+
+test("archive links advertise their own address and the shared preview image", async ({
+  page,
+}) => {
+  const path = "/property/prop_be52815df202cf";
+  await page.goto(path);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    new RegExp(path + "$"),
+  );
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+    "content",
+    new RegExp(path + "$"),
+  );
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    /\/opengraph-image/,
+  );
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+    "content",
+    "summary_large_image",
+  );
+});
+
+test("a Rome deep link keeps the bottom tabs on screen through rotation and browser chrome changes", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Phone navigation only");
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  await page.setViewportSize({ width: 956, height: 460 });
+  await page.goto("/?date=2026-06-30&id=prop_be52815df202cf");
+  const nav = page.getByRole("navigation", { name: "Mobile" });
+  const properties = nav.getByRole("button", { name: "Properties" });
+  await expect(page.locator("h1")).toHaveText("Rome La Rustica DC6 (Office)");
+  for (const [width, height] of [
+    [956, 460],
+    [956, 390],
+    [956, 460],
+    [390, 744],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(nav).toBeInViewport({ ratio: 1 });
+    await expect(properties).toHaveAttribute("aria-current", "page");
+    await expect
+      .poll(async () => nav.evaluate((el) => el.getBoundingClientRect().bottom))
+      .toBe(height);
+  }
+  // Model a browser toolbar covering part of an unchanged layout viewport.
+  await page.evaluate(() => {
+    const viewport = window.visualViewport!;
+    Object.defineProperty(viewport, "height", {
+      configurable: true,
+      value: 654,
     });
-    const mapAvailable = await waitForMapAvailability(page);
-    test.skip(!mapAvailable, 'no WebGL here — provider fallback is a map behaviour');
-
-    // Whatever tier ends up painting, it must not be the blocked one, and the
-    // map view toggle must still be offered (i.e. the app did not give up).
-    await expect
-      .poll(() => activeBasemap(page), { timeout: 20_000 })
-      .not.toBe('maptiler');
-    await expect(page.locator('.maplibregl-canvas')).toBeVisible();
-
-    // Markers are re-added onto the swapped-in style: framing the single
-    // result and clicking it must still peek the callout.
-    await page.getByRole('button', { name: 'Frame all results' }).click();
-    await page.waitForTimeout(2_000);
-    const canvas = await page.locator('.maplibregl-canvas').boundingBox();
-    const cx = canvas!.x + canvas!.width / 2;
-    const cy = canvas!.y + canvas!.height / 2;
-    if (isMobileViewport(page)) {
-      await page.touchscreen.tap(cx, cy);
-    } else {
-      await page.mouse.click(cx, cy);
-    }
-    await expect(page.locator('.maplibregl-popup').getByText('View details ›')).toBeVisible();
+    viewport.dispatchEvent(new Event("resize"));
   });
+  await expect
+    .poll(async () => nav.evaluate((el) => el.getBoundingClientRect().bottom))
+    .toBe(654);
+  await page.locator(".history a").last().scrollIntoViewIfNeeded();
+  await nav.getByRole("button", { name: "Map", exact: true }).tap();
+  await expect(page.locator(".map-preview")).toContainText("Rome La Rustica");
+  await properties.tap();
+  await expect(page.locator("h1")).toBeVisible();
+  await expect(nav).toBeInViewport({ ratio: 1 });
+});
 
-  test('search narrows the result count and clears back', async ({ page }) => {
-    await gotoExplore(page);
-    await ensureListVisible(page);
-
-    const summary = resultSummary(page);
-    await expect(summary).toBeVisible();
-    const total = parseCount((await summary.textContent()) ?? '');
-    expect(total).toBeGreaterThan(0);
-
-    // A real portfolio city — must narrow to a non-empty strict subset.
-    await page.getByLabel('Search properties').fill('Paris');
-    await expect
-      .poll(async () => parseCount((await summary.textContent()) ?? ''))
-      .toBeLessThan(total);
-    const narrowed = parseCount((await summary.textContent()) ?? '');
-    expect(narrowed).toBeGreaterThan(0);
+test("value report uses the selected dates before comparison pins arrive", async ({
+  page,
+}) => {
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  await page.goto("/?date=2026-06-30");
+  await page.getByRole("button", { name: "Changes", exact: true }).click();
+  await expect(page.locator(".deltas")).toBeVisible();
+  let resume!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  const pattern = "**/holdings/2024-12-31-*.json";
+  await page.route(pattern, async (route) => {
+    await gate;
+    await route.continue();
+  });
+  const requested = page.waitForRequest(pattern);
+  try {
+    await page
+      .getByLabel("Compare from")
+      .selectOption({ label: "31 Dec 2024" });
+    await requested;
+    await page.locator(".value").click();
+    const report = page.getByRole("dialog");
     await expect(
-      page.getByRole('link', { name: /^View / }).first(),
-    ).toHaveAccessibleName(/Paris/);
-
-    await page.getByRole('button', { name: 'Clear search' }).click();
-    await expect
-      .poll(async () => parseCount((await summary.textContent()) ?? ''))
-      .toBe(total);
-  });
-
-  test('card opens the detail panel at its real URL; closing goes back to /', async ({ page }) => {
-    await gotoExplore(page);
-    await ensureListVisible(page);
-
-    // Cards are real anchors (crawlable); soft navigation intercepts into the panel.
-    const firstCard = page.getByRole('link', { name: /^View / }).first();
-    await expect(firstCard).toBeVisible({ timeout: 10_000 });
-    await firstCard.click();
-
-    await expect(page).toHaveURL(/\/property\/[^/]+$/);
-    const detail = page.getByRole('dialog', { name: / details$/ });
-    await expect(detail).toBeVisible();
-
-    if (isMobileViewport(page)) {
-      // Mobile sheet covers the results — dismiss goes back in history.
-      await expect(detail.getByRole('button', { name: 'Back to results' })).toBeVisible();
-      await detail.getByRole('button', { name: 'Back to results' }).click();
-    } else {
-      // Desktop always shows a plain Close; Escape matches it.
-      await expect(detail.getByRole('button', { name: 'Close details' })).toBeVisible();
-      await page.keyboard.press('Escape');
-    }
-    await expect(detail).toBeHidden();
-    await expect(page).toHaveURL(/\/(\?.*)?$/);
-  });
-
-  test('filters mirror into the URL and shared links apply', async ({ page }) => {
-    await gotoExplore(page);
-    await ensureListVisible(page);
-
-    await page.getByLabel('Search properties').fill('Paris');
-    await expect(page).toHaveURL(/\?q=Paris/);
-
-    // A shared filter link narrows the result set after hydration.
-    await page.goto('/?country=France');
-    await ensureListVisible(page);
-    const summary = resultSummary(page);
-    await expect(summary).toContainText(/of/, { timeout: 10_000 });
-  });
-
-  test('property links on content pages open the app with the panel over it', async ({ page }) => {
-    // Regression: reaching the intercepted route from OUTSIDE the explore page
-    // must render the app via app/(explore)/default.tsx — previously the panel
-    // floated over an empty page (no header, no map).
-    test.slow();
-    await page.goto('/properties');
-    const link = page.locator('a[href^="/property/"]').first();
-    await expect(link).toBeVisible({ timeout: 60_000 });
-    await link.click();
-
-    await expect(page).toHaveURL(/\/property\/[^/]+$/);
-    await expect(page.getByRole('dialog', { name: / details$/ })).toBeVisible();
-    await expect(page.getByRole('link', { name: /NBIM Real Estate Map/ })).toBeVisible();
-  });
-
-  test('hard-loading a property URL renders the full page, not the panel', async ({ page }) => {
-    // /properties renders all 1,388 links — the first dev-mode compile of the
-    // page can exceed the default budget, so allow extra time.
-    test.slow();
-    await page.goto('/properties');
-    // First property link in the directory index.
-    const propertyLink = page.locator('a[href^="/property/"]').first();
-    await expect(propertyLink).toBeVisible({ timeout: 60_000 });
-    const href = await propertyLink.getAttribute('href');
-    await page.goto(href!);
-    await expect(page.getByRole('button', { name: 'Back to results' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'All properties' }).first()).toBeVisible();
-  });
-
-  test('desktop view toggle switches list / split / map', async ({ page }) => {
-    test.skip(isMobileViewport(page), 'desktop-only control');
-
-    await gotoExplore(page);
-    const mapAvailable = await waitForMapAvailability(page);
-    test.skip(!mapAvailable, 'view toggle only renders when the map is usable');
-
-    const search = page.getByLabel('Search properties');
-
-    await page.getByRole('button', { name: /^list$/i }).click();
-    await expect(search).toBeVisible();
-    await expect(page.locator('.maplibregl-canvas')).toBeHidden();
-
-    await page.getByRole('button', { name: /^map$/i }).click();
-    await expect(search).toBeHidden();
-    await expect(page.locator('.maplibregl-canvas')).toBeVisible();
-
-    await page.getByRole('button', { name: /^split$/i }).click();
-    await expect(search).toBeVisible();
-    await expect(page.locator('.maplibregl-canvas')).toBeVisible();
-  });
-
-  test('typing shows exactly one clear button (native ✕ suppressed)', async ({ page }) => {
-    await gotoExplore(page);
-    await ensureListVisible(page);
-
-    const search = page.getByLabel('Search properties').first();
-    await search.fill('London');
-    // Exactly one custom clear control; the native WebKit cancel button is a
-    // pseudo-element suppressed in globals.css (not queryable cross-engine).
-    await expect(page.getByRole('button', { name: 'Clear search' })).toHaveCount(1);
-  });
-
-  test('mobile map pill opens a sheet where search actually works', async ({ page }) => {
-    test.skip(!isMobileViewport(page), 'mobile-only surface');
-
-    await gotoExplore(page);
-    const mapAvailable = await waitForMapAvailability(page);
-    test.skip(!mapAvailable, 'the floating filter pill only exists on the map surface');
-
-    await page.getByRole('button', { name: /Search & filter properties/ }).click();
-    // Scope to the sheet: the (hidden) list pane mounts its own search input.
-    const sheet = page.getByRole('dialog', { name: 'Filters' });
-    const sheetSearch = sheet.getByLabel('Search properties');
-    await expect(sheetSearch).toBeVisible();
-    await sheetSearch.fill('79 Avenue des Champs');
-
-    // The apply button's live count narrows as the query applies.
-    const apply = page.getByRole('button', { name: /^Show [\d,]+ propert(y|ies)$/ });
-    await expect(apply).toContainText('Show 1 property');
-    await apply.click();
-    await expect(page.getByRole('heading', { name: 'Filters' })).toBeHidden();
-
-    // Applying must FRAME the result — tapping map center hits that property.
-    await page.waitForTimeout(2_500);
-    const canvas = await page.locator('.maplibregl-canvas').boundingBox();
-    await page.touchscreen.tap(canvas!.x + canvas!.width / 2, canvas!.y + canvas!.height / 2);
-    // Scope to the map popup — the hidden list pane also contains the name.
-    const popup = page.locator('.maplibregl-popup');
-    await expect(popup.getByText('View details ›')).toBeVisible();
-    await expect(popup.getByText(/79 Avenue des Champs/)).toBeVisible();
-  });
-
-  test('desktop map view: search pill drops into split with search focused', async ({ page }) => {
-    test.skip(isMobileViewport(page), 'desktop-only control');
-
-    await gotoExplore(page);
-    const mapAvailable = await waitForMapAvailability(page);
-    test.skip(!mapAvailable, 'map view requires the map');
-
-    await page.getByRole('button', { name: /^map$/i }).click();
-    await expect(page.getByLabel('Search properties')).toBeHidden();
-
-    await page.getByRole('button', { name: 'Search properties' }).click();
-    await expect(page.getByRole('button', { name: /^split$/i })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByLabel('Search properties')).toBeFocused();
-  });
-
-  test('marker click peeks (callout), callout click opens the panel', async ({ page }) => {
-    // Narrow to a single property so the framed marker sits at map center.
-    await page.goto('/?q=79%20Avenue%20des%20Champs');
-    const mapAvailable = await waitForMapAvailability(page);
-    test.skip(!mapAvailable, 'peek is a map interaction');
-
-    await page.getByRole('button', { name: 'Frame all results' }).click();
-    await page.waitForTimeout(2_000);
-
-    const canvas = await page.locator('.maplibregl-canvas').boundingBox();
-    const cx = canvas!.x + canvas!.width / 2;
-    const cy = canvas!.y + canvas!.height / 2;
-    if (isMobileViewport(page)) {
-      await page.touchscreen.tap(cx, cy);
-    } else {
-      await page.mouse.click(cx, cy);
-    }
-
-    const callout = page.getByText('View details ›');
-    await expect(callout).toBeVisible();
-    await expect(page.getByRole('dialog', { name: / details$/ })).toHaveCount(0);
-    await expect(page).toHaveURL(/\/\?q=/);
-
-    await callout.click();
-    await expect(page.getByRole('dialog', { name: / details$/ })).toBeVisible();
-    await expect(page).toHaveURL(/\/property\/[^/]+$/);
-  });
-
-  test('mobile filter sheet opens from the map and applies', async ({ page }) => {
-    test.skip(!isMobileViewport(page), 'mobile-only surface');
-
-    await gotoExplore(page);
-    const mapAvailable = await waitForMapAvailability(page);
-    test.skip(!mapAvailable, 'the floating filter pill only exists on the map surface');
-
-    await page.getByRole('button', { name: /Search & filter properties/ }).click();
-    await expect(page.getByRole('heading', { name: 'Filters' })).toBeVisible();
-
-    const apply = page.getByRole('button', { name: /^Show [\d,]+ properties$/ });
-    await expect(apply).toBeVisible();
-    await apply.click();
-    await expect(page.getByRole('heading', { name: 'Filters' })).toBeHidden();
-  });
-
-  test('mobile map clear button removes the query without opening the sheet', async ({ page }) => {
-    test.skip(!isMobileViewport(page), 'mobile-only surface');
-
-    // Arrive with an active query (shared link) — the pill shows it.
-    await page.goto('/?q=Paris');
-    await expect(page.getByRole('link', { name: /NBIM Real Estate Map/ })).toBeVisible({
-      timeout: 30_000,
-    });
-    const mapAvailable = await waitForMapAvailability(page);
-    test.skip(!mapAvailable, 'the floating clear button only exists on the map surface');
-
-    await expect(page.getByRole('button', { name: 'Paris' })).toBeVisible();
-
-    // Exactly one ✕ (strict-mode locator throws on duplicates); tapping it
-    // clears the query in place — the filter sheet must never open.
-    await page.getByRole('button', { name: 'Clear search' }).click();
-    await expect(page.getByRole('heading', { name: 'Filters' })).toBeHidden();
+      report.getByLabel("Value date").locator("option:checked"),
+    ).toHaveText("30 Jun 2026");
     await expect(
-      page.getByRole('button', { name: /Search & filter properties/ }),
-    ).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Clear search' })).toBeHidden();
-    await expect(page).not.toHaveURL(/q=/);
-  });
+      report.getByLabel("Value comparison date").locator("option:checked"),
+    ).toHaveText("31 Dec 2024");
+  } finally {
+    resume();
+  }
 });

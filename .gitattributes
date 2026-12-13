@@ -1,0 +1,3 @@
+# Preserve the original CSV bytes and the hashes of imported snapshots on Windows.
+data/raw/**/*.csv binary
+public/holdings/*.json -text

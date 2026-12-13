@@ -21,37 +21,39 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "serve out",
     "lint": "eslint",
-    "test": "playwright test",
-    "dataset:activate": "node scripts/activate-dataset.mjs",
-    "fetch:attom": "node --env-file=.env.local scripts/fetch-attom-data.mjs",
-    "pipeline": "npm run pipeline:properties && npm run pipeline:cities",
-    "pipeline:cities": "node scripts/build-cities.mjs",
-    "pipeline:properties": "node scripts/pipeline.mjs",
-    "validate:geocoding": "node scripts/validate-geocoding.mjs",
-    "fix:geocoding": "node scripts/fix-geocode-outliers.mjs",
-    "fix:geocoding:apply": "node scripts/fix-geocode-outliers.mjs --apply",
-    "fix:geocoding:apply-all": "node scripts/fix-geocode-outliers.mjs --apply --geocode-missing-zips",
-    "pipeline:full": "npm run pipeline:properties && npm run validate:geocoding && npm run fix:geocoding:apply-all && npm run pipeline:cities"
+    "test": "npm run test:unit && npm run test:e2e",
+    "import": "node scripts/import.mjs",
+    "check:releases": "node scripts/import.mjs --check",
+    "prebuild": "node scripts/history.mjs",
+    "predev": "node scripts/history.mjs",
+    "test:unit": "vitest run scripts",
+    "test:e2e": "playwright test",
+    "verify": "npm run lint && npm run build && npm test"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
-    "@vercel/speed-insights": "^2.0.0",
-    "maplibre-gl": "^5.24.0",
-    "next": "16.2.7",
-    "react": "19.2.4",
-    "react-dom": "19.2.4"
+    "csv-parse": "^7.0.3",
+    "lucide-react": "^1.91.0",
+    "maplibre-gl": "^5.24.1",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.59.1",
     "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
+    "@types/node": "^22.20.8",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.2.4",
+    "eslint-config-next": "^16.5.1",
+    "prettier": "^3.10.2",
+    "serve": "^14.2.8",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   }
 }
