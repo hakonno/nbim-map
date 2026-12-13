@@ -35,6 +35,8 @@ it("validates every release and content hash", () => {
     expect(
       s.points.every(
         (p) =>
+          p.nbim.length === 2 &&
+          p.nbim.every((id) => /^[a-zA-Z0-9_-]+$/.test(id)) &&
           Number.isFinite(p.lat) &&
           Number.isFinite(p.lng) &&
           p.ownership >= 0 &&
@@ -58,6 +60,7 @@ it("rejects invalid dates and invalid joins before writing", async () => {
     "Country;Address;Partnership;Industry;Ownership;Total country value;Total country value (USD);Region\nFrance;A, Paris;P;Office;50%;20;2;Europe",
   );
   const p = {
+    groupId: "group",
     countryCode: "FR",
     amounts: { n: 20, e: 2 },
     address: "A, Paris",

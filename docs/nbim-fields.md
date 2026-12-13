@@ -50,12 +50,12 @@ The source formats below were checked against the archived dates. Treat the [pub
 | Address | Child `re[].n` | Validate the join, display and search. City is derived from the final comma-separated component. |
 | Industry | Child `s` | Property type filters. A fund vehicle has no physical pin. |
 | Ownership | Child `o` | Reported percentage, stake filter and changes. Missing and zero are different. |
-| — | Group `at`, `id`, `re` | Select asset type 2 and iterate its real estate children. The parent ID identifies a group in the source. It does not identify a building. |
+| — | Group `at`, `id`, `re` | Select asset type 2 and iterate its real estate children. The parent ID and child ID together link to a dated property listing. |
 | — | Child `id`, `la`, `lo` | Track properties, restore legacy links and locate pins. Coordinates are approximate. See [validation rules](data.md#interpret-results). |
 
 ## Calculation and export rules
 
-- [Import](../scripts/lib/join.mjs) checks both currencies against every matched JSON group and rejects inconsistent repeated values. [The manifest](../data/releases.json) keeps the two market values and one pair per allocation. The map snapshots retain their existing NOK totals and content hashes.
+- [Import](../scripts/lib/join.mjs) checks both currencies against every matched JSON group and rejects inconsistent repeated values. [The manifest](../data/releases.json) keeps the two market values and one pair per allocation. Map snapshots contain NOK totals and the original NBIM ID pair for each dated listing.
 - [Report calculations](../lib/finance.ts) divide each amount by the sum of the holdings allocations, including the international fund. Concentration uses the largest three actual countries as numerator. The market series includes the separate unallocated difference.
 - Absolute change is the later value minus the earlier value. Percentage change divides that difference by the earlier value when nonzero. No annualisation is applied. Bars have equal widths per disclosure even when elapsed time differs.
 - [The export](../scripts/history.mjs) produces `/portfolio.csv` at build time. One `market` row per date carries `market_NOK` and `market_USD`. Each `holdings` row has its own region, country, `holdings_NOK` and `holdings_USD`. Empty cells are inapplicable. Do not add the scopes together or sum snapshots over time.

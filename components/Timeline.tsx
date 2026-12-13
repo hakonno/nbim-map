@@ -7,16 +7,18 @@ const maxCount = Math.max(...releases.map((r) => r.count));
 // Index zero is the newest release. Only reverse the rendered bars so the
 // time axis reads left to right and each button keeps its manifest index.
 export function Timeline({
+  allDates,
   index,
   changeDate,
 }: {
+  allDates: boolean;
   index: number;
   changeDate: (i: number) => void;
 }) {
   return (
     <section className="timeline" aria-label="Portfolio timeline">
       <button
-        disabled={index < 0 || index === releases.length - 1}
+        disabled={allDates || index < 0 || index === releases.length - 1}
         onClick={() => changeDate(index + 1)}
         aria-label="Previous disclosure"
       >
@@ -26,9 +28,14 @@ export function Timeline({
         <span>Disclosure</span>
         <select
           aria-label="Disclosure date"
-          value={Math.max(index, 0)}
+          value={allDates ? "all" : Math.max(index, 0)}
           onChange={(e) => changeDate(Number(e.target.value))}
         >
+          {allDates && (
+            <option value="all" disabled>
+              All dates
+            </option>
+          )}
           {releases.map((r, i) => (
             <option value={i} key={r.date}>
               {period(r.date)}
@@ -45,7 +52,7 @@ export function Timeline({
               aria-label={
                 period(r.date) + " · " + count(r.count) + " properties"
               }
-              aria-pressed={i === index}
+              aria-pressed={!allDates && i === index}
               onClick={() => changeDate(i)}
             >
               <i
@@ -61,7 +68,7 @@ export function Timeline({
           .reverse()}
       </div>
       <button
-        disabled={index <= 0}
+        disabled={allDates || index <= 0}
         onClick={() => changeDate(index - 1)}
         aria-label="Next disclosure"
       >

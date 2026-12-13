@@ -1,5 +1,6 @@
 export type Holding = {
   id: string;
+  nbim: [string, string];
   address: string;
   city: string;
   country: string;

@@ -41,7 +41,7 @@ const releaseSchema = z.looseObject({
 });
 const amounts = z.object({ n: z.int(), e: z.int() });
 const childSchema = z.looseObject({
-  id: z.string().min(1),
+  id: z.string().regex(/^[a-zA-Z0-9_-]+$/),
   n: z.string().min(1),
   s: z.string().min(1),
   o: z.number().min(0).max(100),
@@ -49,6 +49,7 @@ const childSchema = z.looseObject({
   lo: z.number().finite().optional(),
 });
 const groupSchema = z.looseObject({
+  id: z.string().regex(/^[a-zA-Z0-9_-]+$/),
   a: amounts,
   cc: z.string().min(1),
   n: z.string().min(1),
@@ -174,6 +175,7 @@ export function flatten(entries, resolved) {
     for (const child of group.data.re)
       properties.push({
         id: child.id,
+        groupId: group.data.id,
         amounts: group.data.a,
         countryCode: group.data.cc,
         partner: group.data.n,

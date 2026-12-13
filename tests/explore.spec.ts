@@ -18,7 +18,7 @@ test("map 403 leaves a searchable, linked portfolio with history", async ({
     page.getByRole("heading", { name: "Americas Tower" }),
   ).toBeVisible();
   await expect(
-    page.locator(".history a").filter({ hasText: "30 Jun 2026" }),
+    page.locator(".history details a").filter({ hasText: "30 Jun 2026" }),
   ).toContainText("95%");
   await expect(page.getByText("Google Maps")).toHaveAttribute(
     "href",
@@ -81,7 +81,11 @@ test("filters, date controls and a delayed basemap", async ({ page }) => {
   await page.locator(".property").first().click();
   await expect(page.locator(".history")).toContainText("First listed");
   const canvas = await page.locator("canvas").elementHandle();
-  await page.locator(".history a").filter({ hasText: "31 Dec 2025" }).click();
+  await page.locator(".history summary").click();
+  await page
+    .locator(".history details a")
+    .filter({ hasText: "31 Dec 2025" })
+    .click();
   await expect(page.locator("dl")).toContainText("31 Dec 2025");
   expect(await canvas?.evaluate((node) => node.isConnected)).toBe(true);
   expect(errors).toEqual([]);
@@ -309,16 +313,94 @@ test("search shows its disclosure, first listing and portfolio scope", async ({
   await report.getByLabel("Close report").click();
   const search = page.getByLabel("Search holdings");
   await search.fill("1 Heddon Street");
-  await expect(page.locator("#search-scope")).toContainText("30 Jun 2026");
+  await expect(page.locator("#search-date option:checked")).toContainText(
+    "30 Jun 2026",
+  );
   await expect(page.locator(".property time").first()).toHaveText(
     "First listed 2011",
   );
   await page
     .getByLabel("Disclosure date")
     .selectOption({ label: "30 Jun 2025" });
-  await expect(page.locator("#search-scope")).toContainText("30 Jun 2025");
+  await expect(page.locator("#search-date option:checked")).toContainText(
+    "30 Jun 2025",
+  );
   await search.fill("1 Cork Street");
   await expect(page.locator(".property time").first()).toHaveText(
     "First listed 2014",
   );
+});
+
+test("a flat ownership history collapses and links to the dated NBIM property", async ({
+  page,
+}) => {
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  await page.goto("/?date=2026-06-30&id=prop_bb15d247e5bfae");
+  await expect(page.locator("h1")).toHaveText("2 Herald Square");
+  await expect(page.locator(".address")).not.toContainText("2 Herald Square");
+  await expect(page.getByText("NBIM listing")).toHaveAttribute(
+    "href",
+    /2026-06-30\/2-real_estate\/2q3cdazsah82\/6bm5njq9jvbx$/,
+  );
+  await expect(page.locator(".history")).toContainText("unchanged");
+  await expect(page.locator(".history details")).not.toHaveAttribute(
+    "open",
+    "",
+  );
+  await page.locator(".history summary").click();
+  await page
+    .locator(".history details a")
+    .filter({ hasText: "31 Dec 2019" })
+    .click();
+  await expect(page.locator(".ownership")).toContainText("31 Dec 2019");
+  await expect(page.getByText("NBIM listing")).toHaveAttribute(
+    "href",
+    /2019-12-31\/2-real_estate\//,
+  );
+});
+
+test("search past disclosures without duplicating properties or implying a sale", async ({
+  page,
+}) => {
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  await page.goto("/?date=2026-06-30");
+  await page.getByLabel("Display currency").selectOption("USD");
+  await expect(page.locator(".value")).toContainText("37.67bn");
+  await page.getByLabel("Search holdings").fill("Nuneaton Bermuda Park DC1");
+  await expect(page.getByText(/No properties match/)).toBeVisible();
+  await page.getByLabel("Search all disclosures").click();
+  await expect(page.locator(".property")).toHaveCount(1);
+  await expect(page.locator(".property")).toContainText("31 Dec 2025");
+  await page.locator(".property").click();
+  await expect(page.locator(".history > .missing")).toContainText(
+    "30 Jun 2026",
+  );
+  await expect(page.locator(".history > .missing")).toContainText("Not listed");
+  await expect(page.locator(".ownership")).toContainText("50%");
+  await expect(page).toHaveURL(/date=2025-12-31&id=prop_2c079886680d12/);
+  await page.getByRole("button", { name: "Back" }).click();
+  await page
+    .getByLabel("Search in", { exact: true })
+    .selectOption({ label: "31 Dec 2025" });
+  await expect(page.locator(".property")).toHaveCount(1);
+  await expect(page.locator(".value")).toContainText("36.92bn");
+});
+
+test("stepping into an absent period keeps the history but hides the stake", async ({
+  page,
+}) => {
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  await page.goto("/?date=2025-12-31&id=prop_2c079886680d12");
+  await expect(page.locator(".ownership")).toContainText("50%");
+  await page
+    .getByLabel("Disclosure date")
+    .selectOption({ label: "30 Jun 2026" });
+  await expect(page.getByText(/Not listed on 30 Jun 2026/)).toBeVisible();
+  await expect(page.locator(".ownership")).toHaveCount(0);
+  await page.locator(".history summary").click();
+  await page
+    .locator(".history details a")
+    .filter({ hasText: "31 Dec 2025" })
+    .click();
+  await expect(page.locator(".ownership")).toContainText("50%");
 });

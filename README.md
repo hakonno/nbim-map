@@ -17,7 +17,9 @@ Open [localhost:3000](http://localhost:3000). The repository includes the holdin
 
 Try searching for **Americas Tower**. Select the building and switch between June 2026 and December 2025. The map keeps its position and the panel stays visible while new data loads. Open **Changes** to compare the whole portfolio. A missing record does not prove a sale, and a disclosure date is not a transaction date.
 
-Select the amount below the counts to explore unlisted real estate market value over time. Switch between NOK and USD, compare country or regional allocations and download the full series as CSV. [The worked example](docs/nbim-fields.md#worked-example-for-30-june-2026) explains why the holdings subtotal differs from market value.
+Use the currency selector beside the amount for NBIM’s own NOK or USD figures. Select the amount below the counts to explore unlisted real estate market value over time. Switch between NOK and USD, compare country or regional allocations and download the full series as CSV. [The worked example](docs/nbim-fields.md#worked-example-for-30-june-2026) explains why the holdings subtotal differs from market value.
+
+Use **Search in** to choose a disclosure. Select **×** next to the date to search every disclosure. Results show the latest matching observation for each ID. Open a result for its dated NBIM listing, ownership changes and complete list of observations. [How to read the history](docs/data.md#reading-a-property).
 
 ## Verify a build
 
@@ -52,7 +54,7 @@ Review the CSV, snapshot and manifest together. Restart the dev server after imp
 
 Next.js builds the directory and permanent property URLs as static HTML. The interactive map loads one dated snapshot and fetches a second for comparisons. Opening a property or a results list loads the shared ownership history. “First listed” is the earliest observation in this archive. Search uses the disclosure shown below the input. MapLibre uses a single OpenFreeMap Positron style. The site needs no runtime database or application server.
 
-Serve `out/` from the site root with clean URLs resolving to the corresponding HTML files. Cache content-hashed snapshots under `/holdings/` long term. Revalidate HTML and `/holdings/history.json` on each release.
+Serve `out/` from the site root with clean URLs resolving to the corresponding HTML files. Cache content-hashed snapshots under `/holdings/` long term. Revalidate HTML, `/search.json`, `/portfolio.csv` and `/holdings/history.json` on each release.
 
 ## Configuration and privacy
 

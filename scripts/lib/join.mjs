@@ -95,6 +95,9 @@ export function join({ csv, properties, date }) {
     if (parts.length < 2) throw Error("Check city: " + p.address);
     points.push({
       id,
+      // Both IDs belong to this disclosure. A partner change can move a
+      // property to another NBIM group without changing the public map ID.
+      nbim: [p.groupId, p.id],
       address: p.address,
       city: parts.at(-1) || "Unspecified",
       country: row.Country,

@@ -25,11 +25,21 @@ With `--source`, the importer still fetches the official CSV and JSON, then repl
 - The last address component supplies the city. A blank component is shown as “Unspecified”. Some properties share coordinates. Positions are approximate.
 - For Americas Tower in New York, source ID `3z45317ws6ke` had longitude +73.98285. The importer corrects that exact value to −73.98285 and flags unexpected positive US longitudes. Verify any new exception independently before changing the rule.
 
+## Reading a property
+
+An unlisted real estate interest is held outside a stock exchange, often through a partnership. The ownership percentage describes the fund’s interest. The data does not identify a physical fraction of the building or give a price for that stake.
+
+- **NBIM listing** uses the selected report date, group ID and child ID. [2 Herald Square in June 2026](https://www.nbim.no/en/investments/all-investments/#/2026-06-30/2-real_estate/2q3cdazsah82/6bm5njq9jvbx) illustrates the route. Preserve both IDs per disclosure because the parent group can change. The atlas uses its own stable public URL for sharing.
+- **First listed** is the earliest observation for that ID in the archive. An unchanged history is summarised in one sentence. Expand the disclosure list to inspect each date.
+- [Ownership events](../lib/ownership.ts) compare consecutive observations. A move from 25% to 30% is +5 percentage points. A missing record is marked **Not listed** on the first absent date. A later appearance is **Listed again**. The app never compares across a gap or infers a transaction.
+- Selecting a missing date from the map timeline hides that marker and its stake while keeping the timeline of observations. Open an observed date to return to the property. The permanent property page shows the most recent observation and flags absence from the latest disclosure.
+- **All disclosures** fetches a generated search index on demand. It keeps distinct versions newest first and filters before deduplicating by ID. For example, searching an old partner can find a past observation even when the latest partner has changed. The map then combines dates and cannot represent one portfolio balance. Switch back to one date to see a total.
+
 ## Review a release
 
 Run the [update commands](../README.md#updating-data). Check the diff for the raw file, the corresponding snapshot and the manifest entry. Investigate large changes, missing countries and repeated IDs. Inspect at least one unchanged property and each new type of exception. Rebuild and run the browser tests before sharing a release.
 
-Keep the raw CSV, the new snapshot and the manifest in one commit. When replacing a revised snapshot, remove the old file only after checking that no manifest entry references it. The offline tests reject extra files in the public holdings directory. Never commit generated `history.json` or `portfolio.csv`. The development server and production build regenerate it. To roll back a release, revert its commit and rebuild.
+Keep the raw CSV, the new snapshot and the manifest in one commit. When replacing a revised snapshot, remove the old file only after checking that no manifest entry references it. The offline tests reject extra files in the public holdings directory. Never commit generated `history.json`, `search.json` or `portfolio.csv`. The development server and production build regenerate them. To roll back a release, revert its commit and rebuild.
 
 The [weekly discovery job](../.github/workflows/disclosures.yml) runs on Tuesdays from the default branch. Exit code 2 marks a new release as a failed check. Other failures require inspecting the logs. Notifications depend on repository settings. The workflow never imports or publishes data.
 

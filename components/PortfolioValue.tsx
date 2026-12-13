@@ -11,29 +11,45 @@ export function PortfolioValue({
   date,
   country,
   baseline,
+  currency,
+  setCurrency,
 }: {
   date: string;
   country: string;
   baseline?: string;
+  currency: Currency;
+  setCurrency: (c: Currency) => void;
 }) {
   const [open, setOpen] = useState(false);
   const current = releases.find((r) => r.date === date)!;
   const value = country
-    ? current.finance.areas.find((a) => a.country === country)?.NOK
-    : current.finance.market.NOK;
+    ? current.finance.areas.find((a) => a.country === country)?.[currency]
+    : current.finance.market[currency];
   return (
     <>
-      <button
-        className="value"
-        onClick={() => setOpen(true)}
-        aria-haspopup="dialog"
-      >
-        {country || "Unlisted real estate"} ·{" "}
-        {value == null ? "Not reported" : "NOK " + amount(value)}
-        <ChevronRight />
-      </button>
+      <div className="value-row">
+        <button
+          className="value"
+          onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
+        >
+          {country || "Unlisted real estate"} ·{" "}
+          {value == null ? "Not reported" : amount(value)}
+          <ChevronRight />
+        </button>
+        <select
+          aria-label="Display currency"
+          value={currency}
+          onChange={(e) => setCurrency(e.target.value as Currency)}
+        >
+          <option>NOK</option>
+          <option>USD</option>
+        </select>
+      </div>
       {open && (
         <ValueReport
+          currency={currency}
+          setCurrency={setCurrency}
           date={date}
           country={country}
           baseline={baseline}
@@ -48,14 +64,17 @@ function ValueReport({
   date,
   country,
   baseline,
+  currency,
+  setCurrency,
   close,
 }: {
   date: string;
   country: string;
   baseline?: string;
+  currency: Currency;
+  setCurrency: (c: Currency) => void;
   close: () => void;
 }) {
-  const [currency, setCurrency] = useState<Currency>("NOK");
   const [group, setGroup] = useState<Group>("country");
   const [end, setEnd] = useState(releases.findIndex((r) => r.date === date));
   const [start, setStart] = useState(

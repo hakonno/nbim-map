@@ -1,7 +1,7 @@
 [
   {
     "date": "2026-06-30",
-    "file": "/holdings/2026-06-30-27cee8ce24d94bf4.json",
+    "file": "/holdings/2026-06-30-9b5cddc6e6838e60.json",
     "count": 1624,
     "finance": {
       "market": {
@@ -104,7 +104,7 @@
   },
   {
     "date": "2025-12-31",
-    "file": "/holdings/2025-12-31-b80fb83b43be1f04.json",
+    "file": "/holdings/2025-12-31-e8dd4c06a7331a08.json",
     "count": 1388,
     "finance": {
       "market": {
@@ -207,7 +207,7 @@
   },
   {
     "date": "2025-06-30",
-    "file": "/holdings/2025-06-30-e20fcf87b84e4e66.json",
+    "file": "/holdings/2025-06-30-fa030933dd92f9b4.json",
     "count": 1340,
     "finance": {
       "market": {
@@ -310,7 +310,7 @@
   },
   {
     "date": "2024-12-31",
-    "file": "/holdings/2024-12-31-1fc176b88560c266.json",
+    "file": "/holdings/2024-12-31-54e7ab3e64d53807.json",
     "count": 910,
     "finance": {
       "market": {
@@ -407,7 +407,7 @@
   },
   {
     "date": "2024-06-30",
-    "file": "/holdings/2024-06-30-d19c5e45efe5b488.json",
+    "file": "/holdings/2024-06-30-3b9066d5f23c5e4d.json",
     "count": 899,
     "finance": {
       "market": {
@@ -504,7 +504,7 @@
   },
   {
     "date": "2023-12-31",
-    "file": "/holdings/2023-12-31-b47efefbc3fb88df.json",
+    "file": "/holdings/2023-12-31-571cace22598ccbf.json",
     "count": 897,
     "finance": {
       "market": {
@@ -601,7 +601,7 @@
   },
   {
     "date": "2022-12-31",
-    "file": "/holdings/2022-12-31-7faa1c4d9ccbb00b.json",
+    "file": "/holdings/2022-12-31-835a419c33ac61de.json",
     "count": 890,
     "finance": {
       "market": {
@@ -698,7 +698,7 @@
   },
   {
     "date": "2021-12-31",
-    "file": "/holdings/2021-12-31-5d500f9e5ed826d9.json",
+    "file": "/holdings/2021-12-31-98d11e965656e1cf.json",
     "count": 885,
     "finance": {
       "market": {
@@ -795,7 +795,7 @@
   },
   {
     "date": "2020-12-31",
-    "file": "/holdings/2020-12-31-39aeed414bf0a54f.json",
+    "file": "/holdings/2020-12-31-9dfb6d42b3a81e68.json",
     "count": 866,
     "finance": {
       "market": {
@@ -892,7 +892,7 @@
   },
   {
     "date": "2019-12-31",
-    "file": "/holdings/2019-12-31-61d2aa319d76b819.json",
+    "file": "/holdings/2019-12-31-8ffae44ae2f00aa1.json",
     "count": 737,
     "finance": {
       "market": {
@@ -989,7 +989,7 @@
   },
   {
     "date": "2018-12-31",
-    "file": "/holdings/2018-12-31-ba963079cbb33924.json",
+    "file": "/holdings/2018-12-31-4360fb037d2ae4b7.json",
     "count": 738,
     "finance": {
       "market": {
@@ -1086,7 +1086,7 @@
   },
   {
     "date": "2017-12-31",
-    "file": "/holdings/2017-12-31-2c0c5abc8380381f.json",
+    "file": "/holdings/2017-12-31-35e8203fed5a05fd.json",
     "count": 742,
     "finance": {
       "market": {
@@ -1183,7 +1183,7 @@
   },
   {
     "date": "2016-12-31",
-    "file": "/holdings/2016-12-31-84254378519621c9.json",
+    "file": "/holdings/2016-12-31-3dcfa0f9e8e48f38.json",
     "count": 743,
     "finance": {
       "market": {
@@ -1274,7 +1274,7 @@
   },
   {
     "date": "2015-12-31",
-    "file": "/holdings/2015-12-31-e6b099104dc9c707.json",
+    "file": "/holdings/2015-12-31-318070ae09649fd9.json",
     "count": 769,
     "finance": {
       "market": {
@@ -1365,7 +1365,7 @@
   },
   {
     "date": "2014-12-31",
-    "file": "/holdings/2014-12-31-c3d9421a4fb689c4.json",
+    "file": "/holdings/2014-12-31-352d0dcba1dd0de3.json",
     "count": 466,
     "finance": {
       "market": {
@@ -1456,7 +1456,7 @@
   },
   {
     "date": "2013-12-31",
-    "file": "/holdings/2013-12-31-890328ce1046a1ce.json",
+    "file": "/holdings/2013-12-31-2e32b0a944fa3fc3.json",
     "count": 329,
     "finance": {
       "market": {
@@ -1547,7 +1547,7 @@
   },
   {
     "date": "2012-12-31",
-    "file": "/holdings/2012-12-31-8fc250853a052d89.json",
+    "file": "/holdings/2012-12-31-984bf3e9f50cdf1f.json",
     "count": 127,
     "finance": {
       "market": {
@@ -1578,7 +1578,7 @@
   },
   {
     "date": "2011-12-31",
-    "file": "/holdings/2011-12-31-bbc448d8e1e8a947.json",
+    "file": "/holdings/2011-12-31-c8ab749dc91eb8a3.json",
     "count": 120,
     "finance": {
       "market": {

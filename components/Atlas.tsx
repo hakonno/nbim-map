@@ -36,6 +36,7 @@ import {
   source,
 } from "@/lib/atlas";
 import { Facts, History } from "./History";
+import type { Currency } from "@/lib/finance";
 import { PortfolioValue } from "./PortfolioValue";
 import { Timeline } from "./Timeline";
 import { Brand } from "./Brand";
@@ -43,6 +44,7 @@ const AtlasMap = dynamic(() => import("./AtlasMap"), { ssr: false });
 type Bounds = [number, number, number, number];
 type Camera = { lat: number; lng: number; zoom: number };
 type Mode = "all" | "added" | "removed" | "changed";
+type SearchPoint = Holding & { reported?: string };
 type Series = { dates: string[]; history: Record<string, (number | null)[]> };
 const labels = {
   added: "Newly listed",
@@ -92,6 +94,7 @@ function params() {
       releases.findIndex((r) => r.date === u.get("date")),
     ),
     id: u.get("id"),
+    allDates: u.get("scope") === "all" && !u.has("id"),
     query: u.get("q") ?? "",
     country: u.get("country") ?? "",
     sector: u.get("type") ?? "",
@@ -111,6 +114,7 @@ export default function Atlas() {
     [compare, setCompare] = useState(false),
     [filters, setFilters] = useState(false),
     [info, setInfo] = useState(false);
+  const [lastTitle, setLastTitle] = useState("");
   const [selection, select] = useState<string | null>(null),
     [focus, setFocus] = useState<Camera | null>(null),
     [bounds, setBounds] = useState<Bounds | null>(null);
@@ -121,6 +125,9 @@ export default function Atlas() {
     [error, setError] = useState(""),
     [local, setLocal] = useState(false),
     [locating, setLocating] = useState(false);
+  const [currency, setCurrency] = useState<Currency>("NOK");
+  const [allDates, setAllDates] = useState(false);
+  const [archive, setArchive] = useState<SearchPoint[]>();
   const [directory, setDirectory] = useState(false);
   const [baseline, setBaseline] = useState<number | null>(null);
   const [version, setVersion] = useState(0);
@@ -136,6 +143,7 @@ export default function Atlas() {
       setCountry(p.country);
       setSector(p.sector);
       setQuery(p.query);
+      setAllDates(p.allDates);
       setExpanded(!!p.id);
     });
     return () => cancelAnimationFrame(init);
@@ -151,7 +159,8 @@ export default function Atlas() {
         const initial = s.points.find((p) => p.id === initialId.current);
         if (initial) setFocus({ lat: initial.lat, lng: initial.lng, zoom: 15 });
         initialId.current = null;
-        select((id) => (id && s.points.some((p) => p.id === id) ? id : null));
+        // A date switch may remove the marker. Retain the inspected ID so
+        // the user can read its history and step back to an observed date.
         setError("");
       })
       .catch(() => {
@@ -180,35 +189,65 @@ export default function Atlas() {
     () => changes(snapshot?.points ?? [], previous?.points ?? []),
     [snapshot, previous],
   );
-  const pool = mode === "all" ? snapshot?.points : delta[mode];
+  useEffect(() => {
+    if (!allDates || archive) return;
+    const controller = new AbortController();
+    fetch("/search.json", { signal: controller.signal })
+      .then((r) => {
+        if (!r.ok) throw Error();
+        return r.json();
+      })
+      .then(setArchive)
+      .catch(() => {
+        if (!controller.signal.aborted) setError("Could not load all dates.");
+      });
+    return () => controller.abort();
+  }, [archive, allDates, version]);
+  const pool: SearchPoint[] | undefined = allDates
+    ? archive
+    : mode === "all"
+      ? snapshot?.points
+      : delta[mode];
+  const options = allDates
+    ? archive
+    : mode === "removed"
+      ? previous?.points
+      : snapshot?.points;
   const countries = useMemo(
-    () => Array.from(new Set(snapshot?.points.map((p) => p.country))).sort(),
-    [snapshot],
+    () => Array.from(new Set(options?.map((p) => p.country))).sort(),
+    [options],
   );
   const sectors = useMemo(
-    () => Array.from(new Set(snapshot?.points.map((p) => p.sector))).sort(),
-    [snapshot],
+    () => Array.from(new Set(options?.map((p) => p.sector))).sort(),
+    [options],
   );
   const filtered = useMemo(() => {
     const tokens = normalize(query.trim()).split(/\s+/);
-    return (pool ?? [])
-      .filter(
-        (p) =>
-          (!country || country === p.country) &&
-          (!sector || sector === p.sector) &&
-          (!stake ||
-            (stake === "full"
-              ? p.ownership === 100
-              : stake === "minority"
-                ? p.ownership < 50
-                : p.ownership >= 50 && p.ownership < 100)) &&
-          (!query ||
-            tokens.every((t) =>
-              normalize(
-                [p.address, p.country, p.partner, p.sector].join(" "),
-              ).includes(t),
-            )),
-      )
+    const matches = (pool ?? []).filter(
+      (p) =>
+        (!country || country === p.country) &&
+        (!sector || sector === p.sector) &&
+        (!stake ||
+          (stake === "full"
+            ? p.ownership === 100
+            : stake === "minority"
+              ? p.ownership < 50
+              : p.ownership >= 50 && p.ownership < 100)) &&
+        (!query ||
+          tokens.every((t) =>
+            normalize(
+              [p.address, p.country, p.partner, p.sector].join(" "),
+            ).includes(t),
+          )),
+    );
+    // Dedupe after filtering so a former partner or stake is still searchable.
+    const seen = new Set<string>();
+    return matches
+      .filter((p) => {
+        if (seen.has(p.id)) return false;
+        seen.add(p.id);
+        return true;
+      })
       .sort((a, b) =>
         a.address.localeCompare(b.address, "en", { numeric: true }),
       );
@@ -231,6 +270,7 @@ export default function Atlas() {
     [filtered, local, bounds, failed],
   );
   const listActive = !!(
+    allDates ||
     directory ||
     country ||
     query ||
@@ -239,9 +279,16 @@ export default function Atlas() {
     local ||
     mode !== "all"
   );
-  const chosen = filtered.find((p) => p.id === selection);
-  const selectedDate = (mode === "removed" ? previous : snapshot)?.date;
-  const needsHistory = !!chosen || listActive;
+  const chosen: SearchPoint | undefined =
+    filtered.find((p) => p.id === selection) ??
+    (lastTitle && !allDates
+      ? snapshot?.points.find((p) => p.id === selection)
+      : undefined);
+  const missing = !chosen && selection && lastTitle && !allDates;
+  const detailId = chosen?.id ?? (missing ? selection : null);
+  const selectedDate =
+    chosen?.reported ?? (mode === "removed" ? previous : snapshot)?.date;
+  const needsHistory = !!detailId || listActive;
   const active = index >= 0 && snapshot?.date === releases[index].date;
   useEffect(() => {
     // Fetch once when a property list or detail needs dates. Keystrokes and
@@ -270,13 +317,15 @@ export default function Atlas() {
       search.set("date", chosen ? selectedDate! : releases[index].date);
     if (chosen) search.set("id", chosen.id);
     else {
+      if (allDates) search.set("scope", "all");
       if (query) search.set("q", query);
       if (country) search.set("country", country);
       if (sector) search.set("type", sector);
     }
     window.history.replaceState(null, "", search.size ? "/?" + search : "/");
-  }, [active, chosen, index, selectedDate, country, query, sector]);
+  }, [active, chosen, index, selectedDate, country, query, sector, allDates]);
   function clearDetail() {
+    setLastTitle("");
     select(null);
     setFocus(null);
     setLimit(30);
@@ -285,6 +334,7 @@ export default function Atlas() {
   function reset() {
     clearDetail();
     setDirectory(false);
+    setAllDates(false);
     setCountry("");
     setQuery("");
     setSector("");
@@ -311,6 +361,8 @@ export default function Atlas() {
   // only when the new snapshot arrives so the current map stays visible.
   function changeDate(i: number) {
     if (i < 0 || i >= releases.length) return;
+    if (chosen) setLastTitle(nameOf(chosen));
+    setAllDates(false);
     if (i === index && mode === "all") return;
     setShare("");
     setBaseline(null);
@@ -319,7 +371,16 @@ export default function Atlas() {
     setMode("all");
     metric("period_changed");
   }
+  function searchDates(value: string) {
+    clearDetail();
+    setCompare(false);
+    setMode("all");
+    setExpanded(true);
+    if (value === "all") setAllDates(true);
+    else changeDate(Number(value));
+  }
   function open(id: string) {
+    setLastTitle("");
     setShare("");
     const p = filtered.find((p) => p.id === id);
     if (p) setFocus({ lat: p.lat, lng: p.lng, zoom: 15 });
@@ -462,7 +523,7 @@ export default function Atlas() {
               </button>
             </div>
           )}
-          <Timeline index={index} changeDate={changeDate} />
+          <Timeline allDates={allDates} index={index} changeDate={changeDate} />
         </section>
         <aside className={expanded ? "expanded" : ""}>
           <button
@@ -502,29 +563,42 @@ export default function Atlas() {
             className="scroll"
             ref={scroll}
             aria-busy={!active && !error}
-            aria-label={`Holdings as of ${period(displayDate)}`}
+            aria-label={
+              allDates
+                ? "All disclosures"
+                : `Holdings as of ${period(selectedDate ?? displayDate)}`
+            }
             role="region"
           >
-            {chosen && selectedDate ? (
+            {detailId && selectedDate ? (
               <>
                 <div className="split">
                   <button onClick={clearDetail}>
                     <ArrowLeft />
                     Back
                   </button>
-                  <button onClick={copy}>
-                    {share ? <Check /> : <Share2 />}
-                    {share || "Share"}
-                  </button>
+                  {chosen && (
+                    <button onClick={copy}>
+                      {share ? <Check /> : <Share2 />}
+                      {share || "Share"}
+                    </button>
+                  )}
                 </div>
-                <h1>{nameOf(chosen)}</h1>
-                <Facts point={chosen} date={selectedDate} />
-                {series?.history[chosen.id] && (
+                <h1>{chosen ? nameOf(chosen) : lastTitle}</h1>
+                {chosen ? (
+                  <Facts point={chosen} date={selectedDate} />
+                ) : (
+                  <p role="status">
+                    Not listed on {period(selectedDate)}. Choose a reported date
+                    below to see the property on the map.
+                  </p>
+                )}
+                {series?.history[detailId] && (
                   <History
-                    id={chosen.id}
+                    id={detailId}
                     onDate={changeDate}
                     dates={series.dates}
-                    values={series.history[chosen.id]}
+                    values={series.history[detailId]}
                     active={selectedDate}
                   />
                 )}
@@ -602,6 +676,11 @@ export default function Atlas() {
                       </>
                     )}
                   </>
+                ) : allDates ? (
+                  <p className="note">
+                    All disclosures · Each property appears once, at its most
+                    recent matching date.
+                  </p>
                 ) : (
                   <div className="stats">
                     <div>
@@ -615,8 +694,10 @@ export default function Atlas() {
                     </div>
                   </div>
                 )}
-                {snapshot && (
+                {snapshot && !allDates && (
                   <PortfolioValue
+                    currency={currency}
+                    setCurrency={setCurrency}
                     country={country}
                     date={snapshot.date}
                     baseline={compare ? previous?.date : undefined}
@@ -627,7 +708,7 @@ export default function Atlas() {
                     <Search />
                     <input
                       aria-label="Search holdings"
-                      aria-describedby="search-scope"
+                      aria-describedby={compare ? "search-scope" : undefined}
                       placeholder="Search city, property or partner"
                       value={query}
                       onFocus={() => setExpanded(true)}
@@ -660,13 +741,39 @@ export default function Atlas() {
                     <SlidersHorizontal />
                   </button>
                 </div>
-                <span
-                  id="search-scope"
-                  className={query ? "scope searching" : "scope"}
-                  aria-live="polite"
-                >
-                  Searching holdings as of {period(selectedDate ?? displayDate)}
-                </span>
+                <div id="search-scope" className="scope">
+                  {compare ? (
+                    <span>
+                      Searching holdings as of{" "}
+                      {period(selectedDate ?? displayDate)}
+                    </span>
+                  ) : (
+                    <>
+                      <label htmlFor="search-date">Search in</label>
+                      <select
+                        id="search-date"
+                        value={allDates ? "all" : Math.max(index, 0)}
+                        onChange={(e) => searchDates(e.target.value)}
+                      >
+                        <option value="all">All disclosures</option>
+                        {releases.map((r, i) => (
+                          <option value={i} key={r.date}>
+                            {period(r.date)}
+                          </option>
+                        ))}
+                      </select>
+                      {!allDates && (
+                        <button
+                          aria-label="Search all disclosures"
+                          title="Search all disclosures"
+                          onClick={() => searchDates("all")}
+                        >
+                          <X />
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
                 {filters && (
                   <div className="filters">
                     <select
@@ -761,11 +868,15 @@ export default function Atlas() {
                       ))
                     ) : (
                       <>
-                        {visible.length === 0 && (
-                          <p>
-                            No properties match. Try a wider area or clear the
-                            filters.
-                          </p>
+                        {allDates && !archive ? (
+                          <p role="status">Loading disclosures…</p>
+                        ) : (
+                          visible.length === 0 && (
+                            <p>
+                              No properties match. Try a wider area or clear the
+                              filters.
+                            </p>
+                          )
                         )}
                         {visible.slice(0, limit).map((p) => {
                           const observations = series?.history[p.id];
@@ -799,10 +910,19 @@ export default function Atlas() {
                                   {old && old.ownership + "% → "}
                                   {p.ownership}%
                                 </strong>
-                                {first && (
-                                  <time dateTime={first} title={period(first)}>
-                                    First listed {first.slice(0, 4)}
+                                {p.reported ? (
+                                  <time dateTime={p.reported}>
+                                    {period(p.reported)}
                                   </time>
+                                ) : (
+                                  first && (
+                                    <time
+                                      dateTime={first}
+                                      title={period(first)}
+                                    >
+                                      First listed {first.slice(0, 4)}
+                                    </time>
+                                  )
                                 )}
                               </div>
                             </button>
@@ -831,7 +951,11 @@ export default function Atlas() {
                         </button>
                       )}
                       <a
-                        href={source(displayDate)}
+                        href={
+                          allDates
+                            ? "https://www.nbim.no/en/investments/all-investments/"
+                            : source(displayDate)
+                        }
                         target="_blank"
                         rel="noreferrer"
                       >
@@ -862,6 +986,11 @@ export default function Atlas() {
             An independent explorer of unlisted real estate reported by Norges
             Bank Investment Management. It excludes fund vehicles without a
             physical location.
+          </p>
+          <p>
+            Unlisted means the fund’s ownership interest is not traded on a
+            stock exchange. It may own a building together with a partner. This
+            map excludes shares in listed property companies.
           </p>
           <p>
             Select a bar to explore a disclosure. Its height shows the global
