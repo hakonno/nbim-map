@@ -245,6 +245,15 @@ test("satellite is opt-in and tile errors preserve the map", async ({ page }) =>
   await page.getByLabel("Disclosure date").selectOption({ label: "31 Dec 2025" });
   await expect(page.locator(".stats")).toContainText("1,388");
   await expect(satellite).toHaveAttribute("aria-pressed", "true");
+  await page.getByLabel("Follow year").check();
+  await expect(page.getByText("Mosaic · 2025")).toBeVisible();
+  const historicalTile = page.waitForRequest("**/s2cloudless-2018_3857/**");
+  await page.getByLabel("Disclosure date").selectOption({ label: "31 Dec 2018" });
+  await historicalTile;
+  await expect(page.getByText("Mosaic · 2017–18")).toBeVisible();
+  await page.getByLabel("Disclosure date").selectOption({ label: "31 Dec 2011" });
+  await expect(page.getByText("No imagery · 2011")).toBeVisible();
+  await page.getByLabel("Follow year").uncheck();
   await page.getByRole("button", { name: "Map", exact: true }).click();
   denied = true;
   await satellite.click();

@@ -39,7 +39,8 @@ export type AtlasFocus = {
 export type AtlasBounds = [number, number, number, number];
 
 export type AtlasMapProps = {
-  /** The filtered set to draw. A new array identity refits the camera to it. */
+  disclosureDate: string;
+  /** A date change replaces points without reframing the camera. */
   points: AtlasPoint[];
   filterKey: string;
   /** The selected point id (painted coral); null paints none. */
@@ -161,6 +162,7 @@ function viewportBounds(map: MaplibreMap): AtlasBounds {
 }
 
 export default function AtlasMap({
+  disclosureDate,
   points,
   filterKey,
   selected,
@@ -593,7 +595,11 @@ export default function AtlasMap({
     <>
       <div ref={containerRef} className="absolute inset-0" />
       {map && styleReady && (
-        <MapLayers map={map} before={CLUSTER_LAYER_ID} />
+        <MapLayers
+          map={map}
+          before={CLUSTER_LAYER_ID}
+          year={Number(disclosureDate.slice(0, 4))}
+        />
       )}
     </>
   );

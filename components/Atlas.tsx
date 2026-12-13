@@ -401,6 +401,7 @@ export default function Atlas() {
                 .filter(Boolean)
                 .join("|")}
               key={version}
+              disclosureDate={selectedDate ?? displayDate}
               points={points}
               selected={chosen?.id ?? null}
               onSelect={open}

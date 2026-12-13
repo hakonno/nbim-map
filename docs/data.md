@@ -41,7 +41,9 @@ For a failed import, inspect the error and `git status`. The manifest is written
 
 ## Satellite and aerial imagery
 
-The **Satellite** control adds imagery below labels and holdings in the existing map style. It requests no imagery until selected. Switching disclosure dates changes the holdings only. Image capture dates differ from reporting dates.
+The **Satellite** control adds imagery below labels and holdings in the existing map style. It requests no imagery until selected. By default, changing a disclosure leaves the background fixed. Choose **Follow year** to load the [EOX annual mosaic](https://tiles.maps.eox.at/wmts/1.0.0/WMTSCapabilities.xml) for the displayed holdings year and turn off mixed-date US aerial imagery. In the “No longer listed” view this is the earlier disclosure.
+
+Coverage runs from 2016 through 2025. The 2018 layer combines 2017 and 2018 imagery. For other years outside coverage the street map remains visible. A mosaic can include scenes acquired after a June reporting date. Street labels are contemporary in every view. Never use these images as evidence of a building’s condition on a particular date. The 2016 and 2017 mosaics use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Later mosaics use the noncommercial license below.
 
 - [EOX::Maps](https://maps.eox.at/) provides [EOxCloudless](https://cloudless.eox.at/) by EOX IT Services GmbH, containing modified Copernicus Sentinel data 2025. The global mosaic has approximately 10 m pixels. Expect blurred roofs at street zoom. The imagery uses [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Commercial deployments need appropriate permission or a replacement layer.
 - [USDA and USGS The National Map](https://www.usgs.gov/faqs/what-are-base-map-services-or-urls-used-national-map) supply higher-resolution orthophotos where available in the contiguous United States. A missing local tile leaves the global mosaic underneath.

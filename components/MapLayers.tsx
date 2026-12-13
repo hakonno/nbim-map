@@ -4,47 +4,69 @@ import type {
   RasterSourceSpecification,
 } from "maplibre-gl";
 
-const imagery: Record<string, RasterSourceSpecification> = {
-  sentinel: {
-    type: "raster",
-    tiles: [
-      "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg",
-    ],
-    tileSize: 256,
-    maxzoom: 14,
-    attribution:
-      '<a href="https://maps.eox.at/">EOX::Maps</a> · <a href="https://cloudless.eox.at/">EOxCloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2025) · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>',
-  },
-  usgs: {
-    type: "raster",
-    tiles: [
-      "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",
-    ],
-    bounds: [-125, 24, -66, 49.5],
-    tileSize: 256,
-    minzoom: 14,
-    maxzoom: 16,
-    attribution:
-      '<a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USDA, USGS The National Map: Orthoimagery</a>',
-  },
-};
+// The provider publishes annual composites, not dated photographs.
+// Check the WMTS catalogue for coverage and license before extending this range.
+const latestYear = 2025;
+function mosaicLabel(year: number) {
+  return year === 2018 ? "2017–18" : String(year);
+}
+
+function sources(year: number, follow: boolean) {
+  const suffix = year === 2016 ? "" : "-" + year;
+  const license = year <= 2017 ? "by" : "by-nc-sa";
+  const imagery: Record<string, RasterSourceSpecification> = {
+    [`sentinel-${year}`]: {
+      type: "raster",
+      tiles: [
+        `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless${suffix}_3857/default/g/{z}/{y}/{x}.jpg`,
+      ],
+      tileSize: 256,
+      maxzoom: 14,
+      attribution: `<a href="https://maps.eox.at/">EOX::Maps</a> · <a href="https://cloudless.eox.at/">EOxCloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data ${year === 2018 ? "2017 &amp; 2018" : year}) · <a href="https://creativecommons.org/licenses/${license}/4.0/">CC ${license.toUpperCase()} 4.0</a>`,
+    },
+  };
+  // US orthophotos have mixed capture dates and would obscure the dated mosaic.
+  if (!follow)
+    imagery.usgs = {
+      type: "raster",
+      tiles: [
+        "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",
+      ],
+      bounds: [-125, 24, -66, 49.5],
+      tileSize: 256,
+      minzoom: 14,
+      maxzoom: 16,
+      attribution:
+        '<a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USDA, USGS The National Map: Orthoimagery</a>',
+    };
+  return imagery;
+}
 
 export function isImagery(id: unknown) {
-  return typeof id === "string" && Object.hasOwn(imagery, id);
+  return (
+    typeof id === "string" && (id === "usgs" || id.startsWith("sentinel-"))
+  );
 }
 
 export function MapLayers({
   map,
   before,
+  year,
 }: {
+  year: number;
   map: MapLibreMap;
   before: string;
 }) {
   const [satellite, setSatellite] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
 
+  const [follow, setFollow] = useState(false);
+  const imageYear = follow ? year : latestYear;
+  const covered = imageYear >= 2016 && imageYear <= latestYear;
+
   useEffect(() => {
-    if (!satellite) return;
+    if (!satellite || !covered) return;
+    const imagery = sources(imageYear, follow);
     // Insert imagery below street names and property markers. Switching the
     // whole style would discard the GeoJSON source while a date is loading.
     const anchor = map
@@ -63,7 +85,8 @@ export function MapLayers({
     if (credits) observer.observe(credits);
 
     const subscription = map.on("error", (event) => {
-      if (!("sourceId" in event) || event.sourceId !== "sentinel") return;
+      if (!("sourceId" in event) || event.sourceId !== `sentinel-${imageYear}`)
+        return;
       setSatellite(false);
       setUnavailable(true);
     });
@@ -82,7 +105,7 @@ export function MapLayers({
         if (map.getSource(id)) map.removeSource(id);
       }
     };
-  }, [map, before, satellite]);
+  }, [map, before, satellite, covered, imageYear, follow]);
 
   return (
     <div className="basemap">
@@ -101,7 +124,25 @@ export function MapLayers({
         </button>
       </div>
       {unavailable && <small role="status">Satellite unavailable</small>}
-      {satellite && <small>Imagery dates vary</small>}
+      {satellite && (
+        <div className="imagery-options">
+          <label>
+            <input
+              type="checkbox"
+              checked={follow}
+              onChange={(e) => setFollow(e.target.checked)}
+            />{" "}
+            Follow year
+          </label>
+          <small role="status">
+            {!follow
+              ? "Imagery dates vary"
+              : covered
+                ? `Mosaic · ${mosaicLabel(imageYear)}`
+                : `No imagery · ${year}`}
+          </small>
+        </div>
+      )}
     </div>
   );
 }
