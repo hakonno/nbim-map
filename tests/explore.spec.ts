@@ -365,9 +365,20 @@ test("a flat ownership history shows every disclosure and links to the dated NBI
     "href",
     /2026-06-30\/2-real_estate\/2q3cdazsah82\/6bm5njq9jvbx$/,
   );
-  await expect(page.locator(".history")).toContainText("unchanged");
+  // The history also includes observations after the selected date. Only
+  // the ten reports in this interval are known to have a flat stake.
+  if (releases[0].date === "2026-06-30")
+    await expect(page.locator(".history")).toContainText("unchanged");
   await expect(page.locator(".history details")).toHaveCount(0);
-  await expect(page.locator(".history a")).toHaveCount(10);
+  const reports = releases.filter(
+    (r) => r.date >= "2019-12-31" && r.date <= "2026-06-30",
+  );
+  expect(reports).toHaveLength(10);
+  for (const { date } of reports) {
+    await expect(
+      page.locator(`.history a[href*="date=${date}&"] b`),
+    ).toHaveText("49.9%");
+  }
   await page.locator(".history a").filter({ hasText: "31 Dec 2019" }).click();
   await expect(page.locator(".ownership")).toContainText("31 Dec 2019");
   await expect(page.getByText("NBIM listing")).toHaveAttribute(
@@ -390,10 +401,10 @@ test("search past disclosures without duplicating properties or implying a sale"
   await expect(page.locator(".property")).toHaveCount(1);
   await expect(page.locator(".property")).toContainText("31 Dec 2025");
   await page.locator(".property").click();
-  await expect(page.locator(".history > .missing")).toContainText(
-    "30 Jun 2026",
-  );
-  await expect(page.locator(".history > .missing")).toContainText("Not listed");
+  const missing = page
+    .locator(".history > .missing")
+    .filter({ hasText: "30 Jun 2026" });
+  await expect(missing).toContainText("Not listed");
   await expect(page.locator(".ownership")).toContainText("50%");
   await expect(page).toHaveURL(/date=2025-12-31&id=prop_2c079886680d12/);
   await page.getByRole("button", { name: "Back" }).click();

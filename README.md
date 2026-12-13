@@ -6,7 +6,7 @@ Explore the unlisted real estate holdings of Norway’s sovereign wealth fund. S
 
 ## Development
 
-Use Node.js 22.23 and npm. From a fresh checkout, run the following commands.
+Use a current Node.js 22 or 24 release and npm. From a fresh checkout, run the following commands.
 
 ```sh
 npm ci
