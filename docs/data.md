@@ -63,3 +63,5 @@ Coverage runs from 2016 through 2025. The 2018 layer combines 2017 and 2018 imag
 Keep provider credits in [MapLayers](../components/MapLayers.tsx) with the source definitions. Browsers contact imagery providers directly for the viewed area. If the global source fails, the street map stays available.
 
 At street zoom, **Current outlines** traces present-day buildings from the OpenFreeMap style. Turn it off for historical comparisons. The overlay cannot add detail to the imagery itself. **Google satellite** opens a close-up of the map center. In historical mode **Esri Wayback** opens the same area for independent exploration. Select the imagery release there and check its capture metadata. [Release and capture dates can differ](https://www.esri.com/arcgis-blog/products/arcgis-living-atlas/imagery/wayback-with-world-imagery-metadata).
+
+Property links use `?date=YYYY-MM-DD&id=…`. Older `?sel=…` links also open the property. If it is absent on the selected date, the link keeps the date and shows the reporting history.

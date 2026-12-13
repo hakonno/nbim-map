@@ -398,9 +398,12 @@ test("stepping into an absent period keeps the history but hides the stake", asy
   page,
 }) => {
   await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
-  await page.goto("/?date=2025-12-31&id=prop_2c079886680d12");
+  await page.goto("/?date=2025-12-31&sel=prop_2c079886680d12");
   await expect(page.locator(".ownership")).toContainText("50%");
   await disclosure(page).selectOption({ label: "30 Jun 2026" });
+  await expect(page.getByText(/Not listed on 30 Jun 2026/)).toBeVisible();
+  await expect(page).toHaveURL(/date=2026-06-30&id=prop_2c079886680d12/);
+  await page.reload();
   await expect(page.getByText(/Not listed on 30 Jun 2026/)).toBeVisible();
   await expect(page.locator(".ownership")).toHaveCount(0);
   await page.locator(".history a").filter({ hasText: "31 Dec 2025" }).click();

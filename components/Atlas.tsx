@@ -70,9 +70,9 @@ function params() {
       0,
       releases.findIndex((r) => r.date === u.get("date")),
     ),
-    id: u.get("id"),
+    id: u.get("id") ?? u.get("sel"),
     map: u.get("view") === "map",
-    allDates: u.get("scope") === "all" && !u.has("id"),
+    allDates: u.get("scope") === "all" && !u.has("id") && !u.has("sel"),
     query: u.get("q") ?? "",
     country: u.get("country") ?? "",
     sector: u.get("type") ?? "",
@@ -177,8 +177,18 @@ export default function Atlas() {
     () => changes(snapshot?.points ?? [], previous?.points ?? []),
     [snapshot, previous],
   );
+  // Older bookmarks can refer to a property absent at the requested date.
+  // Only fetch the archive for these links or an explicit all-date search.
+  const lookupMissing =
+    selection &&
+    !lastTitle &&
+    !allDates &&
+    snapshot?.date === releases[index]?.date &&
+    snapshot &&
+    !snapshot.points.some((p) => p.id === selection);
+  const needsArchive = allDates || !!lookupMissing;
   useEffect(() => {
-    if (!allDates || archive) return;
+    if (!needsArchive || archive) return;
     const controller = new AbortController();
     fetch("/search.json", { signal: controller.signal })
       .then((r) => {
@@ -190,7 +200,7 @@ export default function Atlas() {
         if (!controller.signal.aborted) setError("Could not load all dates.");
       });
     return () => controller.abort();
-  }, [archive, allDates, version]);
+  }, [archive, needsArchive, version]);
   const pool: SearchPoint[] | undefined = allDates
     ? archive
     : mode === "all"
@@ -236,7 +246,9 @@ export default function Atlas() {
     (lastTitle && !allDates
       ? snapshot?.points.find((p) => p.id === selection)
       : undefined);
-  const missing = !chosen && selection && lastTitle && !allDates;
+  const archived = lookupMissing && archive?.find((p) => p.id === selection);
+  const title = lastTitle || (archived ? nameOf(archived) : "");
+  const missing = !chosen && selection && title && !allDates;
   const detailId = chosen?.id ?? (missing ? selection : null);
   const selectedDate =
     chosen?.reported ?? (mode === "removed" ? previous : snapshot)?.date;
@@ -263,19 +275,32 @@ export default function Atlas() {
     };
   }, [needsHistory, series, version]);
   useEffect(() => {
-    if (!active) return;
+    if (!active || (lookupMissing && !archive)) return;
     const search = new URLSearchParams();
-    if (index > 0 || chosen)
+    if (index > 0 || detailId)
       search.set("date", chosen ? selectedDate! : releases[index].date);
-    if (chosen) search.set("id", chosen.id);
+    if (detailId) search.set("id", detailId);
     else {
       if (allDates) search.set("scope", "all");
       if (query) search.set("q", query);
       if (country) search.set("country", country);
       if (sector) search.set("type", sector);
     }
-    window.history.replaceState(null, "", search.size ? "/?" + search : "/");
-  }, [active, chosen, index, selectedDate, country, query, sector, allDates]);
+    const encoded = search.toString();
+    window.history.replaceState(null, "", encoded ? "/?" + encoded : "/");
+  }, [
+    active,
+    chosen,
+    index,
+    selectedDate,
+    country,
+    query,
+    sector,
+    allDates,
+    detailId,
+    lookupMissing,
+    archive,
+  ]);
   // Restore after the list has its real height, including any “Show more”
   // rows. Resetting the scroll offset on the shorter detail view loses it.
   useLayoutEffect(() => {
@@ -442,7 +467,7 @@ export default function Atlas() {
     if (next === "Changes") {
       explorer.current = {
         id: selection,
-        title: chosen ? nameOf(chosen) : lastTitle,
+        title: chosen ? nameOf(chosen) : title,
         offset: scroll.current?.scrollTop ?? 0,
         list: listOffset.current,
         limit,
@@ -654,7 +679,7 @@ export default function Atlas() {
           }
           allDates={allDates}
           chosen={chosen}
-          missingTitle={missing ? lastTitle : undefined}
+          missingTitle={missing ? title : undefined}
           reported={selectedDate ?? displayDate}
           total={nearby ?? visible.length}
           filtered={hasFilters}
@@ -706,7 +731,7 @@ export default function Atlas() {
             {detailId && selectedDate ? (
               <PropertyDetails
                 chosen={chosen}
-                lastTitle={lastTitle}
+                lastTitle={title}
                 detailId={detailId}
                 selectedDate={selectedDate}
                 series={series}
