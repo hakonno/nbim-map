@@ -19,7 +19,7 @@ export function Directory({
       <p>
         {count(points.length)} properties · {period(date)}
       </p>
-      <a className="primary" href={"/?date=" + date + "&" + query}>
+      <a className="primary" href={"/?view=map&date=" + date + "&" + query}>
         View on map <ArrowUpRight size={16} />
       </a>
       {points.map((p) => (

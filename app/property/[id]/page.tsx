@@ -33,7 +33,7 @@ export default async function Page({ params }: Props) {
       {date !== archive[0].date && (
         <p>No longer listed in the latest disclosure.</p>
       )}
-      <a className="primary" href={"/?date=" + date + "&id=" + id}>
+      <a className="primary" href={"/?view=map&date=" + date + "&id=" + id}>
         Show on map
       </a>
       <Facts point={p} date={date} />

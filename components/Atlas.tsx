@@ -4,60 +4,43 @@ import { useEffect, useLayoutEffect, useMemo, useState, useRef } from "react";
 import {
   ArrowLeft,
   ArrowRight,
-  ArrowUpRight,
-  Building2,
   Check,
-  ChevronRight,
   Compass,
   Info,
   LocateFixed,
-  Search,
   Share2,
-  SlidersHorizontal,
   X,
-  Store,
-  Warehouse,
-  House,
   Globe2,
   ChartNoAxesColumn,
-  Layers,
 } from "lucide-react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import releases from "@/data/releases.json";
 import {
   type Snapshot,
-  type Holding,
   nameOf,
-  flag,
+  type Mode,
+  type SearchPoint,
+  type Series,
   metric,
   period,
   changes,
   count,
   source,
 } from "@/lib/atlas";
-import { Facts, History } from "./History";
-import { stakeOptions, type Stake } from "@/lib/stakes";
+import { PropertyDetails } from "./PropertyDetails";
+import { PropertyFilters } from "./PropertyFilters";
+import { PropertyList } from "./PropertyList";
+import { PortfolioChanges } from "./PortfolioChanges";
+import { MobileNavigation } from "./MobileNavigation";
+import type { MobileTab } from "./MobileNavigation";
+import type { Stake } from "@/lib/stakes";
 import type { Currency } from "@/lib/finance";
 import { PortfolioValue } from "./PortfolioValue";
-import { Timeline } from "./Timeline";
+import { Timeline, DisclosureSelect } from "./Timeline";
 import { Brand } from "./Brand";
+import type { AtlasBounds as Bounds, AtlasFocus as Camera } from "./AtlasMap";
+import { useHoldings } from "./useHoldings";
 const AtlasMap = dynamic(() => import("./AtlasMap"), { ssr: false });
-type Bounds = [number, number, number, number];
-type Camera = { lat: number; lng: number; zoom: number };
-type Mode = "all" | "added" | "removed" | "changed";
-type SearchPoint = Holding & { reported?: string };
-type Series = { dates: string[]; history: Record<string, (number | null)[]> };
-const labels = {
-  added: "Newly listed",
-  removed: "No longer listed",
-  changed: "Stake changed",
-};
-const icons: Record<string, typeof Building2> = {
-  Office: Building2,
-  Retail: Store,
-  Industrial: Warehouse,
-  Residential: House,
-};
 // Share in-flight requests across comparison and map views. Evict failures
 // so a retry can fetch the same content-hashed URL again.
 const cache = new Map<string, Promise<Snapshot>>();
@@ -78,15 +61,6 @@ function load(index: number) {
     );
   return cache.get(r.file)!;
 }
-const normalize = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-const contains = (b: Bounds, p: Holding) =>
-  p.lat >= b[1] &&
-  p.lat <= b[3] &&
-  [p.lng, p.lng + 360, p.lng - 360].some((v) => v >= b[0] && v <= b[2]);
 function params() {
   const u = new URLSearchParams(window.location.search);
   return {
@@ -95,6 +69,7 @@ function params() {
       releases.findIndex((r) => r.date === u.get("date")),
     ),
     id: u.get("id"),
+    map: u.get("view") === "map",
     allDates: u.get("scope") === "all" && !u.has("id"),
     query: u.get("q") ?? "",
     country: u.get("country") ?? "",
@@ -119,7 +94,7 @@ export default function Atlas() {
   const [selection, select] = useState<string | null>(null),
     [focus, setFocus] = useState<Camera | null>(null),
     [bounds, setBounds] = useState<Bounds | null>(null);
-  const [expanded, setExpanded] = useState(false),
+  const [showMap, setShowMap] = useState(true),
     [limit, setLimit] = useState(30),
     [failed, setFailed] = useState(false),
     [ready, setReady] = useState(false),
@@ -133,10 +108,10 @@ export default function Atlas() {
   const [baseline, setBaseline] = useState<number | null>(null);
   const [version, setVersion] = useState(0);
   const initialId = useRef<string | null>(null);
-  const touch = useRef(0);
+
   const listOffset = useRef(0);
   const restoreList = useRef(false);
-  const filtersRef = useRef<HTMLDivElement>(null);
+
   const scroll = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const init = requestAnimationFrame(() => {
@@ -148,7 +123,9 @@ export default function Atlas() {
       setSector(p.sector);
       setQuery(p.query);
       setAllDates(p.allDates);
-      setExpanded(!!p.id);
+      setShowMap(
+        p.map || !(p.id || p.country || p.query || p.sector || p.allDates),
+      );
     });
     return () => cancelAnimationFrame(init);
   }, []);
@@ -217,55 +194,13 @@ export default function Atlas() {
     : mode === "removed"
       ? previous?.points
       : snapshot?.points;
-  const countries = useMemo(
-    () => Array.from(new Set(options?.map((p) => p.country))).sort(),
-    [options],
-  );
-  const sectors = useMemo(
-    () => Array.from(new Set(options?.map((p) => p.sector))).sort(),
-    [options],
-  );
-  const matches = useMemo(() => {
-    const tokens = normalize(query.trim()).split(/\s+/);
-    return (pool ?? []).filter(
-      (p) =>
-        (!country || country === p.country) &&
-        (!sector || sector === p.sector) &&
-        (!query ||
-          tokens.every((t) =>
-            normalize(
-              [p.address, p.country, p.partner, p.sector].join(" "),
-            ).includes(t),
-          )),
+  const { countries, sectors, filtered, visible, points, ranking, counts } =
+    useHoldings(
+      pool,
+      options,
+      { country, sector, stake, query },
+      local && !failed ? bounds : null,
     );
-  }, [pool, country, sector, query]);
-  const choices = useMemo(() => stakeOptions(matches), [matches]);
-  const filtered = useMemo(
-    () =>
-      choices
-        .find((c) => c.value === stake)!
-        .points.toSorted((a, b) =>
-          a.address.localeCompare(b.address, "en", { numeric: true }),
-        ),
-    [choices, stake],
-  );
-  const points = useMemo(
-    () =>
-      filtered.map((p) => ({
-        id: p.id,
-        name: nameOf(p),
-        lat: p.lat,
-        lng: p.lng,
-      })),
-    [filtered],
-  );
-  const visible = useMemo(
-    () =>
-      local && bounds && !failed
-        ? filtered.filter((p) => contains(bounds, p))
-        : filtered,
-    [filtered, local, bounds, failed],
-  );
   const listActive = !!(
     allDates ||
     directory ||
@@ -334,7 +269,6 @@ export default function Atlas() {
     select(null);
     setLastTitle("");
     setFocus(null);
-    setExpanded(true);
   }
   function clearDetail() {
     setLastTitle("");
@@ -344,6 +278,7 @@ export default function Atlas() {
     scroll.current?.scrollTo(0, 0);
   }
   function reset() {
+    explorer.current = null;
     clearDetail();
     setDirectory(false);
     setAllDates(false);
@@ -387,19 +322,20 @@ export default function Atlas() {
     clearDetail();
     setCompare(false);
     setMode("all");
-    setExpanded(true);
+
     if (value === "all") setAllDates(true);
     else changeDate(Number(value));
   }
-  function open(id: string) {
+  function open(id: string, fromMap = false) {
     if (!detailId) listOffset.current = scroll.current?.scrollTop ?? 0;
     setLastTitle("");
     setShare("");
     const p = filtered.find((p) => p.id === id);
     if (p) setFocus({ lat: p.lat, lng: p.lng, zoom: 15 });
     scroll.current?.scrollTo(0, 0);
+    setShowMap(fromMap);
     select(id);
-    setExpanded(true);
+
     metric("property_opened");
   }
   function near() {
@@ -415,7 +351,7 @@ export default function Atlas() {
         setLocating(false);
         setLocal(true);
         setFocus({ lat: coords.latitude, lng: coords.longitude, zoom: 10 });
-        setExpanded(false);
+        setShowMap(true);
       },
       () => {
         setLocating(false);
@@ -433,27 +369,75 @@ export default function Atlas() {
       setShare("Copy the URL in your address bar");
     }
   }
-  const ranking = useMemo(
-    () =>
-      countries
-        .map((name) => ({
-          name,
-          n: filtered.filter((p) => p.country === name).length,
-        }))
-        .sort((a, b) => b.n - a.n),
-    [countries, filtered],
-  );
+  // Switching the visible surface must not recreate MapLibre or run reset().
+  // The comparison list shares the search filters but has its own scroll origin.
+  const explorer = useRef<{
+    id: string | null;
+    title: string;
+    offset: number;
+    list: number;
+    limit: number;
+    archive: boolean;
+    historyOpen: boolean;
+  } | null>(null);
+  const tab: MobileTab = showMap ? "Map" : compare ? "Changes" : "Properties";
+  function navigate(next: MobileTab) {
+    setShowMap(next === "Map");
+    if (next === "Map" || (next === "Changes") === compare) return;
+    if (next === "Changes") {
+      explorer.current = {
+        id: selection,
+        title: chosen ? nameOf(chosen) : lastTitle,
+        offset: scroll.current?.scrollTop ?? 0,
+        list: listOffset.current,
+        limit,
+        archive: allDates,
+        historyOpen: !!scroll.current?.querySelector(".history details[open]"),
+      };
+      clearDetail();
+      setAllDates(false);
+      setCompare(true);
+      metric("history_opened");
+    } else {
+      setCompare(false);
+      setMode("all");
+      const saved = explorer.current;
+      select(saved?.id ?? null);
+      setLastTitle(saved?.title ?? "");
+      setShare("");
+      setAllDates(saved?.archive ?? false);
+      setLimit(saved?.limit ?? 30);
+      listOffset.current = saved?.list ?? 0;
+    }
+  }
+  useLayoutEffect(() => {
+    if (!compare && explorer.current) {
+      const history =
+        scroll.current?.querySelector<HTMLDetailsElement>(".history details");
+      if (history) history.open = explorer.current.historyOpen;
+      scroll.current?.scrollTo(0, explorer.current.offset);
+      explorer.current = null;
+    }
+  }, [compare]);
   const displayDate = snapshot?.date ?? releases[0].date;
   return (
     <main className="atlas">
       <header>
         <Brand />
+        <div className="mobile-date">
+          <DisclosureSelect
+            label="Active disclosure"
+            index={index}
+            allDates={allDates}
+            changeDate={changeDate}
+          />
+        </div>
         <nav>
           <button
             className={!compare ? "active" : ""}
             onClick={() => {
               reset();
-              setExpanded(false);
+              setShowMap(true);
             }}
           >
             <Compass />
@@ -464,7 +448,6 @@ export default function Atlas() {
             onClick={() => {
               reset();
               setCompare(true);
-              setExpanded(true);
               metric("history_opened");
             }}
           >
@@ -481,7 +464,21 @@ export default function Atlas() {
           <span>About</span>
         </button>
       </header>
-      <div className="workspace">
+      <div className="workspace" data-map={showMap}>
+        {error && (
+          <div role="alert">
+            {error}
+            <button
+              onClick={() => {
+                setError("");
+                setVersion((v) => v + 1);
+              }}
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
         <section className="canvas" aria-label="Property map">
           {!failed && snapshot && (
             <AtlasMap
@@ -494,7 +491,7 @@ export default function Atlas() {
               disclosureDate={selectedDate ?? displayDate}
               points={points}
               selected={chosen?.id ?? null}
-              onSelect={open}
+              onSelect={(id) => open(id, true)}
               onBounds={setBounds}
               onReady={() => {
                 setReady(true);
@@ -502,7 +499,6 @@ export default function Atlas() {
               }}
               onError={() => {
                 setFailed(true);
-                setExpanded(true);
                 metric("map_error");
               }}
               focus={focus}
@@ -540,39 +536,41 @@ export default function Atlas() {
           )}
           <Timeline allDates={allDates} index={index} changeDate={changeDate} />
         </section>
-        <aside
-          className={`${expanded ? "expanded" : ""} ${detailId ? "detail" : ""}`}
-        >
+        <div className="map-preview">
+          <button onClick={() => setShowMap(false)}>
+            <b>
+              {chosen
+                ? nameOf(chosen)
+                : missing
+                  ? lastTitle
+                  : snapshot
+                    ? count(visible.length) + " properties"
+                    : "Browse properties"}
+            </b>
+            <span>
+              {chosen
+                ? chosen.ownership + "% · Details"
+                : missing
+                  ? "Not listed"
+                  : compare
+                    ? "Changes"
+                    : "Browse"}
+            </span>
+            <ArrowRight />
+          </button>
+          {detailId && (
+            <button aria-label="Dismiss property" onClick={backToList}>
+              <X />
+            </button>
+          )}
+        </div>
+        <aside className={detailId ? "detail" : ""}>
           <div className="sheet-nav">
             {detailId && (
               <button onClick={backToList}>
                 <ArrowLeft /> Back
               </button>
             )}
-            <button
-              className="handle"
-              aria-expanded={expanded}
-              aria-controls="atlas-panel"
-              onTouchStart={(e) => {
-                touch.current = e.touches[0].clientY;
-              }}
-              onTouchEnd={(e) => {
-                const distance = e.changedTouches[0].clientY - touch.current;
-                if (Math.abs(distance) > 30) setExpanded(distance < 0);
-              }}
-              onClick={() => setExpanded(!expanded)}
-            >
-              <span />
-              <b>
-                {expanded
-                  ? "View map"
-                  : chosen
-                    ? nameOf(chosen)
-                    : listActive
-                      ? count(visible.length) + " properties"
-                      : "Browse properties"}
-              </b>
-            </button>
             {chosen && (
               <button onClick={copy}>
                 {share ? <Check /> : <Share2 />}
@@ -580,19 +578,6 @@ export default function Atlas() {
               </button>
             )}
           </div>
-          {error && (
-            <div role="alert">
-              {error}
-              <button
-                onClick={() => {
-                  setError("");
-                  setVersion((v) => v + 1);
-                }}
-              >
-                Retry
-              </button>
-            </div>
-          )}
           <div
             id="atlas-panel"
             className="scroll"
@@ -606,26 +591,14 @@ export default function Atlas() {
             role="region"
           >
             {detailId && selectedDate ? (
-              <>
-                <h1>{chosen ? nameOf(chosen) : lastTitle}</h1>
-                {chosen ? (
-                  <Facts point={chosen} date={selectedDate} />
-                ) : (
-                  <p role="status">
-                    Not listed on {period(selectedDate)}. Choose a reported date
-                    below to see the property on the map.
-                  </p>
-                )}
-                {series?.history[detailId] && (
-                  <History
-                    id={detailId}
-                    onDate={changeDate}
-                    dates={series.dates}
-                    values={series.history[detailId]}
-                    active={selectedDate}
-                  />
-                )}
-              </>
+              <PropertyDetails
+                chosen={chosen}
+                lastTitle={lastTitle}
+                detailId={detailId}
+                selectedDate={selectedDate}
+                series={series}
+                changeDate={changeDate}
+              />
             ) : (
               <>
                 <div className="kicker">
@@ -635,70 +608,24 @@ export default function Atlas() {
                 </div>
                 <h1>{compare ? "What changed?" : "Real estate holdings"}</h1>
                 {compare ? (
-                  <>
-                    {index === releases.length - 1 ? (
-                      <p>First available disclosure.</p>
-                    ) : (
-                      <div className="comparison">
-                        <select
-                          aria-label="Compare from"
-                          value={from}
-                          onChange={(e) => {
-                            clearDetail();
-                            setPrevious(undefined);
-                            setMode("all");
-                            setBaseline(Number(e.target.value));
-                          }}
-                        >
-                          {releases.map(
-                            (r, i) =>
-                              i > index && (
-                                <option key={r.date} value={i}>
-                                  {period(r.date)}
-                                </option>
-                              ),
-                          )}
-                        </select>
-                        <ArrowRight />
-                        <select
-                          aria-label="Compare to"
-                          value={index}
-                          onChange={(e) => changeDate(Number(e.target.value))}
-                        >
-                          {releases.map((r, i) => (
-                            <option key={r.date} value={i}>
-                              {period(r.date)}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    )}
-                    {previous && (
-                      <>
-                        <div className="deltas">
-                          {(Object.keys(labels) as (keyof typeof labels)[]).map(
-                            (k) => (
-                              <button
-                                key={k}
-                                aria-pressed={mode === k}
-                                onClick={() => {
-                                  clearDetail();
-                                  setMode(mode === k ? "all" : k);
-                                }}
-                              >
-                                <b>{count(delta[k].length)}</b>
-                                {labels[k]}
-                              </button>
-                            ),
-                          )}
-                        </div>
-                        <p className="note">
-                          Changes in reported holdings can include corrections.
-                          They do not confirm purchases or sales.
-                        </p>
-                      </>
-                    )}
-                  </>
+                  <PortfolioChanges
+                    index={index}
+                    from={from}
+                    previous={previous}
+                    mode={mode}
+                    delta={delta}
+                    changeDate={changeDate}
+                    onBaseline={(i) => {
+                      clearDetail();
+                      setPrevious(undefined);
+                      setMode("all");
+                      setBaseline(i);
+                    }}
+                    onMode={(m) => {
+                      clearDetail();
+                      setMode(m);
+                    }}
+                  />
                 ) : allDates ? (
                   <p className="note">
                     All disclosures · Each property appears once, at its most
@@ -726,296 +653,68 @@ export default function Atlas() {
                     baseline={compare ? previous?.date : undefined}
                   />
                 )}
-                <div className="search">
-                  <label>
-                    <Search />
-                    <input
-                      aria-label="Search holdings"
-                      aria-describedby={compare ? "search-scope" : undefined}
-                      placeholder="Search city, property or partner"
-                      value={query}
-                      onFocus={() => setExpanded(true)}
-                      onChange={(e) => {
-                        if (!query && e.target.value) metric("search_used");
-                        clearDetail();
-                        setQuery(e.target.value);
-                        setLocal(false);
-                      }}
-                    />
-                    {query && (
-                      <button
-                        aria-label="Clear search"
-                        onClick={() => setQuery("")}
-                      >
-                        <X />
-                      </button>
-                    )}
-                  </label>
-                  <button
-                    className={filters || sector || stake ? "filled" : ""}
-                    aria-label="Filters"
-                    aria-expanded={filters}
-                    onClick={() => {
-                      setFilters(!filters);
-                      setExpanded(true);
-                      metric("filter_used");
-                    }}
-                  >
-                    <SlidersHorizontal />
-                  </button>
-                </div>
-                <div id="search-scope" className="scope">
-                  {compare ? (
-                    <span>
-                      Searching holdings as of{" "}
-                      {period(selectedDate ?? displayDate)}
-                    </span>
-                  ) : (
-                    <>
-                      <label htmlFor="search-date">Search in</label>
-                      <select
-                        id="search-date"
-                        value={allDates ? "all" : Math.max(index, 0)}
-                        onChange={(e) => searchDates(e.target.value)}
-                      >
-                        <option value="all">All disclosures</option>
-                        {releases.map((r, i) => (
-                          <option value={i} key={r.date}>
-                            {period(r.date)}
-                          </option>
-                        ))}
-                      </select>
-                      {!allDates && (
-                        <button
-                          aria-label="Search all disclosures"
-                          title="Search all disclosures"
-                          onClick={() => searchDates("all")}
-                        >
-                          <X />
-                        </button>
-                      )}
-                    </>
-                  )}
-                </div>
-                {filters && (
-                  <>
-                    <div ref={filtersRef} className="filters">
-                      <select
-                        aria-label="Country"
-                        value={country}
-                        onChange={(e) => setCountry(e.target.value)}
-                      >
-                        <option value="">All countries</option>
-                        {countries.map((c) => (
-                          <option key={c} value={c}>
-                            {flag(c)} {c}
-                          </option>
-                        ))}
-                      </select>
-                      <select
-                        aria-label="Property type"
-                        value={sector}
-                        onChange={(e) => setSector(e.target.value)}
-                      >
-                        <option value="">All types</option>
-                        {sectors.map((c) => (
-                          <option key={c}>{c}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="stake-picker">
-                      <select
-                        aria-label="Ownership"
-                        value={stake}
-                        onChange={(e) => {
-                          setStake(e.target.value as Stake);
-                          setLimit(30);
-                          const controls = filtersRef.current;
-                          const panel = scroll.current;
-                          if (
-                            controls &&
-                            panel &&
-                            panel.scrollTop >
-                              controls.offsetTop + controls.offsetHeight
-                          )
-                            panel.scrollTop = controls.offsetTop;
-                        }}
-                      >
-                        {choices.map((c) => (
-                          <option value={c.value} key={c.value}>
-                            {c.label} (
-                            {count(
-                              local && bounds && !failed
-                                ? c.points.filter((p) => contains(bounds, p))
-                                    .length
-                                : c.points.length,
-                            )}
-                            )
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </>
-                )}
+                <PropertyFilters
+                  compare={compare}
+                  query={query}
+                  onQuery={(value) => {
+                    clearDetail();
+                    setQuery(value);
+                    setLocal(false);
+                  }}
+                  filters={filters}
+                  setFilters={setFilters}
+                  sector={sector}
+                  setSector={setSector}
+                  country={country}
+                  setCountry={setCountry}
+                  stake={stake}
+                  onStake={(value) => {
+                    setStake(value);
+                    setLimit(30);
+                  }}
+                  allDates={allDates}
+                  index={index}
+                  date={selectedDate ?? displayDate}
+                  searchDates={searchDates}
+                  countries={countries}
+                  sectors={sectors}
+                  choices={counts}
+                />
                 {/* Keep rows mounted during a date change. Removing them even
                     briefly collapses the panel and resets its scroll position. */}
                 {snapshot && (
-                  <>
-                    <div className="split results">
-                      <h3>
-                        {listActive
-                          ? count(visible.length) +
-                            " " +
-                            (country
-                              ? flag(country) + " " + country
-                              : "properties")
-                          : "By country"}
-                      </h3>
-                      <button
-                        onClick={
-                          listActive
-                            ? () => {
-                                reset();
-                                setCompare(compare);
-                              }
-                            : () => setLocal(true)
-                        }
-                      >
-                        {listActive ? "Clear all" : "In map view"}
-                        {listActive ? <X /> : <Layers />}
-                      </button>
-                    </div>
-                    {!listActive ? (
-                      ranking.map((r) => (
-                        <button
-                          className="country row"
-                          key={r.name}
-                          onClick={() => {
-                            setCountry(r.name);
-                            setExpanded(false);
-                            metric("filter_used");
-                          }}
-                        >
-                          <b>
-                            <span className="flag" aria-hidden="true">
-                              {flag(r.name)}
-                            </span>
-                            {r.name}
-                          </b>
-                          <span>
-                            <i
-                              style={{
-                                width: (100 * r.n) / ranking[0].n + "%",
-                              }}
-                            />
-                          </span>
-                          {count(r.n)}
-                          <ChevronRight />
-                        </button>
-                      ))
-                    ) : (
-                      <>
-                        {allDates && !archive ? (
-                          <p role="status">Loading disclosures…</p>
-                        ) : (
-                          visible.length === 0 && (
-                            <p>
-                              No properties match. Try a wider area or clear the
-                              filters.
-                            </p>
-                          )
-                        )}
-                        {visible.slice(0, limit).map((p) => {
-                          const observations = series?.history[p.id];
-                          const first =
-                            observations &&
-                            series?.dates[
-                              observations.findLastIndex((v) => v !== null)
-                            ];
-                          const Icon = icons[p.sector] ?? Building2;
-                          const old =
-                            mode === "changed"
-                              ? previous?.points.find((v) => v.id === p.id)
-                              : null;
-                          return (
-                            <button
-                              className="property row"
-                              key={p.id}
-                              onClick={() => open(p.id)}
-                            >
-                              <span>
-                                <Icon />
-                              </span>
-                              <div>
-                                <b>{nameOf(p)}</b>
-                                <small>
-                                  {p.city} · {p.sector}
-                                </small>
-                              </div>
-                              <div className="stake">
-                                <strong>
-                                  {old && old.ownership + "% → "}
-                                  {p.ownership}%
-                                </strong>
-                                {p.reported ? (
-                                  <time dateTime={p.reported}>
-                                    {period(p.reported)}
-                                  </time>
-                                ) : (
-                                  first && (
-                                    <time
-                                      dateTime={first}
-                                      title={period(first)}
-                                    >
-                                      First listed {first.slice(0, 4)}
-                                    </time>
-                                  )
-                                )}
-                              </div>
-                            </button>
-                          );
-                        })}
-                        {limit < visible.length && (
-                          <button
-                            className="primary"
-                            onClick={() => setLimit(limit + 40)}
-                          >
-                            Show more
-                          </button>
-                        )}
-                      </>
-                    )}
-                    <footer>
-                      {!listActive && (
-                        <button
-                          onClick={() => {
-                            setDirectory(true);
-                            setExpanded(true);
-                            scroll.current?.scrollTo(0, 0);
-                          }}
-                        >
-                          All properties <ArrowRight />
-                        </button>
-                      )}
-                      <a
-                        href={
-                          allDates
-                            ? "https://www.nbim.no/en/investments/all-investments/"
-                            : source(displayDate)
-                        }
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        NBIM data <ArrowUpRight />
-                      </a>
-                    </footer>
-                  </>
+                  <PropertyList
+                    listActive={listActive}
+                    visible={visible}
+                    country={country}
+                    ranking={ranking}
+                    allDates={allDates}
+                    loading={allDates && !archive}
+                    series={series}
+                    mode={mode}
+                    previous={previous}
+                    limit={limit}
+                    displayDate={displayDate}
+                    onClear={() => {
+                      reset();
+                      setCompare(compare);
+                    }}
+                    onLocal={() => setLocal(true)}
+                    setCountry={setCountry}
+                    open={open}
+                    onMore={() => setLimit(limit + 40)}
+                    onDirectory={() => {
+                      setDirectory(true);
+                      scroll.current?.scrollTo(0, 0);
+                    }}
+                  />
                 )}
               </>
             )}
           </div>
         </aside>
       </div>
+      <MobileNavigation tab={tab} navigate={navigate} />
       {info && (
         <dialog
           ref={(el) => {

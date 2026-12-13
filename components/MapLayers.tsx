@@ -68,13 +68,6 @@ export function MapLayers({
   const covered = imageYear >= 2016 && imageYear <= latestYear;
 
   useEffect(() => {
-    if (!satellite || !covered) return;
-    const imagery = sources(imageYear, follow);
-    // Insert imagery below street names and property markers. Switching the
-    // whole style would discard the GeoJSON source while a date is loading.
-    const anchor = map
-      .getStyle()
-      .layers.find((l) => l.type === "symbol" || l.id === before)?.id;
     // Credits can wrap to several lines on phones. Reserve only the space
     // they actually use, including when the attribution control collapses.
     const credits = map.getContainer().querySelector(".maplibregl-ctrl-attrib");
@@ -87,6 +80,20 @@ export function MapLayers({
     });
     if (credits) observer.observe(credits);
 
+    return () => {
+      observer.disconnect();
+      pane?.style.removeProperty("--credits-height");
+    };
+  }, [map]);
+
+  useEffect(() => {
+    if (!satellite || !covered) return;
+    const imagery = sources(imageYear, follow);
+    // Insert imagery below street names and property markers. Switching the
+    // whole style would discard the GeoJSON source while a date is loading.
+    const anchor = map
+      .getStyle()
+      .layers.find((l) => l.type === "symbol" || l.id === before)?.id;
     const subscription = map.on("error", (event) => {
       if (!("sourceId" in event) || event.sourceId !== `sentinel-${imageYear}`)
         return;
@@ -137,9 +144,6 @@ export function MapLayers({
       );
     }
     return () => {
-      observer.disconnect();
-
-      pane?.style.removeProperty("--credits-height");
       subscription.unsubscribe();
       // Parent teardown can dispose the map before this child unmounts.
       if (!map.style) return;

@@ -15,6 +15,8 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000). The repository includes the holdings. You need no account, API key or local configuration. The basemap requires internet access. Choose **Satellite** for [imagery and coverage](docs/data.md#satellite-and-aerial-imagery). Enable **Follow year** to see annual mosaics where available. The default satellite imagery is licensed for noncommercial use. Search and the list still work if the map fails.
 
+On a phone, **Map** shows the timeline and a preview when you tap a marker. Tap the preview for details. **Properties** lets you search, narrow the results and inspect ownership history. **Back** returns to your place in the list. **Changes** compares two disclosures. The date at the top applies across tabs.
+
 Try searching for **Americas Tower**. Select the building and switch between June 2026 and December 2025. The map keeps its position and the panel stays visible while new data loads. Open **Changes** to compare the whole portfolio. A missing record does not prove a sale, and a disclosure date is not a transaction date.
 
 Use the currency selector beside the amount for NBIM’s own NOK or USD figures. Select the amount below the counts to explore unlisted real estate market value over time. Switch between NOK and USD, compare country or regional allocations and download the full series as CSV. [The worked example](docs/nbim-fields.md#worked-example-for-30-june-2026) explains why the holdings subtotal differs from market value.

@@ -88,3 +88,10 @@ const flags: Record<string, string> = {
 export function flag(country: string) {
   return flags[country] ?? "🌐";
 }
+
+export type Mode = "all" | "added" | "removed" | "changed";
+export type SearchPoint = Holding & { reported?: string };
+export type Series = {
+  dates: string[];
+  history: Record<string, (number | null)[]>;
+};

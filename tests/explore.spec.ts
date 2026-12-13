@@ -1,5 +1,18 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import releases from "../data/releases.json";
+async function mobileTab(page: Page, name: "Map" | "Properties") {
+  const nav = page.getByRole("navigation", { name: "Mobile" });
+  if (await nav.isVisible())
+    await nav.getByRole("button", { name, exact: true }).click();
+}
+function disclosure(page: Page) {
+  return page
+    .locator(
+      'select[aria-label="Active disclosure"]:visible, .timeline select:visible',
+    )
+    .first();
+}
+
 test("map 403 leaves a searchable, linked portfolio with history", async ({
   page,
 }) => {
@@ -12,6 +25,7 @@ test("map 403 leaves a searchable, linked portfolio with history", async ({
   await expect(page.getByText("Map unavailable")).toBeVisible({
     timeout: 16000,
   });
+  await mobileTab(page, "Properties");
   await page.getByLabel("Search holdings").fill("Americas Tower");
   await page.locator(".property").first().click();
   await expect(
@@ -36,6 +50,7 @@ test("inspect a fixed period, compare disclosures and open removed assets", asyn
 }) => {
   await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
   await page.goto("/?date=2026-06-30");
+  await mobileTab(page, "Properties");
   await expect(page.locator(".stats")).toContainText("1,624");
   await page.getByRole("button", { name: "Changes", exact: true }).click();
   await expect(page.locator(".deltas b")).toHaveText(["240", "4", "0"]);
@@ -70,13 +85,16 @@ test("filters, date controls and a delayed basemap", async ({ page }) => {
       });
   });
   await page.goto("/?date=2026-06-30");
+  await mobileTab(page, "Properties");
   await expect(page.locator(".country").first()).toBeVisible();
   await page.getByLabel("Filters", { exact: true }).click();
   await page.getByLabel("Country", { exact: true }).selectOption("Japan");
   await expect(page.locator(".property")).toHaveCount(6);
   await page.getByLabel("Search holdings").fill("Otemachi");
   await expect(page.locator(".property")).toHaveCount(1);
+  await mobileTab(page, "Map");
   await expect(page.locator("canvas")).toBeVisible();
+  await mobileTab(page, "Properties");
   await expect(page.locator(".loading")).toHaveCount(0);
   await page.locator(".property").first().click();
   await expect(page.locator(".history")).toContainText("First listed");
@@ -98,12 +116,12 @@ test("browse without WebGL, reset and follow a country link", async ({
   });
   await page.goto("/country/united-kingdom");
   await page.getByText("View on map").click();
+  await expect(page.locator(".canvas")).toBeVisible();
+  await mobileTab(page, "Properties");
   await expect(page.locator(".property").first()).toBeVisible();
   await page.getByText("Clear all").click();
   await expect(page.locator(".country").first()).toBeVisible();
-  await page
-    .getByLabel("Disclosure date")
-    .selectOption(String(releases.length - 1));
+  await disclosure(page).selectOption(String(releases.length - 1));
   await expect(page.locator(".stats")).toContainText("120");
 });
 test("a manual zoom and pan survive a disclosure change", async ({ page }) => {
@@ -140,8 +158,7 @@ test("a manual zoom and pan survive a disclosure change", async ({ page }) => {
   await page.goto("/?date=2026-06-30&id=prop_f223a4f4ee1d7d");
   await expect(page.locator(".history")).toBeVisible();
   await expect(page.locator(".loading")).toHaveCount(0);
-  if (await page.locator(".handle").isVisible())
-    await page.locator(".handle").click();
+  await mobileTab(page, "Map");
   await page.getByRole("button", { name: "Zoom in", exact: true }).click();
   const canvas = page.locator("canvas");
   const box = await canvas.boundingBox();
@@ -160,6 +177,9 @@ test("a manual zoom and pan survive a disclosure change", async ({ page }) => {
       clip: { x: x - 95, y: y - 85, width: 190, height: 170 },
     });
   const before = await capture();
+  await mobileTab(page, "Properties");
+  await mobileTab(page, "Map");
+  expect((await capture()).equals(before)).toBe(true);
   await page.getByLabel("Previous disclosure").click();
   await expect(page.locator("dl")).toContainText("31 Dec 2025");
   await page.waitForTimeout(500);
@@ -172,6 +192,7 @@ test("browse the directory in place and open directory links on the map", async 
 }) => {
   await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
   await page.goto("/?date=2026-06-30");
+  await mobileTab(page, "Properties");
   await expect(
     page.locator(".country").filter({ hasText: "United Kingdom" }),
   ).toContainText("🇬🇧");
@@ -192,6 +213,7 @@ test("holdings stay mounted while the next disclosure loads", async ({
 }) => {
   await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
   await page.goto("/?date=2026-06-30");
+  await mobileTab(page, "Properties");
   const row = await page.locator(".country").first().elementHandle();
   // Hold the response until we have inspected the intermediate render.
   const request = page.waitForRequest("**/holdings/2025-12-31-*.json");
@@ -204,9 +226,7 @@ test("holdings stay mounted while the next disclosure loads", async ({
     await route.continue();
   });
   try {
-    await page
-      .getByLabel("Disclosure date")
-      .selectOption({ label: "31 Dec 2025" });
+    await disclosure(page).selectOption({ label: "31 Dec 2025" });
     await request;
     expect(await row?.evaluate((node) => node.isConnected)).toBe(true);
     await expect(page.locator(".stats")).toContainText("1,624");
@@ -252,25 +272,22 @@ test("satellite is opt-in and tile errors preserve the map", async ({
   expect(tiles).toBe(0);
   await satellite.click();
   await expect.poll(() => tiles).toBeGreaterThan(0);
-  await page
-    .getByLabel("Disclosure date")
-    .selectOption({ label: "31 Dec 2025" });
+  await disclosure(page).selectOption({ label: "31 Dec 2025" });
   await expect(page.locator(".stats")).toContainText("1,388");
   await expect(satellite).toHaveAttribute("aria-pressed", "true");
   await page.getByLabel("Follow year").check();
   await expect(page.getByText("Mosaic · 2025")).toBeVisible();
   const historicalTile = page.waitForRequest("**/s2cloudless-2018_3857/**");
-  await page
-    .getByLabel("Disclosure date")
-    .selectOption({ label: "31 Dec 2018" });
+  await disclosure(page).selectOption({ label: "31 Dec 2018" });
   await historicalTile;
   await expect(page.getByText("Mosaic · 2017–18")).toBeVisible();
-  await page
-    .getByLabel("Disclosure date")
-    .selectOption({ label: "31 Dec 2011" });
+  await disclosure(page).selectOption({ label: "31 Dec 2011" });
   await expect(page.getByText("No imagery · 2011")).toBeVisible();
   await page.getByLabel("Follow year").uncheck();
-  await page.getByRole("button", { name: "Map", exact: true }).click();
+  await page
+    .getByLabel("Map background")
+    .getByRole("button", { name: "Map", exact: true })
+    .click();
   denied = true;
   await satellite.click();
   await expect(page.getByText("Satellite unavailable")).toBeVisible();
@@ -284,6 +301,7 @@ test("search shows its disclosure, first listing and portfolio scope", async ({
 }) => {
   await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
   await page.goto("/?date=2026-06-30");
+  await mobileTab(page, "Properties");
   await expect(page.locator(".value")).toContainText("372.81bn");
   await page.locator(".value").click();
   const report = page.getByRole("dialog");
@@ -319,9 +337,7 @@ test("search shows its disclosure, first listing and portfolio scope", async ({
   await expect(page.locator(".property time").first()).toHaveText(
     "First listed 2011",
   );
-  await page
-    .getByLabel("Disclosure date")
-    .selectOption({ label: "30 Jun 2025" });
+  await disclosure(page).selectOption({ label: "30 Jun 2025" });
   await expect(page.locator("#search-date option:checked")).toContainText(
     "30 Jun 2025",
   );
@@ -364,6 +380,7 @@ test("search past disclosures without duplicating properties or implying a sale"
 }) => {
   await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
   await page.goto("/?date=2026-06-30");
+  await mobileTab(page, "Properties");
   await page.getByLabel("Display currency").selectOption("USD");
   await expect(page.locator(".value")).toContainText("37.67bn");
   await page.getByLabel("Search holdings").fill("Nuneaton Bermuda Park DC1");
@@ -392,9 +409,7 @@ test("stepping into an absent period keeps the history but hides the stake", asy
   await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
   await page.goto("/?date=2025-12-31&id=prop_2c079886680d12");
   await expect(page.locator(".ownership")).toContainText("50%");
-  await page
-    .getByLabel("Disclosure date")
-    .selectOption({ label: "30 Jun 2026" });
+  await disclosure(page).selectOption({ label: "30 Jun 2026" });
   await expect(page.getByText(/Not listed on 30 Jun 2026/)).toBeVisible();
   await expect(page.locator(".ownership")).toHaveCount(0);
   await page.locator(".history summary").click();
@@ -403,4 +418,97 @@ test("stepping into an absent period keeps the history but hides the stake", asy
     .filter({ hasText: "31 Dec 2025" })
     .click();
   await expect(page.locator(".ownership")).toContainText("50%");
+});
+
+test("stake counts follow other filters and remain usable after scrolling", async ({
+  page,
+}) => {
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  await page.goto("/?date=2026-06-30");
+  await mobileTab(page, "Properties");
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  const select = page.getByLabel("Ownership", { exact: true });
+  const choices = select.locator("option");
+  await expect(choices).toHaveText([
+    "All stakes (1,624)",
+    "Below 50% (1,263)",
+    "50% to <100% (337)",
+    "100% (24)",
+  ]);
+  await page
+    .getByLabel("Country", { exact: true })
+    .selectOption("United Kingdom");
+  await page.getByLabel("Property type").selectOption("Office");
+  await expect(choices).toHaveText([
+    "All stakes (153)",
+    "Below 50% (127)",
+    "50% to <100% (22)",
+    "100% (4)",
+  ]);
+  const panel = page.locator(".scroll");
+  await panel.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await expect(select).toBeInViewport({ ratio: 0.95 });
+  await select.selectOption("full");
+  await expect(page.locator(".property")).toHaveCount(4);
+  await expect(page.locator(".property").first()).toBeInViewport();
+  await select.selectOption("");
+  await page.getByRole("button", { name: "Show more" }).click();
+  const row = page.locator(".property").nth(42);
+  await row.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const offset = await panel.evaluate((el) => el.scrollTop);
+  await row.click();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(row).toBeInViewport();
+  expect(await panel.evaluate((el) => el.scrollTop)).toBe(offset);
+});
+
+test("phone tabs keep an expanded history reachable by touch", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Phone navigation only");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  await page.goto("/?date=2026-06-30&id=prop_460250634a8f34");
+  await page.locator(".history summary").tap();
+  const last = page.locator(".history details a").last();
+  await expect(last).not.toBeInViewport();
+  const session = await page.context().newCDPSession(page);
+  // Simulate a finger on the content. Setting scrollTop would skip gesture handling.
+  for (let swipe = 0; swipe < 5; swipe++) {
+    for (let step = 0; step <= 10; step++) {
+      await session.send("Input.dispatchTouchEvent", {
+        type: step ? "touchMove" : "touchStart",
+        touchPoints: [{ x: 163, y: 455 - step * 25 }],
+      });
+    }
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    if (await last.evaluate((el) => el.getBoundingClientRect().bottom < 500))
+      break;
+  }
+  await expect(last).toBeInViewport({ ratio: 1 });
+  await expect(last).toContainText("2011");
+  const nav = page.getByRole("navigation", { name: "Mobile" });
+  for (const tab of ["Map", "Changes"]) {
+    await nav.getByText(tab, { exact: true }).tap();
+    if (tab === "Map")
+      await expect(page.locator(".map-preview")).toContainText(
+        "1 Heddon Street",
+      );
+    else await expect(page.locator(".deltas")).toBeVisible();
+    await nav.getByText("Properties").tap();
+    await expect(last).toBeInViewport({ ratio: 1 });
+    expect(
+      await last.evaluate(
+        (el) =>
+          el.getBoundingClientRect().bottom <=
+          document.querySelector(".mobile-nav")!.getBoundingClientRect().top,
+      ),
+    ).toBe(true);
+  }
+  await page.getByRole("button", { name: "Back", exact: true }).tap();
+  await expect(page.getByLabel("Search holdings")).toBeVisible();
 });

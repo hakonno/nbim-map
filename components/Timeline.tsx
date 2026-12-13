@@ -26,22 +26,7 @@ export function Timeline({
       </button>
       <div className="date">
         <span>Disclosure</span>
-        <select
-          aria-label="Disclosure date"
-          value={allDates ? "all" : Math.max(index, 0)}
-          onChange={(e) => changeDate(Number(e.target.value))}
-        >
-          {allDates && (
-            <option value="all" disabled>
-              All dates
-            </option>
-          )}
-          {releases.map((r, i) => (
-            <option value={i} key={r.date}>
-              {period(r.date)}
-            </option>
-          ))}
-        </select>
+        <DisclosureSelect {...{ index, allDates, changeDate }} />
       </div>
       <div className="bars">
         {releases
@@ -75,5 +60,36 @@ export function Timeline({
         <ArrowRight />
       </button>
     </section>
+  );
+}
+
+export function DisclosureSelect({
+  index,
+  allDates,
+  changeDate,
+  label = "Disclosure date",
+}: {
+  index: number;
+  allDates: boolean;
+  changeDate: (index: number) => void;
+  label?: string;
+}) {
+  return (
+    <select
+      aria-label={label}
+      value={allDates ? "all" : Math.max(index, 0)}
+      onChange={(e) => changeDate(Number(e.target.value))}
+    >
+      {allDates && (
+        <option value="all" disabled>
+          All dates
+        </option>
+      )}
+      {releases.map((r, i) => (
+        <option value={i} key={r.date}>
+          {period(r.date)}
+        </option>
+      ))}
+    </select>
   );
 }
