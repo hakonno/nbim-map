@@ -79,6 +79,8 @@ Both settings in [the example environment file](.env.example) are optional and p
 | `NEXT_PUBLIC_SITE_URL` | Set the public origin for metadata and the sitemap when hosting a fork. |
 | `NEXT_PUBLIC_METRICS_URL` | Enable optional event counts by supplying a receiving endpoint. Empty by default. |
 
-The optional [event sender](lib/atlas.ts) posts a fixed event name as plain text without credentials or a referrer. It sends no search terms, property IDs or coordinates. The repository includes no collector. Review server logging and retention before enabling it. The tile provider receives requests for the viewed area.
+Production builds on Vercel keep [Web Analytics](https://vercel.com/docs/analytics) for page views. [The page filter](components/PageAnalytics.tsx) strips query strings and fragments and groups individual property URLs. Search and disclosure changes stay on the same page. Local builds and previews omit the analytics component. The site sends only the origin in the HTTP referrer header.
+
+The separate optional [event sender](lib/atlas.ts) posts a fixed event name as plain text without credentials or a referrer. It sends no search terms, property IDs or coordinates. The repository includes no collector. Review server logging and retention before enabling it. The tile provider receives requests for the viewed area.
 
 The [MIT license](LICENSE) covers the software. See [source attribution](docs/data.md#source-attribution) for the holdings and basemap.

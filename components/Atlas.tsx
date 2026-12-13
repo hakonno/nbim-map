@@ -450,7 +450,6 @@ export default function Atlas() {
       setLocationError("Location unavailable. Search by city instead.");
       return;
     }
-    metric("near_me_used");
     setLocationError("");
     setLocating(true);
     // Geolocation cannot be aborted. Ignore a late fix if the reader
@@ -460,6 +459,7 @@ export default function Atlas() {
       ({ coords }) => {
         if (locationRequest.current !== request) return;
         clearFilters();
+        metric("near_me_used");
         setPosition({
           lat: coords.latitude,
           lng: coords.longitude,
