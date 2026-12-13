@@ -449,9 +449,13 @@ footer a {
   font-weight: 600;
 }
 .property[data-last-viewed] {
-  background: #fff8e9;
-  box-shadow: 0 0 0 6px #fff8e9;
+  --viewed-bg: #fff8e9;
+  background: var(--viewed-bg);
+  box-shadow: 0 0 0 6px var(--viewed-bg);
   clip-path: inset(0 -6px);
+}
+.property[data-last-viewed]:hover {
+  --viewed-bg: #ffedc8;
 }
 .property[data-last-viewed]:focus-visible {
   outline-offset: -2px;

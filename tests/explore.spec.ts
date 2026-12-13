@@ -538,6 +538,7 @@ test("a marker opens an anchored property card and a clear route to details", as
     expect(visible).toBeGreaterThan(0);
     await summary.tap();
     await expect(page.locator(".property")).toHaveCount(visible);
+    await expect(page.getByText("Last viewed")).toHaveCount(0);
     await mobileTab(page, "Map");
     await expect(page.locator(".bars")).not.toBeVisible();
   } else
@@ -566,6 +567,14 @@ test("a marker opens an anchored property card and a clear route to details", as
   }
   await expect(page.locator("h1")).toHaveText("2 Herald Square");
   await expect(page.locator(".history")).toBeVisible();
+  if (isMobile) {
+    await mobileTab(page, "Map");
+    await page.getByLabel("Dismiss property").tap();
+    await mobileTab(page, "Properties");
+    await expect(page.locator(".property[data-last-viewed] b")).toHaveText(
+      "2 Herald Square",
+    );
+  }
 });
 
 test("map summary distinguishes filtered results from the global change", async ({

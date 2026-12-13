@@ -265,8 +265,17 @@ export default function Atlas() {
       restoreList.current = false;
     }
   }, [detailId]);
+  // The details panel stays mounted behind the mobile map. Record only
+  // details the reader could see, even if they return via the map card.
+  const inspected = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const panel = scroll.current;
+    if (detailId && panel && getComputedStyle(panel).visibility === "visible")
+      inspected.current = detailId;
+  }, [detailId, showMap]);
+
   function backToList() {
-    setLastViewed(detailId);
+    setLastViewed(inspected.current);
     restoreList.current = true;
     select(null);
     setLastTitle("");
