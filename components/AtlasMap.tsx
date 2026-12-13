@@ -1,5 +1,7 @@
 "use client";
 
+import { LocationOverlay } from "./LocationOverlay";
+import type { Proximity } from "@/lib/proximity";
 import { PropertyPopup } from "./PropertyPopup";
 import type { Holding } from "@/lib/atlas";
 import { MapLayers, isImagery } from "./MapLayers";
@@ -19,7 +21,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
  *
  * The component is deliberately freestanding — it owns one fixed style for its
  * whole lifetime (never swapped, so no style races to defend against), keeps
- * all state inside a single GeoJSON source, delegates imagery to MapLayers,
+ * properties inside a single clustered GeoJSON source, delegates imagery to MapLayers,
  * needs no API keys, and reports everything that happens through callbacks.
  * The host (page) imports the maplibre-gl stylesheet itself.
  */
@@ -41,6 +43,7 @@ export type AtlasFocus = {
 export type AtlasBounds = [number, number, number, number];
 
 export type AtlasMapProps = {
+  vicinity: Proximity | null;
   disclosureDate: string;
   /** A date change replaces points without reframing the camera. */
   points: AtlasPoint[];
@@ -167,6 +170,7 @@ function viewportBounds(map: MaplibreMap): AtlasBounds {
 
 export default function AtlasMap({
   disclosureDate,
+  vicinity,
   points,
   filterKey,
   selection,
@@ -563,6 +567,59 @@ export default function AtlasMap({
     );
   }, [map, styleReady, selected]);
 
+  // Distinguish the closest building even on streets with many pins.
+  const nearestId = vicinity?.nearest.id;
+  useEffect(() => {
+    if (!map || !styleReady) return;
+    map.setPaintProperty(
+      POINT_LAYER_ID,
+      "circle-stroke-color",
+      nearestId
+        ? [
+            "case",
+            ["==", ["get", "id"], nearestId],
+            "#2355c4",
+            MARKER_RING_COLOR,
+          ]
+        : MARKER_RING_COLOR,
+    );
+  }, [map, styleReady, nearestId]);
+
+  // Refit only on an explicit location request. A new disclosure can
+  // change the nearest point, but should never override a manual pan.
+  const framedOrigin = useRef<Proximity["origin"] | null>(null);
+  useEffect(() => {
+    if (!vicinity) {
+      framedOrigin.current = null;
+      return;
+    }
+    if (!map || !styleReady || framedOrigin.current === vicinity.origin) return;
+    framedOrigin.current = vicinity.origin;
+    const bounds = new maplibregl.LngLatBounds();
+    for (const [lng, lat] of vicinity.frame)
+      bounds.extend([lng, Math.max(-85.051129, Math.min(85.051129, lat))]);
+    const container = map.getContainer();
+    const height = container.clientHeight;
+    const timeline =
+      container.parentElement
+        ?.querySelector(".timeline")
+        ?.getBoundingClientRect().height ?? 0;
+    // Keep both ends clear of controls, timeline and provider attribution.
+    const credits =
+      container.querySelector(".maplibregl-ctrl-attrib")?.clientHeight ?? 0;
+    map.fitBounds(bounds, {
+      padding: {
+        left: 42,
+        right: Math.min(85, container.clientWidth * 0.24),
+        top: Math.min(118, height * 0.34),
+        bottom: Math.min(height * 0.36, Math.max(105,timeline + credits + 46)),
+      },
+      maxZoom: 17,
+      duration: prefersReducedMotion() ? 0 : 850,
+      linear: true,
+    });
+  }, [map, styleReady, vicinity]);
+
   // Host camera command: every new focus object flies exactly once; `null`
   // means "no request", never a move back. The camera is independent of the
   // stylesheet, so a command that lands before the style is honored anyway.
@@ -595,6 +652,9 @@ export default function AtlasMap({
   return (
     <>
       <div ref={containerRef} className="absolute inset-0" />
+      {map && styleReady && vicinity && (
+        <LocationOverlay map={map} near={vicinity} />
+      )}
       {map && styleReady && selection && (
         <PropertyPopup
           map={map}

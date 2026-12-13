@@ -10,6 +10,7 @@ Start with the [local setup](README.md#development). The repository includes dat
 | Search, ownership counts and map bounds | [Filters](components/PropertyFilters.tsx), [results](components/useHoldings.ts) and [stake ranges](lib/stakes.ts) |
 | Country rows, result cards and paging | [Property list](components/PropertyList.tsx) |
 | Disclosure comparisons | [Portfolio changes](components/PortfolioChanges.tsx) |
+| Near me, distance and framing | [Distance rules](lib/proximity.ts), [location marker](components/LocationOverlay.tsx) and [camera](components/AtlasMap.tsx) |
 | Selected marker and mobile map summary | [Property card](components/PropertyPopup.tsx) and [summary](components/MapSummary.tsx) |
 | Map rendering, clustering or camera movement | [AtlasMap](components/AtlasMap.tsx) |
 | Satellite imagery, attribution or coverage | [MapLayers](components/MapLayers.tsx) |

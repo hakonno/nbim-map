@@ -17,6 +17,7 @@ import {
 } from "@/lib/atlas";
 import { PropertySummary } from "./PropertySummary";
 export function PropertyList({
+  distances,
   lastViewed,
   listActive,
   visible,
@@ -36,6 +37,7 @@ export function PropertyList({
   onMore,
   onDirectory,
 }: {
+  distances?: ReadonlyMap<string, number>;
   lastViewed: string | null;
   listActive: boolean;
   visible: SearchPoint[];
@@ -62,7 +64,11 @@ export function PropertyList({
           {listActive
             ? count(visible.length) +
               " " +
-              (country ? flag(country) + " " + country : "properties")
+              (country
+                ? flag(country) + " " + country
+                : visible.length === 1
+                  ? "property"
+                  : "properties")
             : "By country"}
         </h3>
         <button onClick={listActive ? onClear : onLocal}>
@@ -125,6 +131,7 @@ export function PropertyList({
               >
                 <PropertySummary
                   point={p}
+                  distance={distances?.get(p.id)}
                   lastViewed={lastViewed === p.id}
                   previousStake={old?.ownership}
                   firstListed={first}

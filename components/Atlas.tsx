@@ -3,6 +3,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useLayoutEffect, useMemo, useState, useRef } from "react";
 import {
   ArrowLeft,
+  ChevronRight,
   Check,
   Compass,
   Info,
@@ -26,6 +27,7 @@ import {
   count,
   source,
 } from "@/lib/atlas";
+import { proximity, distanceLabel, type UserPosition } from "@/lib/proximity";
 import { MapSummary } from "./MapSummary";
 import { PropertyDetails } from "./PropertyDetails";
 import { PropertyFilters } from "./PropertyFilters";
@@ -103,6 +105,9 @@ export default function Atlas() {
     [error, setError] = useState(""),
     [local, setLocal] = useState(false),
     [locating, setLocating] = useState(false);
+  const [position, setPosition] = useState<UserPosition | null>(null);
+  const [locationError, setLocationError] = useState("");
+  const locationRequest = useRef(0);
   const [currency, setCurrency] = useState<Currency>("NOK");
   const [allDates, setAllDates] = useState(false);
   const [archive, setArchive] = useState<SearchPoint[]>();
@@ -203,6 +208,20 @@ export default function Atlas() {
       { country, sector, stake, query },
       local && !failed ? bounds : null,
     );
+  const vicinity = useMemo(
+    () => (position && local && !failed ? proximity(position, filtered) : null),
+    [position, local, failed, filtered],
+  );
+  const ordered = useMemo(
+    () =>
+      vicinity
+        ? visible.toSorted(
+            (a, b) =>
+              vicinity.distances.get(a.id)! - vicinity.distances.get(b.id)!,
+          )
+        : visible,
+    [visible, vicinity],
+  );
   const hasFilters = !!(country || query || sector || stake || local);
   const listActive = allDates || directory || hasFilters || mode !== "all";
   // At city zoom, offer a list of the buildings on screen. The regular
@@ -282,13 +301,20 @@ export default function Atlas() {
     setFocus(null);
   }
   function clearDetail() {
+    cancelLocationRequest();
     setLastTitle("");
     select(null);
     setFocus(null);
     setLimit(30);
     scroll.current?.scrollTo(0, 0);
   }
-  function reset() {
+  function cancelLocationRequest() {
+    locationRequest.current++;
+    setLocationError("");
+    setLocating(false);
+  }
+  function clearFilters() {
+    setPosition(null);
     explorer.current = null;
     clearDetail();
     setDirectory(false);
@@ -301,6 +327,9 @@ export default function Atlas() {
     setMode("all");
     setCompare(false);
     setFilters(false);
+  }
+  function reset() {
+    clearFilters();
     setFocus({
       lat: 43,
       lng: -47,
@@ -318,6 +347,7 @@ export default function Atlas() {
   // Changing time must leave the camera alone. Reconcile the selected ID
   // only when the new snapshot arrives so the current map stays visible.
   function changeDate(i: number) {
+    cancelLocationRequest();
     if (i < 0 || i >= releases.length) return;
     if (chosen) setLastTitle(nameOf(chosen));
     setAllDates(false);
@@ -338,6 +368,7 @@ export default function Atlas() {
     else changeDate(Number(value));
   }
   function open(id: string, fromMap = false) {
+    cancelLocationRequest();
     if (!detailId) listOffset.current = scroll.current?.scrollTop ?? 0;
     setLastTitle("");
     setShare("");
@@ -351,24 +382,37 @@ export default function Atlas() {
   }
   function near() {
     if (!navigator.geolocation) {
-      setError("Location unavailable. Search by city instead.");
+      setLocationError("Location unavailable. Search by city instead.");
       return;
     }
     metric("near_me_used");
+    setLocationError("");
     setLocating(true);
+    // Geolocation cannot be aborted. Ignore a late fix if the reader
+    // selected a property, reset the map or changed disclosures meanwhile.
+    const request = ++locationRequest.current;
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
-        reset();
-        setLocating(false);
+        if (locationRequest.current !== request) return;
+        clearFilters();
+        setPosition({
+          lat: coords.latitude,
+          lng: coords.longitude,
+          accuracy: coords.accuracy,
+        });
         setLocal(true);
-        setFocus({ lat: coords.latitude, lng: coords.longitude, zoom: 10 });
         setShowMap(true);
       },
-      () => {
+      (e) => {
+        if (locationRequest.current !== request) return;
         setLocating(false);
-        setError("Location unavailable. Try a city search.");
+        setLocationError(
+          e.code === 1
+            ? "Location access denied. Search by city instead."
+            : "Location unavailable. Try a city search.",
+        );
       },
-      { timeout: 8000 },
+      { timeout: 10000, enableHighAccuracy: true, maximumAge: 0 },
     );
   }
   async function copy() {
@@ -392,6 +436,7 @@ export default function Atlas() {
   } | null>(null);
   const tab: MobileTab = showMap ? "Map" : compare ? "Changes" : "Properties";
   function navigate(next: MobileTab) {
+    cancelLocationRequest();
     setShowMap(next === "Map");
     if (next === "Map" || (next === "Changes") === compare) return;
     if (next === "Changes") {
@@ -480,6 +525,17 @@ export default function Atlas() {
         </button>
       </header>
       <div className="workspace" data-map={showMap}>
+        {locationError && !error && (
+          <div role="alert">
+            {locationError}
+            <button
+              aria-label="Dismiss location message"
+              onClick={() => setLocationError("")}
+            >
+              <X />
+            </button>
+          </div>
+        )}
         {error && (
           <div role="alert">
             {error}
@@ -523,6 +579,7 @@ export default function Atlas() {
                 setFailed(true);
                 metric("map_error");
               }}
+              vicinity={vicinity}
               focus={focus}
             />
           )}
@@ -543,7 +600,13 @@ export default function Atlas() {
           )}
           {!failed && (
             <div className="tools">
-              <button onClick={near} disabled={locating}>
+              <button
+                onClick={near}
+                disabled={locating || !active || !ready}
+                className={vicinity ? "near-active" : undefined}
+                aria-label="Near me"
+                title="Show your location and the nearest properties"
+              >
                 <LocateFixed />
                 {locating ? "Locating…" : "Near me"}
               </button>
@@ -555,6 +618,31 @@ export default function Atlas() {
                 <Globe2 />
               </button>
             </div>
+          )}
+          {vicinity && !chosen && (
+            <button
+              className="near-distance"
+              onClick={() => open(vicinity.nearest.id)}
+              title="Open nearest property"
+              aria-label={
+                "Open nearest property, " +
+                nameOf(vicinity.nearest) +
+                ", " +
+                distanceLabel(vicinity.minimum) +
+                " away"
+              }
+            >
+              <span>
+                <b>{nameOf(vicinity.nearest)}</b>
+                Nearest · {distanceLabel(vicinity.minimum)}
+                {vicinity.origin.accuracy > 100 && (
+                  <small>
+                    Location ±{distanceLabel(vicinity.origin.accuracy)}
+                  </small>
+                )}
+              </span>
+              <ChevronRight />
+            </button>
           )}
           <Timeline allDates={allDates} index={index} changeDate={changeDate} />
         </section>
@@ -684,6 +772,7 @@ export default function Atlas() {
                   onQuery={(value) => {
                     clearDetail();
                     setQuery(value);
+                    setPosition(null);
                     setLocal(false);
                   }}
                   filters={filters}
@@ -711,7 +800,8 @@ export default function Atlas() {
                   <PropertyList
                     lastViewed={lastViewed}
                     listActive={listActive}
-                    visible={visible}
+                    visible={ordered}
+                    distances={vicinity?.distances}
                     country={country}
                     ranking={ranking}
                     allDates={allDates}
@@ -780,9 +870,10 @@ export default function Atlas() {
           </p>
           <p>Open Changes to compare two disclosures.</p>
           <p>
-            Locations come from NBIM and may be approximate. Near me uses your
-            location in this browser. OpenFreeMap serves map tiles for the area
-            you view.
+            Locations come from NBIM and may be approximate. Near me clears
+            filters and uses your location once in this browser. Distances are
+            approximate straight-line distances. Reset the map to clear your
+            location. OpenFreeMap serves map tiles for the area you view.
           </p>
           <a href={source(displayDate)}>Source · NBIM, {period(displayDate)}</a>
         </dialog>

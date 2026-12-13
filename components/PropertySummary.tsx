@@ -1,4 +1,5 @@
 import { Building2, Store, Warehouse, House } from "lucide-react";
+import { distanceLabel } from "@/lib/proximity";
 import { nameOf, period, type Holding } from "@/lib/atlas";
 
 const icons: Record<string, typeof Building2> = {
@@ -12,12 +13,14 @@ const icons: Record<string, typeof Building2> = {
 // need comparison values, disclosure badges and navigation history.
 export function PropertySummary({
   point,
+  distance,
   lastViewed,
   previousStake,
   firstListed,
   reported,
 }: {
   point: Holding;
+  distance?: number;
   reported?: string;
   lastViewed?: boolean;
   previousStake?: number;
@@ -34,6 +37,9 @@ export function PropertySummary({
       <b title={nameOf(point)}>{nameOf(point)}</b>
       <small className="property-location">
         <span>{point.city}</span>
+        {distance != null && (
+          <span className="distance">{distanceLabel(distance)} away</span>
+        )}
         {lastViewed && <span className="last-viewed">Last viewed</span>}
       </small>
       <span className="stake">

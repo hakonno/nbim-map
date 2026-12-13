@@ -1353,3 +1353,86 @@ p + .value-row {
     display: none;
   }
 }
+.canvas .user-position {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 3px solid white;
+  background: #2355c4;
+  box-shadow:
+    0 0 0 6px #2355c42b,
+    0 1px 5px #14345c66;
+  pointer-events: none;
+}
+.canvas .user-position.on-property {
+  width: 30px;
+  height: 30px;
+  border-color: #2355c4;
+  background: transparent;
+}
+.user-position.label-below::after {
+  bottom: auto;
+  top: calc(100% + 8px);
+}
+.user-position::after {
+  content: "You";
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  background: #2355c4;
+  color: white;
+  font:
+    600 12px/1.4 system-ui,
+    sans-serif;
+  padding: 3px 8px;
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+.tools .near-active {
+  color: #2355c4;
+}
+.near-distance {
+  position: absolute;
+  top: 72px;
+  right: 20px;
+  padding: 6px 10px;
+  font-size: 12px;
+  border-radius: 9px;
+  background: white;
+  box-shadow: var(--shadow);
+  gap: 2px;
+  min-height: 36px;
+}
+.near-distance svg {
+  width: 14px;
+  height: 14px;
+}
+.near-distance b {
+  display: block;
+  max-width: min(160px, 36vw);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.near-distance span {
+  text-align: left;
+}
+.near-distance small {
+  display: block;
+  color: var(--muted);
+}
+.near-distance,
+.property-location .distance {
+  color: #2355c4;
+  font-weight: 600;
+}
+@media (max-width: 820px),
+  (pointer: coarse) and (max-height: 450px) and (max-width: 960px) {
+  .near-distance {
+    right: 12px;
+    top: 58px;
+  }
+}

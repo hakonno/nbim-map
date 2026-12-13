@@ -19,6 +19,8 @@ Property cards on the map and in the list show the property type under its icon.
 
 On a phone, tap a marker and choose **View details** on its card. Use the arrows beside the date to step through reports or tap the date to jump. On desktop the chart shows the worldwide property count by disclosure.
 
+**Near me** uses a single location reading, clears filters and keeps the selected disclosure. The blue marker shows your approximate position. The nearest property is named on the map and outlined in blue when its pin is visible. Tap the distance to open its details. Nearby properties in the map view are sorted by straight-line distance. Distances are estimates, not walking or driving directions. Reset the map to clear the location.
+
 The mobile map summary shows the global count and its net change since the preceding report. Zoom into a city to see how many properties are in view and tap the summary to list them. Searches and filters keep their own result counts. A net change counts reported properties and does not establish purchases or sales.
 
 **Properties** lets you search, narrow the results and inspect ownership history. **Back** returns to your place in the list and marks the last property you viewed. Closing a map preview without opening the details leaves the marker in place. Reloading the page clears it. **Changes** compares two disclosures. The date at the top applies across tabs.
