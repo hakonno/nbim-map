@@ -829,13 +829,15 @@ export default function Atlas() {
                     </div>
                   </div>
                 )}
+                {/* Financial totals come from the manifest. The selected
+                    dates are valid even while their map pins are loading. */}
                 {snapshot && !allDates && (
                   <PortfolioValue
                     currency={currency}
                     setCurrency={setCurrency}
                     country={country}
-                    date={snapshot.date}
-                    baseline={compare ? previous?.date : undefined}
+                    date={compare ? releases[index].date : snapshot.date}
+                    baseline={compare ? releases[from]?.date : undefined}
                   />
                 )}
                 <PropertyFilters

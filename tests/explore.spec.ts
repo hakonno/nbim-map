@@ -738,3 +738,38 @@ test("a Rome deep link keeps the bottom tabs on screen through rotation and brow
   await expect(page.locator("h1")).toBeVisible();
   await expect(nav).toBeInViewport({ ratio: 1 });
 });
+
+test("value report uses the selected dates before comparison pins arrive", async ({
+  page,
+}) => {
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  await page.goto("/?date=2026-06-30");
+  await page.getByRole("button", { name: "Changes", exact: true }).click();
+  await expect(page.locator(".deltas")).toBeVisible();
+  let resume!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  const pattern = "**/holdings/2024-12-31-*.json";
+  await page.route(pattern, async (route) => {
+    await gate;
+    await route.continue();
+  });
+  const requested = page.waitForRequest(pattern);
+  try {
+    await page
+      .getByLabel("Compare from")
+      .selectOption({ label: "31 Dec 2024" });
+    await requested;
+    await page.locator(".value").click();
+    const report = page.getByRole("dialog");
+    await expect(
+      report.getByLabel("Value date").locator("option:checked"),
+    ).toHaveText("30 Jun 2026");
+    await expect(
+      report.getByLabel("Value comparison date").locator("option:checked"),
+    ).toHaveText("31 Dec 2024");
+  } finally {
+    resume();
+  }
+});
