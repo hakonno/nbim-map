@@ -122,3 +122,23 @@ test("reset cancels a pending location request", async ({ page }) => {
   await expect(page.locator(".user-position")).toHaveCount(0);
   await expect(page.locator(".near-distance")).toHaveCount(0);
 });
+
+test("offscreen navigation reveals Japan and nearby pins without filtering", async ({
+  page,
+}) => {
+  await page.goto("/?date=2026-06-30");
+  await page
+    .getByRole("button", { name: /Show 6 properties in Japan beyond/ })
+    .click();
+  await expect(page.locator(".map-edge")).toHaveCount(0);
+  await expect(page).not.toHaveURL(/country=/);
+  await page.getByLabel("Reset map and filters").click();
+  await expect(
+    page.getByRole("button", { name: /Show 6 properties in Japan beyond/ }),
+  ).toBeVisible();
+  await page.goto("/?view=map&date=2026-06-30&id=prop_be52815df202cf");
+  await expect(page.locator(".pin-card")).toBeVisible();
+  await page.getByRole("button", { name: "Zoom in", exact: true }).click();
+  await page.getByRole("button", { name: "Zoom in", exact: true }).click();
+  await expect(page.locator(".map-edge").first()).toBeVisible();
+});

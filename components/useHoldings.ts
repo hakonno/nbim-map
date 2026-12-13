@@ -63,6 +63,7 @@ export function useHoldings(
       filtered.map((p) => ({
         id: p.id,
         name: nameOf(p),
+        country: p.country,
         lat: p.lat,
         lng: p.lng,
       })),

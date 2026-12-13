@@ -1507,3 +1507,55 @@ p + .value-row {
   color: var(--sea);
   white-space: nowrap;
 }
+.map-edge {
+  position: absolute;
+  background: #fffffff5;
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 650;
+  box-shadow: var(--shadow);
+  padding: 6px 9px;
+  gap: 4px;
+  border-radius: 18px;
+  max-width: 40%;
+}
+.map-edge::before {
+  content: "";
+  position: absolute;
+  inset: -7px 0;
+}
+.map-edge svg {
+  width: 15px;
+  height: 15px;
+}
+.edge-left,
+.edge-right {
+  top: 52%;
+  transform: translateY(-50%);
+}
+.edge-left {
+  left: 6px;
+}
+.edge-right {
+  right: 6px;
+  flex-direction: row-reverse;
+}
+.edge-top,
+.edge-bottom {
+  left: 50%;
+  transform: translateX(-50%);
+}
+.edge-top {
+  top: 12px;
+}
+.edge-bottom {
+  bottom: calc(var(--credits-height, 24px) + 88px);
+}
+@media (max-width: 580px) {
+  .edge-top {
+    top: 62px;
+  }
+  .edge-bottom {
+    bottom: calc(var(--credits-height, 24px) + 10px);
+  }
+}

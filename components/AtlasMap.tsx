@@ -1,4 +1,5 @@
 "use client";
+import { MapEdges } from "./MapEdges";
 
 import { LocationOverlay } from "./LocationOverlay";
 import type { Proximity } from "@/lib/proximity";
@@ -26,6 +27,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
  * The host (page) imports the maplibre-gl stylesheet itself.
  */
 export type AtlasPoint = {
+  country: string;
   id: string;
   lat: number;
   lng: number;
@@ -524,13 +526,13 @@ export default function AtlasMap({
   // Frame the currently visible set. A single point settles at a city zoom;
   // multi-point refits never go past FIT_MAX_ZOOM.
   const framePoints = useCallback(
-    (visible: AtlasPoint[]) => {
+    (visible: AtlasPoint[], maxZoom = FIT_MAX_ZOOM) => {
       if (!map || visible.length === 0) return;
       const duration = prefersReducedMotion() ? 0 : 800;
       if (visible.length === 1) {
         map.flyTo({
           center: [visible[0].lng, visible[0].lat],
-          zoom: FIT_MAX_ZOOM,
+          zoom: maxZoom,
           duration,
         });
         return;
@@ -541,7 +543,7 @@ export default function AtlasMap({
       }
       map.fitBounds(bounds, {
         padding: FIT_PADDING_PX,
-        maxZoom: FIT_MAX_ZOOM,
+        maxZoom,
         duration,
       });
     },
@@ -612,7 +614,7 @@ export default function AtlasMap({
         left: 42,
         right: Math.min(85, container.clientWidth * 0.24),
         top: Math.min(118, height * 0.34),
-        bottom: Math.min(height * 0.36, Math.max(105,timeline + credits + 46)),
+        bottom: Math.min(height * 0.36, Math.max(105, timeline + credits + 46)),
       },
       maxZoom: 17,
       duration: prefersReducedMotion() ? 0 : 850,
@@ -652,6 +654,15 @@ export default function AtlasMap({
   return (
     <>
       <div ref={containerRef} className="absolute inset-0" />
+      {map && styleReady && (
+        <MapEdges
+          map={map}
+          points={points}
+          frame={(group) =>
+            framePoints(group, Math.max(map.getZoom(), FIT_MAX_ZOOM))
+          }
+        />
+      )}
       {map && styleReady && vicinity && (
         <LocationOverlay map={map} near={vicinity} />
       )}
