@@ -78,3 +78,5 @@ Both settings in [the example environment file](.env.example) are optional and p
 The optional [event sender](lib/atlas.ts) posts a fixed event name as plain text without credentials or a referrer. It sends no search terms, property IDs or coordinates. The repository includes no collector. Review server logging and retention before enabling it. The tile provider receives requests for the viewed area.
 
 The [MIT license](LICENSE) covers the software. See [source attribution](docs/data.md#source-attribution) for the holdings and basemap.
+
+Open **Nearby properties** in a property's single-disclosure view to explore up to five other holdings within 10 km. Distances use the reported coordinates and ignore list filters. Back returns to the starting building, then to the list. No location permission is needed.

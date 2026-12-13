@@ -17,6 +17,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import releases from "@/data/releases.json";
 import {
   type Snapshot,
+  type Holding,
   nameOf,
   type Mode,
   type SearchPoint,
@@ -318,7 +319,20 @@ export default function Atlas() {
       inspected.current = detailId;
   }, [detailId, showMap]);
 
+  // One return point keeps a chain of nearby visits easy to leave.
+  const neighbourhoodOrigin = useRef<Holding | null>(null);
+  function visitNeighbour(point: Holding) {
+    neighbourhoodOrigin.current ??= chosen ?? null;
+    open(point.id, false, point);
+  }
   function backToList() {
+    const origin = neighbourhoodOrigin.current;
+    if (origin && origin.id !== selection) {
+      open(origin.id, false, origin);
+      neighbourhoodOrigin.current = null;
+      return;
+    }
+    neighbourhoodOrigin.current = null;
     setLastViewed(inspected.current);
     restoreList.current = true;
     select(null);
@@ -326,6 +340,7 @@ export default function Atlas() {
     setFocus(null);
   }
   function clearDetail() {
+    neighbourhoodOrigin.current = null;
     cancelLocationRequest();
     setLastTitle("");
     select(null);
@@ -372,6 +387,7 @@ export default function Atlas() {
   // Changing time must leave the camera alone. Reconcile the selected ID
   // only when the new snapshot arrives so the current map stays visible.
   function changeDate(i: number) {
+    neighbourhoodOrigin.current = null;
     cancelLocationRequest();
     if (i < 0 || i >= releases.length) return;
     if (chosen) setLastTitle(nameOf(chosen));
@@ -392,12 +408,13 @@ export default function Atlas() {
     if (value === "all") setAllDates(true);
     else changeDate(Number(value));
   }
-  function open(id: string, fromMap = false) {
+  function open(id: string, fromMap = false, neighbour?: Holding) {
+    if (!neighbour) neighbourhoodOrigin.current = null;
     cancelLocationRequest();
     if (!detailId) listOffset.current = scroll.current?.scrollTop ?? 0;
-    setLastTitle("");
+    setLastTitle(neighbour ? nameOf(neighbour) : "");
     setShare("");
-    const p = filtered.find((p) => p.id === id);
+    const p = neighbour ?? filtered.find((p) => p.id === id);
     if (p) setFocus({ lat: p.lat, lng: p.lng, zoom: 15 });
     scroll.current?.scrollTo(0, 0);
     setShowMap(fromMap);
@@ -731,6 +748,10 @@ export default function Atlas() {
             {detailId && selectedDate ? (
               <PropertyDetails
                 chosen={chosen}
+                neighbours={
+                  !allDates && !compare ? snapshot?.points : undefined
+                }
+                onNearby={visitNeighbour}
                 lastTitle={title}
                 detailId={detailId}
                 selectedDate={selectedDate}

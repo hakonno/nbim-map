@@ -1485,3 +1485,25 @@ p + .value-row {
     }
   }
 }
+.neighbours {
+  margin: 10px 0;
+  border-block: 1px solid var(--line);
+}
+.neighbours summary {
+  cursor: pointer;
+  padding: 13px 0;
+  color: var(--sea);
+  font-weight: 600;
+}
+.neighbours small {
+  color: var(--muted);
+}
+.neighbours .row {
+  font-size: 14px;
+  min-height: 44px;
+  text-align: left;
+}
+.neighbours .row span {
+  color: var(--sea);
+  white-space: nowrap;
+}

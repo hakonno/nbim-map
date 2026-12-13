@@ -630,3 +630,23 @@ test("About describes the disclosure controls visible at this width", async ({
   await close.click();
   await expect(help).toHaveCount(0);
 });
+
+test("browse the Rome campus and return without needing a map", async ({
+  page,
+}) => {
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  await page.goto("/?date=2026-06-30&id=prop_be52815df202cf");
+  const neighbours = page.locator(".neighbours");
+  await neighbours.locator("summary").click();
+  const rows = neighbours.getByRole("button");
+  await expect(rows).toHaveCount(5);
+  await expect(rows.first()).toContainText("DC1");
+  await expect(rows.first()).toContainText("100 m");
+  await rows.first().click();
+  await expect(page.locator("h1")).toHaveText("Rome La Rustica DC1");
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page.locator("h1")).toHaveText("Rome La Rustica DC6 (Office)");
+  await page.goto("/?date=2026-06-30&id=prop_59929e5d082494");
+  await expect(page.locator("h1")).toContainText("Cadiz");
+  await expect(neighbours).toHaveCount(0);
+});

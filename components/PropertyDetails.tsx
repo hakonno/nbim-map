@@ -1,7 +1,10 @@
+import { NearbyProperties } from "./NearbyProperties";
 import { Facts, History } from "./History";
 import { nameOf, period, type Holding, type Series } from "@/lib/atlas";
 export function PropertyDetails({
   chosen,
+  neighbours,
+  onNearby,
   lastTitle,
   detailId,
   selectedDate,
@@ -9,6 +12,8 @@ export function PropertyDetails({
   changeDate,
 }: {
   chosen: Holding | undefined;
+  neighbours?: Holding[];
+  onNearby: (point: Holding) => void;
   lastTitle: string;
   detailId: string;
   selectedDate: string;
@@ -25,6 +30,13 @@ export function PropertyDetails({
           Not listed on {period(selectedDate)}. Choose a reported date below to
           see the property on the map.
         </p>
+      )}
+      {chosen && neighbours && (
+        <NearbyProperties
+          point={chosen}
+          points={neighbours}
+          onOpen={onNearby}
+        />
       )}
       {series?.history[detailId] && (
         <History
