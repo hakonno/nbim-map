@@ -417,11 +417,29 @@ footer a {
   color: #8799a8;
   width: 15px;
 }
+.property-summary {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: 60px minmax(0, 1fr) auto;
+  grid-template-areas: "type name stake" "type city stake";
+  align-items: center;
+  gap: 2px 8px;
+}
+.property-summary b {
+  grid-area: name;
+  align-self: end;
+  overflow-wrap: anywhere;
+}
+.property-summary .stake {
+  grid-area: stake;
+  text-align: right;
+}
 .property-type {
+  grid-area: type;
   display: grid;
   justify-items: center;
   gap: 3px;
-  flex: 0 0 60px;
   padding: 5px 0;
   border-radius: 9px;
   background: #e7f4f3;
@@ -438,7 +456,12 @@ footer a {
 .property[data-last-viewed]:focus-visible {
   outline-offset: -2px;
 }
-.property .property-location {
+.property-summary .property-location {
+  grid-area: city;
+  align-self: start;
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -454,11 +477,8 @@ footer a {
   font-weight: 600;
   white-space: nowrap;
 }
-.property div {
-  min-width: 0;
-  flex: 1;
-}
-.property strong {
+.property-summary strong,
+.directory-stake {
   font-size: 13px;
   white-space: nowrap;
 }
@@ -678,7 +698,7 @@ dialog::backdrop {
   grid-template-columns: minmax(0, 1fr) 40px;
   align-items: center;
   gap: 6px;
-  width: min(225px, calc(100vw - 60px));
+  width: min(306px, calc(100vw - 44px));
   font:
     13px/1.4 -apple-system,
     BlinkMacSystemFont,
@@ -686,18 +706,35 @@ dialog::backdrop {
     sans-serif;
   color: var(--ink);
 }
-.pin-card > div {
-  padding-left: 6px;
+.pin-card .property-summary {
+  grid-template-areas: "type name name" "type city stake";
 }
-.pin-card b {
-  display: block;
-  font-size: 15px;
+.pin-card b,
+.pin-card .property-location span {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.pin-card span {
+.pin-card b {
+  font-size: 15px;
+}
+.pin-card .stake {
+  align-self: start;
+  line-height: 1.3;
+}
+.pin-card strong {
+  color: var(--sea);
+  font-size: 12px;
+}
+.previous-stake {
   color: var(--muted);
+  font-weight: 500;
+}
+@media (max-width: 380px) {
+  .previous-stake {
+    display: block;
+    font-size: 11px;
+  }
 }
 .pin-card button {
   height: 42px;
@@ -1106,10 +1143,6 @@ footer button {
   width: 15px;
   height: 15px;
 }
-.property .stake {
-  flex: none;
-  text-align: right;
-}
 .stake time {
   display: block;
   margin-top: 3px;
@@ -1120,9 +1153,6 @@ footer button {
   font-size: 10px;
   font-weight: 500;
   white-space: nowrap;
-}
-.property b {
-  overflow-wrap: anywhere;
 }
 @media (max-width: 820px),
   (pointer: coarse) and (max-height: 450px) and (max-width: 960px) {
@@ -1273,7 +1303,7 @@ p + .value-row {
     min-height: 40px;
   }
   .pin-card {
-    width: min(355px, 62vw);
+    width: min(408px, 68vw);
     grid-template-columns: minmax(0, 1fr) auto 38px;
   }
   .pin-card .pin-details {

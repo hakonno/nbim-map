@@ -15,6 +15,8 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000). The repository includes the holdings. You need no account, API key or local configuration. The basemap requires internet access. Choose **Satellite** for [imagery and coverage](docs/data.md#satellite-and-aerial-imagery). Enable **Follow year** to see annual mosaics where available. The default satellite imagery is licensed for noncommercial use. Search and the list still work if the map fails.
 
+Property cards on the map and in the list show the property type under its icon. The stake is the fund’s reported ownership share in that property.
+
 On a phone, tap a marker and choose **View details** on its card. Use the arrows beside the date to step through reports or tap the date to jump. On desktop the chart shows the worldwide property count by disclosure.
 
 The mobile map summary shows the global count and its net change since the preceding report. Zoom into a city to see how many properties are in view and tap the summary to list them. Searches and filters keep their own result counts. A net change counts reported properties and does not establish purchases or sales.

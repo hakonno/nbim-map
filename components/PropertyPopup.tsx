@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Popup, type Map as MapLibreMap } from "maplibre-gl";
 import { ArrowRight, X } from "lucide-react";
-import { nameOf, type Holding } from "@/lib/atlas";
+import { PropertySummary } from "./PropertySummary";
+import type { Holding } from "@/lib/atlas";
 
 // Only mounted inside the client-only map. MapLibre positions the container
 // during pans and zooms. React owns its content and escapes NBIM text.
@@ -37,12 +38,7 @@ export function PropertyPopup({
   }, [map, host, lng, lat]);
   return createPortal(
     <div className="pin-card">
-      <div>
-        <b>{nameOf(point)}</b>
-        <span>
-          {point.sector} · {point.ownership}% stake
-        </span>
-      </div>
+      <PropertySummary point={point} />
       <button aria-label="Close map card" onClick={onDismiss}>
         <X />
       </button>

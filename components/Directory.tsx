@@ -30,7 +30,7 @@ export function Directory({
               {flag(p.country)} {p.city}, {p.country} · {p.sector}
             </small>
           </div>
-          {p.ownership}%
+          <strong className="directory-stake">{p.ownership}% stake</strong>
         </a>
       ))}
     </main>

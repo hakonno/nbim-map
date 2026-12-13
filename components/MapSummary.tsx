@@ -47,7 +47,7 @@ export function MapSummary({
     subtitle = "";
   if (chosen) {
     title = nameOf(chosen);
-    subtitle = chosen.ownership + "% · " + period(reported);
+    subtitle = chosen.ownership + "% stake · " + period(reported);
     action = "Details";
   } else if (missingTitle) {
     title = missingTitle;

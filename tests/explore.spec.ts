@@ -198,6 +198,7 @@ test("browse the directory in place and open directory links on the map", async 
   await expect(page.locator(".history")).toBeVisible();
   await page.goto("/properties");
   const first = page.locator(".row").first();
+  await expect(first.locator("strong")).toHaveText(/% stake$/);
   const name = await first.locator("b").innerText();
   await first.click();
   await expect(page.locator("h1")).toHaveText(name);
@@ -448,6 +449,7 @@ test("stake counts follow other filters and remain usable after scrolling", asyn
   expect(await panel.evaluate((el) => el.scrollTop)).toBe(offset);
   await expect(row.getByText("Last viewed")).toBeVisible();
   await expect(row.locator(".property-type")).toHaveText("Office");
+  await expect(row.locator("strong")).toHaveText(/% stake$/);
   const next = page.locator(".property").nth(43);
   await next.click();
   await page.getByRole("button", { name: "Back", exact: true }).click();
@@ -548,6 +550,9 @@ test("a marker opens an anchored property card and a clear route to details", as
     await expect(card).toBeVisible({ timeout: 500 });
   }).toPass({ timeout: 6000 });
   await expect(card).toContainText("49.9% stake");
+  await expect(card.locator(".property-type")).toHaveText("Office");
+  await expect(card.locator(".property-type svg")).toBeVisible();
+  await expect(card.locator(".property-location")).toHaveText("New York");
   if (isMobile) {
     for (const viewport of [
       { width: 844, height: 390 },

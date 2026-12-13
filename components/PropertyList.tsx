@@ -1,19 +1,13 @@
 import {
   ArrowRight,
   ArrowUpRight,
-  Building2,
-  Store,
-  Warehouse,
-  House,
   ChevronRight,
   X,
   Layers,
 } from "lucide-react";
 import {
   count,
-  period,
   flag,
-  nameOf,
   metric,
   source,
   type SearchPoint,
@@ -21,13 +15,7 @@ import {
   type Snapshot,
   type Mode,
 } from "@/lib/atlas";
-const icons: Record<string, typeof Building2> = {
-  Office: Building2,
-  Retail: Store,
-  Industrial: Warehouse,
-  Residential: House,
-};
-
+import { PropertySummary } from "./PropertySummary";
 export function PropertyList({
   lastViewed,
   listActive,
@@ -124,7 +112,6 @@ export function PropertyList({
             const first =
               observations &&
               series?.dates[observations.findLastIndex((v) => v !== null)];
-            const Icon = icons[p.sector] ?? Building2;
             const old =
               mode === "changed"
                 ? previous?.points.find((v) => v.id === p.id)
@@ -136,34 +123,13 @@ export function PropertyList({
                 key={p.id}
                 onClick={() => open(p.id)}
               >
-                <span className="property-type">
-                  <Icon aria-hidden="true" />
-                  {p.sector}
-                </span>
-                <div>
-                  <b>{nameOf(p)}</b>
-                  <small className="property-location">
-                    <span>{p.city}</span>
-                    {lastViewed === p.id && (
-                      <span className="last-viewed">Last viewed</span>
-                    )}
-                  </small>
-                </div>
-                <div className="stake">
-                  <strong>
-                    {old && old.ownership + "% → "}
-                    {p.ownership}%
-                  </strong>
-                  {p.reported ? (
-                    <time dateTime={p.reported}>{period(p.reported)}</time>
-                  ) : (
-                    first && (
-                      <time dateTime={first} title={period(first)}>
-                        First listed {first.slice(0, 4)}
-                      </time>
-                    )
-                  )}
-                </div>
+                <PropertySummary
+                  point={p}
+                  lastViewed={lastViewed === p.id}
+                  previousStake={old?.ownership}
+                  firstListed={first}
+                  reported={p.reported}
+                />
               </button>
             );
           })}
