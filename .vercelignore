@@ -5,3 +5,8 @@ playwright.config.ts
 .agents/
 AGENTS.md
 CLAUDE.md
+.claude/
+skills-lock.json
+devtools/
+test-results/
+playwright-report/

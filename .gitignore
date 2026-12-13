@@ -1,68 +1,36 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
-/node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
-
-# testing
-/coverage
-
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# misc
-.DS_Store
-*.pem
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-
-# env files (can opt-in for committing if needed)
-.env*
-!.env.example
-
-# vercel
-.vercel
-
-# typescript
+# Dependencies, build output and generated ownership series
+node_modules/
+.next/
+out/
+build/
 *.tsbuildinfo
 next-env.d.ts
+/public/holdings/history.json
 
-# Playwright
-node_modules/
+# Test output and local browser sessions
+/coverage/
 /test-results/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
 /.playwright-cli/
-DEPLOYMENT.md
-CHANGELOG.md
-.gitignore
-.gitattributes
-.editorconfig
 
-# local tooling
-/devtools
-data/releases/*/nbim-coordinates.json
-data/releases/*/nbim-coordinate-apply-report.json
+# Local settings and credentials
+.env*
+!.env.example
+.vercel/
+*.pem
+.DS_Store
+npm-debug.log*
+/.agents/
+/.claude/
+/skills-lock.json
+/devtools/
 Microsoft.PowerShell_profile.ps1
-.claude
 
-# logo sources
+# Unpublished source assets and legacy coordinate exports
 /public/logo-inverted.png
 /public/nbim-map-logo.png
-/public/holdings/history.json
+data/releases/*/nbim-coordinates.json
+data/releases/*/nbim-coordinate-apply-report.json
