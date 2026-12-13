@@ -146,8 +146,13 @@ aside {
   border-right: 1px solid var(--line);
 }
 .scroll {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
   padding: 30px 25px 20px;
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scroll-padding-top: 58px;
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
@@ -336,7 +341,7 @@ input::placeholder {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 18px;
+  margin-bottom: 0;
 }
 .filters select {
   max-width: 100%;
@@ -574,6 +579,42 @@ dialog::backdrop {
   background: #fff2dc;
   font-size: 13px;
 }
+.sheet-nav {
+  display: none;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+}
+.detail .sheet-nav {
+  display: flex;
+  padding: 12px 25px 0;
+}
+.sheet-nav button {
+  min-height: 44px;
+  color: var(--sea);
+}
+.detail .scroll {
+  padding-top: 6px;
+}
+.stake-picker {
+  position: sticky;
+  top: -30px;
+  background: white;
+  z-index: 1;
+  padding: 6px 0;
+}
+.stake-picker select {
+  width: 100%;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid #d6e1e9;
+  background: #f7f9fb;
+  font-size: 13px;
+  padding: 0 12px;
+}
+.document, .property-facts dd, .scroll h1, .address {
+  overflow-wrap: anywhere;
+}
 .handle {
   display: none;
 }
@@ -626,14 +667,52 @@ dialog::backdrop {
     height: 78%;
     box-shadow: 0 -4px 40px #0e30452b;
   }
+  .sheet-nav {
+    display: flex;
+  }
+  .detail .sheet-nav {
+    display: grid;
+    grid-template-columns: 1fr minmax(90px, 1.6fr) 1fr;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .detail .sheet-nav button:last-child:not(.handle) {
+    justify-content: flex-end;
+  }
+  aside.detail.expanded {
+    height: 100%;
+    margin: 0;
+    border-radius: 0;
+  }
+  aside.detail:not(.expanded) {
+    height: auto;
+    flex: none;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  aside.detail:not(.expanded) .scroll {
+    flex: none;
+    height: 0;
+    padding: 0;
+    visibility: hidden;
+  }
   .handle {
     display: flex;
+    flex: 1;
+    width: 100%;
+    min-width: 0;
     flex-direction: column;
     justify-content: center;
     gap: 3px;
     padding: 7px 14px 4px;
     color: var(--sea);
     font-size: 12px;
+  }
+  .handle b {
+    font-weight: 600;
+    max-width: 100%;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
   }
   .handle span {
     height: 4px;
@@ -642,7 +721,22 @@ dialog::backdrop {
     border-radius: 10px;
   }
   .scroll {
-    padding: 8px 18px 16px;
+    padding: 8px 18px calc(32px + env(safe-area-inset-bottom));
+    touch-action: pan-y pinch-zoom;
+  }
+  .document {
+    padding: 22px 16px calc(32px + env(safe-area-inset-bottom));
+  }
+  .history .observation, .pricing summary, .history summary {
+    min-height: 44px;
+    padding-block: 12px;
+  }
+  .stake-picker {
+    top: -8px;
+  }
+  .filters select, .stake-picker select {
+    min-height: 44px;
+    font-size: 16px;
   }
   .kicker {
     font-size: 10px;

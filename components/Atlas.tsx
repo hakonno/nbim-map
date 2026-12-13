@@ -1,6 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, useRef } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -36,6 +36,7 @@ import {
   source,
 } from "@/lib/atlas";
 import { Facts, History } from "./History";
+import { stakeOptions, type Stake } from "@/lib/stakes";
 import type { Currency } from "@/lib/finance";
 import { PortfolioValue } from "./PortfolioValue";
 import { Timeline } from "./Timeline";
@@ -109,7 +110,7 @@ export default function Atlas() {
     [sector, setSector] = useState(""),
     [query, setQuery] = useState(""),
     [share, setShare] = useState(""),
-    [stake, setStake] = useState("");
+    [stake, setStake] = useState<Stake>("");
   const [mode, setMode] = useState<Mode>("all"),
     [compare, setCompare] = useState(false),
     [filters, setFilters] = useState(false),
@@ -133,6 +134,9 @@ export default function Atlas() {
   const [version, setVersion] = useState(0);
   const initialId = useRef<string | null>(null);
   const touch = useRef(0);
+  const listOffset = useRef(0);
+  const restoreList = useRef(false);
+  const filtersRef = useRef<HTMLDivElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const init = requestAnimationFrame(() => {
@@ -221,18 +225,12 @@ export default function Atlas() {
     () => Array.from(new Set(options?.map((p) => p.sector))).sort(),
     [options],
   );
-  const filtered = useMemo(() => {
+  const matches = useMemo(() => {
     const tokens = normalize(query.trim()).split(/\s+/);
-    const matches = (pool ?? []).filter(
+    return (pool ?? []).filter(
       (p) =>
         (!country || country === p.country) &&
         (!sector || sector === p.sector) &&
-        (!stake ||
-          (stake === "full"
-            ? p.ownership === 100
-            : stake === "minority"
-              ? p.ownership < 50
-              : p.ownership >= 50 && p.ownership < 100)) &&
         (!query ||
           tokens.every((t) =>
             normalize(
@@ -240,18 +238,17 @@ export default function Atlas() {
             ).includes(t),
           )),
     );
-    // Dedupe after filtering so a former partner or stake is still searchable.
-    const seen = new Set<string>();
-    return matches
-      .filter((p) => {
-        if (seen.has(p.id)) return false;
-        seen.add(p.id);
-        return true;
-      })
-      .sort((a, b) =>
-        a.address.localeCompare(b.address, "en", { numeric: true }),
-      );
-  }, [pool, country, sector, stake, query]);
+  }, [pool, country, sector, query]);
+  const choices = useMemo(() => stakeOptions(matches), [matches]);
+  const filtered = useMemo(
+    () =>
+      choices
+        .find((c) => c.value === stake)!
+        .points.toSorted((a, b) =>
+          a.address.localeCompare(b.address, "en", { numeric: true }),
+        ),
+    [choices, stake],
+  );
   const points = useMemo(
     () =>
       filtered.map((p) => ({
@@ -324,6 +321,21 @@ export default function Atlas() {
     }
     window.history.replaceState(null, "", search.size ? "/?" + search : "/");
   }, [active, chosen, index, selectedDate, country, query, sector, allDates]);
+  // Restore after the list has its real height, including any “Show more”
+  // rows. Resetting the scroll offset on the shorter detail view loses it.
+  useLayoutEffect(() => {
+    if (!detailId && restoreList.current) {
+      scroll.current?.scrollTo(0, listOffset.current);
+      restoreList.current = false;
+    }
+  }, [detailId]);
+  function backToList() {
+    restoreList.current = true;
+    select(null);
+    setLastTitle("");
+    setFocus(null);
+    setExpanded(true);
+  }
   function clearDetail() {
     setLastTitle("");
     select(null);
@@ -380,6 +392,7 @@ export default function Atlas() {
     else changeDate(Number(value));
   }
   function open(id: string) {
+    if (!detailId) listOffset.current = scroll.current?.scrollTop ?? 0;
     setLastTitle("");
     setShare("");
     const p = filtered.find((p) => p.id === id);
@@ -472,9 +485,11 @@ export default function Atlas() {
         <section className="canvas" aria-label="Property map">
           {!failed && snapshot && (
             <AtlasMap
-              filterKey={[country, sector, stake, query]
-                .filter(Boolean)
-                .join("|")}
+              filterKey={
+                local
+                  ? ""
+                  : [country, sector, stake, query].filter(Boolean).join("|")
+              }
               key={version}
               disclosureDate={selectedDate ?? displayDate}
               points={points}
@@ -525,27 +540,46 @@ export default function Atlas() {
           )}
           <Timeline allDates={allDates} index={index} changeDate={changeDate} />
         </section>
-        <aside className={expanded ? "expanded" : ""}>
-          <button
-            className="handle"
-            onTouchStart={(e) => {
-              touch.current = e.touches[0].clientY;
-            }}
-            onTouchEnd={(e) => {
-              const distance = e.changedTouches[0].clientY - touch.current;
-              if (Math.abs(distance) > 30) setExpanded(distance < 0);
-            }}
-            onClick={() => setExpanded(!expanded)}
-          >
-            <span />
-            {expanded
-              ? "View map"
-              : chosen
-                ? nameOf(chosen)
-                : listActive
-                  ? count(visible.length) + " properties"
-                  : "Browse properties"}
-          </button>
+        <aside
+          className={`${expanded ? "expanded" : ""} ${detailId ? "detail" : ""}`}
+        >
+          <div className="sheet-nav">
+            {detailId && (
+              <button onClick={backToList}>
+                <ArrowLeft /> Back
+              </button>
+            )}
+            <button
+              className="handle"
+              aria-expanded={expanded}
+              aria-controls="atlas-panel"
+              onTouchStart={(e) => {
+                touch.current = e.touches[0].clientY;
+              }}
+              onTouchEnd={(e) => {
+                const distance = e.changedTouches[0].clientY - touch.current;
+                if (Math.abs(distance) > 30) setExpanded(distance < 0);
+              }}
+              onClick={() => setExpanded(!expanded)}
+            >
+              <span />
+              <b>
+                {expanded
+                  ? "View map"
+                  : chosen
+                    ? nameOf(chosen)
+                    : listActive
+                      ? count(visible.length) + " properties"
+                      : "Browse properties"}
+              </b>
+            </button>
+            {chosen && (
+              <button onClick={copy}>
+                {share ? <Check /> : <Share2 />}
+                {share || "Share"}
+              </button>
+            )}
+          </div>
           {error && (
             <div role="alert">
               {error}
@@ -560,6 +594,7 @@ export default function Atlas() {
             </div>
           )}
           <div
+            id="atlas-panel"
             className="scroll"
             ref={scroll}
             aria-busy={!active && !error}
@@ -572,18 +607,6 @@ export default function Atlas() {
           >
             {detailId && selectedDate ? (
               <>
-                <div className="split">
-                  <button onClick={clearDetail}>
-                    <ArrowLeft />
-                    Back
-                  </button>
-                  {chosen && (
-                    <button onClick={copy}>
-                      {share ? <Check /> : <Share2 />}
-                      {share || "Share"}
-                    </button>
-                  )}
-                </div>
                 <h1>{chosen ? nameOf(chosen) : lastTitle}</h1>
                 {chosen ? (
                   <Facts point={chosen} date={selectedDate} />
@@ -775,40 +798,64 @@ export default function Atlas() {
                   )}
                 </div>
                 {filters && (
-                  <div className="filters">
-                    <select
-                      aria-label="Country"
-                      value={country}
-                      onChange={(e) => setCountry(e.target.value)}
-                    >
-                      <option value="">All countries</option>
-                      {countries.map((c) => (
-                        <option key={c} value={c}>
-                          {flag(c)} {c}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      aria-label="Property type"
-                      value={sector}
-                      onChange={(e) => setSector(e.target.value)}
-                    >
-                      <option value="">All types</option>
-                      {sectors.map((c) => (
-                        <option key={c}>{c}</option>
-                      ))}
-                    </select>
-                    <select
-                      aria-label="Ownership"
-                      value={stake}
-                      onChange={(e) => setStake(e.target.value)}
-                    >
-                      <option value="">All stakes</option>
-                      <option value="minority">Below 50%</option>
-                      <option value="majority">50% to &lt;100%</option>
-                      <option value="full">100%</option>
-                    </select>
-                  </div>
+                  <>
+                    <div ref={filtersRef} className="filters">
+                      <select
+                        aria-label="Country"
+                        value={country}
+                        onChange={(e) => setCountry(e.target.value)}
+                      >
+                        <option value="">All countries</option>
+                        {countries.map((c) => (
+                          <option key={c} value={c}>
+                            {flag(c)} {c}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        aria-label="Property type"
+                        value={sector}
+                        onChange={(e) => setSector(e.target.value)}
+                      >
+                        <option value="">All types</option>
+                        {sectors.map((c) => (
+                          <option key={c}>{c}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="stake-picker">
+                      <select
+                        aria-label="Ownership"
+                        value={stake}
+                        onChange={(e) => {
+                          setStake(e.target.value as Stake);
+                          setLimit(30);
+                          const controls = filtersRef.current;
+                          const panel = scroll.current;
+                          if (
+                            controls &&
+                            panel &&
+                            panel.scrollTop >
+                              controls.offsetTop + controls.offsetHeight
+                          )
+                            panel.scrollTop = controls.offsetTop;
+                        }}
+                      >
+                        {choices.map((c) => (
+                          <option value={c.value} key={c.value}>
+                            {c.label} (
+                            {count(
+                              local && bounds && !failed
+                                ? c.points.filter((p) => contains(bounds, p))
+                                    .length
+                                : c.points.length,
+                            )}
+                            )
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </>
                 )}
                 {/* Keep rows mounted during a date change. Removing them even
                     briefly collapses the panel and resets its scroll position. */}
