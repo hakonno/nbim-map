@@ -1,3 +1,4 @@
+import { SITE_URL } from "./siteMetadata";
 import { ImageResponse } from "next/og";
 
 export const alt =
@@ -93,7 +94,7 @@ export default function OpengraphImage() {
           <span>NBIM disclosures</span>
         </div>
         <div style={{ color: "#cbd5f5", fontWeight: 600 }}>
-          nbim-map.vercel.app
+          {new URL(SITE_URL).host}
         </div>
       </div>
     </div>,

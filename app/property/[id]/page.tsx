@@ -1,3 +1,5 @@
+import { pageMetadata } from "../../siteMetadata";
+import { period } from "@/lib/atlas";
 import { Brand } from "@/components/Brand";
 import { Facts, History } from "@/components/History";
 import { records, archive, cityKey } from "@/lib/archive";
@@ -12,10 +14,14 @@ export async function generateMetadata({ params }: Props) {
   const { id } = await params;
   const p = records.get(id)?.[0].point;
   if (!p) notFound();
-  return {
-    title: nameOf(p) + " · " + p.city,
-    alternates: { canonical: "/property/" + id },
-  };
+  const name = nameOf(p);
+  const place =
+    name.toLowerCase() === p.city.toLowerCase() ? p.country : p.city;
+  return pageMetadata(
+    "/property/" + id,
+    name + " · " + place,
+    `On ${period(records.get(id)![0].date)}, Norway’s oil fund reported a ${p.ownership}% stake in ${p.address}, ${p.country}. Explore the ownership history.`,
+  );
 }
 export default async function Page({ params }: Props) {
   const { id } = await params;
