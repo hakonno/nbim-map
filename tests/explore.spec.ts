@@ -32,7 +32,7 @@ test("map 403 leaves a searchable, linked portfolio with history", async ({
     page.getByRole("heading", { name: "Americas Tower" }),
   ).toBeVisible();
   await expect(
-    page.locator(".history details a").filter({ hasText: "30 Jun 2026" }),
+    page.locator(".history a").filter({ hasText: "30 Jun 2026" }),
   ).toContainText("95%");
   await expect(page.getByText("Google Maps")).toHaveAttribute(
     "href",
@@ -99,11 +99,7 @@ test("filters, date controls and a delayed basemap", async ({ page }) => {
   await page.locator(".property").first().click();
   await expect(page.locator(".history")).toContainText("First listed");
   const canvas = await page.locator("canvas").elementHandle();
-  await page.locator(".history summary").click();
-  await page
-    .locator(".history details a")
-    .filter({ hasText: "31 Dec 2025" })
-    .click();
+  await page.locator(".history a").filter({ hasText: "31 Dec 2025" }).click();
   await expect(page.locator("dl")).toContainText("31 Dec 2025");
   expect(await canvas?.evaluate((node) => node.isConnected)).toBe(true);
   expect(errors).toEqual([]);
@@ -347,7 +343,7 @@ test("search shows its disclosure, first listing and portfolio scope", async ({
   );
 });
 
-test("a flat ownership history collapses and links to the dated NBIM property", async ({
+test("a flat ownership history shows every disclosure and links to the dated NBIM property", async ({
   page,
 }) => {
   await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
@@ -359,15 +355,9 @@ test("a flat ownership history collapses and links to the dated NBIM property", 
     /2026-06-30\/2-real_estate\/2q3cdazsah82\/6bm5njq9jvbx$/,
   );
   await expect(page.locator(".history")).toContainText("unchanged");
-  await expect(page.locator(".history details")).not.toHaveAttribute(
-    "open",
-    "",
-  );
-  await page.locator(".history summary").click();
-  await page
-    .locator(".history details a")
-    .filter({ hasText: "31 Dec 2019" })
-    .click();
+  await expect(page.locator(".history details")).toHaveCount(0);
+  await expect(page.locator(".history a")).toHaveCount(10);
+  await page.locator(".history a").filter({ hasText: "31 Dec 2019" }).click();
   await expect(page.locator(".ownership")).toContainText("31 Dec 2019");
   await expect(page.getByText("NBIM listing")).toHaveAttribute(
     "href",
@@ -412,11 +402,7 @@ test("stepping into an absent period keeps the history but hides the stake", asy
   await disclosure(page).selectOption({ label: "30 Jun 2026" });
   await expect(page.getByText(/Not listed on 30 Jun 2026/)).toBeVisible();
   await expect(page.locator(".ownership")).toHaveCount(0);
-  await page.locator(".history summary").click();
-  await page
-    .locator(".history details a")
-    .filter({ hasText: "31 Dec 2025" })
-    .click();
+  await page.locator(".history a").filter({ hasText: "31 Dec 2025" }).click();
   await expect(page.locator(".ownership")).toContainText("50%");
 });
 
@@ -462,7 +448,7 @@ test("stake counts follow other filters and remain usable after scrolling", asyn
   expect(await panel.evaluate((el) => el.scrollTop)).toBe(offset);
 });
 
-test("phone tabs keep an expanded history reachable by touch", async ({
+test("phone tabs keep the full history reachable by touch", async ({
   page,
   isMobile,
 }) => {
@@ -470,8 +456,7 @@ test("phone tabs keep an expanded history reachable by touch", async ({
   await page.setViewportSize({ width: 320, height: 568 });
   await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
   await page.goto("/?date=2026-06-30&id=prop_460250634a8f34");
-  await page.locator(".history summary").tap();
-  const last = page.locator(".history details a").last();
+  const last = page.locator(".history a").last();
   await expect(last).not.toBeInViewport();
   const session = await page.context().newCDPSession(page);
   // Simulate a finger on the content. Setting scrollTop would skip gesture handling.
@@ -590,4 +575,23 @@ test("map summary distinguishes filtered results from the global change", async 
   await expect(summary).toContainText("1,388 properties worldwide");
   await summary.tap();
   await expect(page.locator(".property").first()).toBeVisible();
+});
+
+test("About describes the disclosure controls visible at this width", async ({
+  page,
+  isMobile,
+}) => {
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  await page.goto("/");
+  await expect(
+    page.getByText("Disclosure", { exact: true }).filter({ visible: true }),
+  ).toHaveCount(1);
+  await page.getByRole("button", { name: "About" }).click();
+  const help = page.getByRole("dialog");
+  await expect(help.getByText(/Tap the date/)).toBeVisible({
+    visible: isMobile,
+  });
+  await expect(help.getByText(/Each bar shows/)).toBeVisible({
+    visible: !isMobile,
+  });
 });

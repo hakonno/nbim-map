@@ -19,6 +19,7 @@ export function History({
   const first = events.at(-1)?.i;
   if (first == null) return null;
   const unchanged = events.length === 1 && first > 0;
+  const labels = new Map(events.map(({ i, label }) => [i, label]));
   const gap = values.slice(0, first + 1).includes(null);
   function row(i: number, label?: string) {
     const date = dates[i],
@@ -71,31 +72,22 @@ export function History({
   return (
     <section className="history">
       <h3>Ownership history</h3>
-      {unchanged ? (
+      {unchanged && (
         <p>
           First listed {period(dates[first])}. The stake was unchanged across
           all {first + 1} disclosures through {period(dates[0])}.
         </p>
-      ) : (
-        <>
-          {events.map(({ i, label }) => row(i, label))}
-          {events.some((e) => e.label.endsWith(" pp")) && (
-            <p>pp = percentage points since the previous disclosure.</p>
-          )}
-          {gap && (
-            <p>
-              Missing from a disclosure does not confirm a sale. NBIM may also
-              change a property’s ID.
-            </p>
-          )}
-        </>
       )}
-      {first > 0 && (
-        <details>
-          <summary>All {first + 1} disclosures</summary>
-          {dates.slice(0, first + 1).map((_, i) => row(i))}
-        </details>
+      {events.some((e) => e.label.endsWith(" pp")) && (
+        <p>pp = percentage points since the previous disclosure.</p>
       )}
+      {gap && (
+        <p>
+          Missing from a disclosure does not confirm a sale. NBIM may also
+          change a property’s ID.
+        </p>
+      )}
+      {dates.slice(0, first + 1).map((_, i) => row(i, labels.get(i)))}
     </section>
   );
 }

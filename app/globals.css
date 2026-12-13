@@ -533,8 +533,7 @@ dd {
   height: 6px;
   background: var(--sea);
 }
-.pricing,
-.history details {
+.pricing {
   margin-top: 14px;
   font-size: 13px;
   color: var(--muted);
@@ -676,6 +675,7 @@ dialog::backdrop {
 .pin-card .pin-details {
   display: none;
 }
+.phone-help,
 .mobile-nav,
 .mobile-date,
 .map-preview {
@@ -704,6 +704,27 @@ dialog::backdrop {
   .about span,
   header nav {
     display: none;
+  }
+  .desktop-help {
+    display: none;
+  }
+  .phone-help {
+    display: block;
+  }
+  .mobile-date label {
+    position: relative;
+  }
+  .mobile-date label span {
+    position: absolute;
+    top: 3px;
+    left: 10px;
+    font-size: 10px;
+    font-weight: 650;
+    line-height: 1.2;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    pointer-events: none;
   }
   .mobile-date {
     display: flex;
@@ -737,7 +758,7 @@ dialog::backdrop {
   }
   .mobile-date select {
     height: 44px;
-    padding: 0 6px;
+    padding: 12px 6px 0;
     font-weight: 600;
     font-size: 14px;
     color: var(--sea);
@@ -865,8 +886,7 @@ dialog::backdrop {
     padding: 22px 16px calc(32px + env(safe-area-inset-bottom));
   }
   .history .observation,
-  .pricing summary,
-  .history summary {
+  .pricing summary {
     min-height: 44px;
     padding-block: 12px;
   }

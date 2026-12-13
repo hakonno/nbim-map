@@ -378,7 +378,6 @@ export default function Atlas() {
     list: number;
     limit: number;
     archive: boolean;
-    historyOpen: boolean;
   } | null>(null);
   const tab: MobileTab = showMap ? "Map" : compare ? "Changes" : "Properties";
   function navigate(next: MobileTab) {
@@ -392,7 +391,6 @@ export default function Atlas() {
         list: listOffset.current,
         limit,
         archive: allDates,
-        historyOpen: !!scroll.current?.querySelector(".history details[open]"),
       };
       clearDetail();
       setAllDates(false);
@@ -412,9 +410,6 @@ export default function Atlas() {
   }
   useLayoutEffect(() => {
     if (!compare && explorer.current) {
-      const history =
-        scroll.current?.querySelector<HTMLDetailsElement>(".history details");
-      if (history) history.open = explorer.current.historyOpen;
       scroll.current?.scrollTo(0, explorer.current.offset);
       explorer.current = null;
     }
@@ -428,12 +423,15 @@ export default function Atlas() {
           {!allDates && (
             <DisclosureStep index={index} changeDate={changeDate} step={1} />
           )}
-          <DisclosureSelect
-            label="Active disclosure"
-            index={index}
-            allDates={allDates}
-            changeDate={changeDate}
-          />
+          <label>
+            <span>Disclosure</span>
+            <DisclosureSelect
+              label="Active disclosure"
+              index={index}
+              allDates={allDates}
+              changeDate={changeDate}
+            />
+          </label>
           {!allDates && (
             <DisclosureStep index={index} changeDate={changeDate} step={-1} />
           )}
@@ -755,12 +753,20 @@ export default function Atlas() {
             map excludes shares in listed property companies.
           </p>
           <p>
-            Use the arrows to step between disclosures. On larger screens, the
-            bars show the worldwide property count. The change since the
-            previous disclosure is the net difference in reported property
-            counts. Changes compare selected disclosures, which can be six or
-            twelve months apart.
+            A disclosure is a snapshot of the properties NBIM reported on a
+            given date.
           </p>
+          <p className="phone-help">
+            Tap the date at the top to choose a disclosure, or use the arrows to
+            step through reports. The worldwide change below the map is the
+            difference in property counts since the previous report.
+          </p>
+          <p className="desktop-help">
+            Choose a date on the timeline below the map or use the arrows to
+            step through reports. Each bar shows the worldwide property count
+            for one disclosure.
+          </p>
+          <p>Open Changes to compare two disclosures.</p>
           <p>
             Locations come from NBIM and may be approximate. Near me uses your
             location in this browser. OpenFreeMap serves map tiles for the area
