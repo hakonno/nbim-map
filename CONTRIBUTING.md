@@ -10,6 +10,7 @@ Start with the [local setup](README.md#development). The repository includes dat
 | Search, ownership counts and map bounds | [Filters](components/PropertyFilters.tsx), [results](components/useHoldings.ts) and [stake ranges](lib/stakes.ts) |
 | Country rows, result cards and paging | [Property list](components/PropertyList.tsx) |
 | Disclosure comparisons | [Portfolio changes](components/PortfolioChanges.tsx) |
+| Selected marker and mobile map summary | [Property card](components/PropertyPopup.tsx) and [summary](components/MapSummary.tsx) |
 | Map rendering, clustering or camera movement | [AtlasMap](components/AtlasMap.tsx) |
 | Satellite imagery, attribution or coverage | [MapLayers](components/MapLayers.tsx) |
 | The disclosure picker and count chart | [Timeline](components/Timeline.tsx) |
@@ -23,7 +24,7 @@ Start with the [local setup](README.md#development). The repository includes dat
 
 Both layouts render the same map and results. On phones the grid keeps the inactive surface sized and hides it with CSS. Unmounting the map on each tab change would lose the camera and reload tiles. Keep Back and Share outside the scroll region so the last history entry remains reachable. Only explicit map links request `view=map` on entry. The shared property URL opens the dated details.
 
-When editing filters, count the unique properties that would match each stake range **before** applying the selected range. Across disclosures a property can match multiple ranges. Within each range, show its most recent matching observation. Restrict the list and counts to map bounds only when requested. Feeding those bounds back into the map source would change the result set during a pan.
+When editing filters, count the unique properties that would match each stake range **before** applying the selected range. Across disclosures a property can match multiple ranges. Within each range, show its most recent matching observation. At zoom 7 or higher, the mobile summary offers an in-view count when no search or comparison is active. Only restrict the results list to those bounds when requested. Feeding those bounds back into the map source would change the result set during a pan.
 
 ## Test a change
 

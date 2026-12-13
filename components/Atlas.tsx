@@ -3,7 +3,6 @@ import dynamic from "next/dynamic";
 import { useEffect, useLayoutEffect, useMemo, useState, useRef } from "react";
 import {
   ArrowLeft,
-  ArrowRight,
   Check,
   Compass,
   Info,
@@ -27,6 +26,7 @@ import {
   count,
   source,
 } from "@/lib/atlas";
+import { MapSummary } from "./MapSummary";
 import { PropertyDetails } from "./PropertyDetails";
 import { PropertyFilters } from "./PropertyFilters";
 import { PropertyList } from "./PropertyList";
@@ -36,10 +36,10 @@ import type { MobileTab } from "./MobileNavigation";
 import type { Stake } from "@/lib/stakes";
 import type { Currency } from "@/lib/finance";
 import { PortfolioValue } from "./PortfolioValue";
-import { Timeline, DisclosureSelect } from "./Timeline";
+import { Timeline, DisclosureSelect, DisclosureStep } from "./Timeline";
 import { Brand } from "./Brand";
 import type { AtlasBounds as Bounds, AtlasFocus as Camera } from "./AtlasMap";
-import { useHoldings } from "./useHoldings";
+import { useHoldings, contains } from "./useHoldings";
 const AtlasMap = dynamic(() => import("./AtlasMap"), { ssr: false });
 // Share in-flight requests across comparison and map views. Evict failures
 // so a retry can fetch the same content-hashed URL again.
@@ -93,6 +93,7 @@ export default function Atlas() {
   const [lastTitle, setLastTitle] = useState("");
   const [selection, select] = useState<string | null>(null),
     [focus, setFocus] = useState<Camera | null>(null),
+    [zoom, setZoom] = useState(0),
     [bounds, setBounds] = useState<Bounds | null>(null);
   const [showMap, setShowMap] = useState(true),
     [limit, setLimit] = useState(30),
@@ -201,16 +202,15 @@ export default function Atlas() {
       { country, sector, stake, query },
       local && !failed ? bounds : null,
     );
-  const listActive = !!(
-    allDates ||
-    directory ||
-    country ||
-    query ||
-    sector ||
-    stake ||
-    local ||
-    mode !== "all"
-  );
+  const hasFilters = !!(country || query || sector || stake || local);
+  const listActive = allDates || directory || hasFilters || mode !== "all";
+  // At city zoom, offer a list of the buildings on screen. The regular
+  // Properties tab stays global until the reader explicitly opens this list.
+  const nearby = useMemo(() => {
+    if (!bounds || failed || zoom < 7 || hasFilters || compare || allDates)
+      return null;
+    return filtered.filter((p) => contains(bounds, p)).length;
+  }, [bounds, failed, zoom, hasFilters, compare, allDates, filtered]);
   const chosen: SearchPoint | undefined =
     filtered.find((p) => p.id === selection) ??
     (lastTitle && !allDates
@@ -425,12 +425,18 @@ export default function Atlas() {
       <header>
         <Brand />
         <div className="mobile-date">
+          {!allDates && (
+            <DisclosureStep index={index} changeDate={changeDate} step={1} />
+          )}
           <DisclosureSelect
             label="Active disclosure"
             index={index}
             allDates={allDates}
             changeDate={changeDate}
           />
+          {!allDates && (
+            <DisclosureStep index={index} changeDate={changeDate} step={-1} />
+          )}
         </div>
         <nav>
           <button
@@ -490,9 +496,16 @@ export default function Atlas() {
               key={version}
               disclosureDate={selectedDate ?? displayDate}
               points={points}
-              selected={chosen?.id ?? null}
-              onSelect={(id) => open(id, true)}
-              onBounds={setBounds}
+              selection={chosen}
+              onDetails={() => setShowMap(false)}
+              onDismiss={backToList}
+              onSelect={(id) =>
+                id === chosen?.id ? setShowMap(false) : open(id, true)
+              }
+              onBounds={(area, level) => {
+                setBounds(area);
+                setZoom(level);
+              }}
               onReady={() => {
                 setReady(true);
                 metric("map_ready");
@@ -536,34 +549,37 @@ export default function Atlas() {
           )}
           <Timeline allDates={allDates} index={index} changeDate={changeDate} />
         </section>
-        <div className="map-preview">
-          <button onClick={() => setShowMap(false)}>
-            <b>
-              {chosen
-                ? nameOf(chosen)
-                : missing
-                  ? lastTitle
-                  : snapshot
-                    ? count(visible.length) + " properties"
-                    : "Browse properties"}
-            </b>
-            <span>
-              {chosen
-                ? chosen.ownership + "% · Details"
-                : missing
-                  ? "Not listed"
-                  : compare
-                    ? "Changes"
-                    : "Browse"}
-            </span>
-            <ArrowRight />
-          </button>
-          {detailId && (
-            <button aria-label="Dismiss property" onClick={backToList}>
-              <X />
-            </button>
-          )}
-        </div>
+        <MapSummary
+          index={
+            active
+              ? index
+              : releases.findIndex((r) => r.date === snapshot?.date)
+          }
+          allDates={allDates}
+          chosen={chosen}
+          missingTitle={missing ? lastTitle : undefined}
+          reported={selectedDate ?? displayDate}
+          total={nearby ?? visible.length}
+          filtered={hasFilters}
+          local={nearby !== null || (local && !failed)}
+          mode={mode}
+          compare={compare}
+          baseline={previous?.date}
+          onOpen={() => {
+            if (!detailId && nearby === 0) {
+              reset();
+              return;
+            }
+            setShowMap(false);
+            if (!detailId) {
+              if (nearby !== null) setLocal(true);
+              else if (!compare && !listActive) setDirectory(true);
+              if (!visible.length) setFilters(true);
+              scroll.current?.scrollTo(0, 0);
+            }
+          }}
+          onDismiss={backToList}
+        />
         <aside className={detailId ? "detail" : ""}>
           <div className="sheet-nav">
             {detailId && (
@@ -739,9 +755,11 @@ export default function Atlas() {
             map excludes shares in listed property companies.
           </p>
           <p>
-            Select a bar to explore a disclosure. Its height shows the global
-            property count. Changes compare selected disclosures, which can be
-            six or twelve months apart.
+            Use the arrows to step between disclosures. On larger screens, the
+            bars show the worldwide property count. The change since the
+            previous disclosure is the net difference in reported property
+            counts. Changes compare selected disclosures, which can be six or
+            twelve months apart.
           </p>
           <p>
             Locations come from NBIM and may be approximate. Near me uses your

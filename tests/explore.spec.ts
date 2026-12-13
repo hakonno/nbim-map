@@ -180,7 +180,7 @@ test("a manual zoom and pan survive a disclosure change", async ({ page }) => {
   await mobileTab(page, "Properties");
   await mobileTab(page, "Map");
   expect((await capture()).equals(before)).toBe(true);
-  await page.getByLabel("Previous disclosure").click();
+  await page.getByRole("button", { name: "Previous disclosure" }).click();
   await expect(page.locator("dl")).toContainText("31 Dec 2025");
   await page.waitForTimeout(500);
   expect(styles).toBe(1);
@@ -511,4 +511,83 @@ test("phone tabs keep an expanded history reachable by touch", async ({
   }
   await page.getByRole("button", { name: "Back", exact: true }).tap();
   await expect(page.getByLabel("Search holdings")).toBeVisible();
+});
+
+test("a marker opens an anchored property card and a clear route to details", async ({
+  page,
+  isMobile,
+}) => {
+  await page.route("https://tiles.openfreemap.org/**", (route) =>
+    route.request().url().includes("/styles/")
+      ? route.fulfill({
+          headers: { "access-control-allow-origin": "*" },
+          json: {
+            version: 8,
+            glyphs:
+              "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+            sources: {},
+            layers: [],
+          },
+        })
+      : route.abort(),
+  );
+  await page.goto("/?view=map&date=2026-06-30&id=prop_bb15d247e5bfae");
+  const card = page.locator(".pin-card");
+  await expect(card).toContainText("2 Herald Square");
+  await card.getByLabel("Close map card").click();
+  await expect(card).toHaveCount(0);
+  if (isMobile) {
+    const summary = page.locator(".map-summary");
+    await expect(summary).toContainText("in view");
+    const visible = Number.parseInt(await summary.locator("b").innerText());
+    expect(visible).toBeGreaterThan(0);
+    await summary.tap();
+    await expect(page.locator(".property")).toHaveCount(visible);
+    await mobileTab(page, "Map");
+    await expect(page.locator(".bars")).not.toBeVisible();
+  } else
+    await expect(page.locator(".trend")).toContainText(
+      "1,624 properties worldwide",
+    );
+  // Closing the card leaves the selected building at the camera center.
+  await expect(async () => {
+    if (!(await card.isVisible())) await page.locator("canvas").click();
+    await expect(card).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 6000 });
+  await expect(card).toContainText("49.9% stake");
+  if (isMobile) {
+    for (const viewport of [
+      { width: 844, height: 390 },
+      { width: 320, height: 568 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await expect(card).toBeInViewport({ ratio: 1 });
+      await card.getByText("View details").tap({ trial: true });
+    }
+    await card.getByText("View details").tap();
+  }
+  await expect(page.locator("h1")).toHaveText("2 Herald Square");
+  await expect(page.locator(".history")).toBeVisible();
+});
+
+test("map summary distinguishes filtered results from the global change", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Mobile map summary only");
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  await page.goto("/?view=map&date=2026-06-30&country=Japan");
+  const summary = page.locator(".map-summary");
+  await expect(summary).toContainText("6 matches");
+  await expect(summary).not.toContainText("worldwide");
+  await summary.tap();
+  await expect(page.locator(".property")).toHaveCount(6);
+  await page.getByText("Clear all").tap();
+  await mobileTab(page, "Map");
+  await expect(summary).toContainText("1,624 properties worldwide");
+  await expect(summary).toContainText("+236 since 31 Dec 2025");
+  await page.getByRole("button", { name: "Previous disclosure" }).tap();
+  await expect(summary).toContainText("1,388 properties worldwide");
+  await summary.tap();
+  await expect(page.locator(".property").first()).toBeVisible();
 });

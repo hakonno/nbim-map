@@ -1,5 +1,7 @@
 "use client";
 
+import { PropertyPopup } from "./PropertyPopup";
+import type { Holding } from "@/lib/atlas";
 import { MapLayers, isImagery } from "./MapLayers";
 import maplibregl, {
   type FilterSpecification,
@@ -44,11 +46,13 @@ export type AtlasMapProps = {
   points: AtlasPoint[];
   filterKey: string;
   /** The selected point id (painted coral); null paints none. */
-  selected: string | null;
+  selection?: Holding;
+  onDetails: () => void;
+  onDismiss: () => void;
   /** Point marker clicked (clusters zoom instead of selecting). */
   onSelect: (id: string) => void;
   /** Current viewport, reported on every moveend (and once right after ready). */
-  onBounds: (bounds: AtlasBounds) => void;
+  onBounds: (bounds: AtlasBounds, zoom: number) => void;
   /** Persistent basemap failure (style unreachable, WebGL gone) — no retries. */
   onError: () => void;
   /** Style loaded; the map is ready for data and camera commands. */
@@ -165,13 +169,16 @@ export default function AtlasMap({
   disclosureDate,
   points,
   filterKey,
-  selected,
+  selection,
+  onDetails,
+  onDismiss,
   onSelect,
   onBounds,
   onError,
   onReady,
   focus,
 }: AtlasMapProps) {
+  const selected = selection?.id;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [map, setMap] = useState<MaplibreMap | null>(null);
   // Flips once, from the style's own load callback — the single gate every
@@ -271,11 +278,11 @@ export default function AtlasMap({
       onReadyRef.current();
       // Hand the host the opening viewport without waiting for a first pan —
       // it filters from the same numbers it gets on every moveend.
-      onBoundsRef.current(viewportBounds(instance));
+      onBoundsRef.current(viewportBounds(instance), instance.getZoom());
     };
 
     const onMoveEnd = () => {
-      onBoundsRef.current(viewportBounds(instance));
+      onBoundsRef.current(viewportBounds(instance), instance.getZoom());
     };
 
     instance.on("style.load", onStyleLoad);
@@ -460,23 +467,17 @@ export default function AtlasMap({
       }
     };
 
-    // The coral dot is larger than the teal one it covers, so its outer ring
-    // hit-tests against this layer only — route those clicks to the host too
-    // (re-selecting is idempotent from the map's point of view).
-    const onSelectedClick = (event: MapLayerMouseEvent) => {
-      const id = event.features?.[0]?.properties?.id;
-      if (typeof id === "string") {
-        onSelectRef.current(id);
-      }
-    };
+    // The selected ring overlaps its base point. Hit-test both in one
+    // listener so tapping the center dispatches only one selection.
+    const pointLayers = [SELECTED_LAYER_ID, POINT_LAYER_ID];
 
     map.on("click", CLUSTER_LAYER_ID, onClusterClick);
     map.on("mouseenter", CLUSTER_LAYER_ID, setPointer);
     map.on("mouseleave", CLUSTER_LAYER_ID, clearPointer);
-    map.on("click", POINT_LAYER_ID, onPointClick);
+    map.on("click", pointLayers, onPointClick);
     map.on("mouseenter", POINT_LAYER_ID, setPointer);
     map.on("mouseleave", POINT_LAYER_ID, clearPointer);
-    map.on("click", SELECTED_LAYER_ID, onSelectedClick);
+
     map.on("mouseenter", SELECTED_LAYER_ID, setPointer);
     map.on("mouseleave", SELECTED_LAYER_ID, clearPointer);
 
@@ -485,10 +486,10 @@ export default function AtlasMap({
       map.off("click", CLUSTER_LAYER_ID, onClusterClick);
       map.off("mouseenter", CLUSTER_LAYER_ID, setPointer);
       map.off("mouseleave", CLUSTER_LAYER_ID, clearPointer);
-      map.off("click", POINT_LAYER_ID, onPointClick);
+      map.off("click", pointLayers, onPointClick);
       map.off("mouseenter", POINT_LAYER_ID, setPointer);
       map.off("mouseleave", POINT_LAYER_ID, clearPointer);
-      map.off("click", SELECTED_LAYER_ID, onSelectedClick);
+
       map.off("mouseenter", SELECTED_LAYER_ID, setPointer);
       map.off("mouseleave", SELECTED_LAYER_ID, clearPointer);
 
@@ -594,6 +595,14 @@ export default function AtlasMap({
   return (
     <>
       <div ref={containerRef} className="absolute inset-0" />
+      {map && styleReady && selection && (
+        <PropertyPopup
+          map={map}
+          point={selection}
+          onDetails={onDetails}
+          onDismiss={onDismiss}
+        />
+      )}
       {map && styleReady && (
         <MapLayers
           map={map}

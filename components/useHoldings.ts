@@ -8,7 +8,7 @@ const normalize = (s: string) =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
-const contains = (b: Bounds, p: Holding) =>
+export const contains = (b: Bounds, p: Holding) =>
   p.lat >= b[1] &&
   p.lat <= b[3] &&
   [p.lng, p.lng + 360, p.lng - 360].some((v) => v >= b[0] && v <= b[2]);
