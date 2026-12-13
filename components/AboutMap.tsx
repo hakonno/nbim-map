@@ -59,6 +59,9 @@ export function AboutMap({
         providers can see the area you’re viewing. Use the globe button to
         remove your blue dot.
       </p>
+      <a className="repo-link" href="https://github.com/hakonno/nbim-map">
+        Open source on GitHub ↗
+      </a>
       <a href={source(date)}>View NBIM’s holdings · {period(date)}</a>
     </dialog>
   );

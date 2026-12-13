@@ -1462,3 +1462,26 @@ p + .value-row {
 .about-map h3 {
   font-size: 15px;
 }
+.repo-link {
+  display: flex;
+  width: fit-content;
+  margin-bottom: 12px;
+}
+.report dl div:has(.holdings-total) {
+  flex-wrap: wrap;
+}
+.holdings-total {
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .holdings-total [aria-hidden] span {
+    display: inline-block;
+    animation: reveal-digit 260ms ease-out backwards;
+  }
+  @keyframes reveal-digit {
+    from {
+      opacity: 0;
+      transform: translateY(0.35em);
+    }
+  }
+}

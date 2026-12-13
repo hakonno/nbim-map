@@ -78,7 +78,10 @@ function ValueReport({
   const [group, setGroup] = useState<Group>("country");
   const [end, setEnd] = useState(releases.findIndex((r) => r.date === date));
   const [start, setStart] = useState(
-    baseline ? releases.findIndex((r) => r.date === baseline) : end + 1,
+    Math.max(
+      end + 1,
+      releases.findIndex((r) => r.date === baseline),
+    ),
   );
   const now = releases[end];
   const prior = releases[start];
@@ -136,6 +139,7 @@ function ValueReport({
           <option>USD</option>
         </select>
       </div>
+      <strong>Worldwide market value</strong>
       <div className="market">
         {currency} {amount(market)}
       </div>
@@ -215,7 +219,19 @@ function ValueReport({
         )}
         <div>
           <dt>Holdings subtotal</dt>
-          <dd>{amount(total)}</dd>
+          <dd className="holdings-total" key={currency + now.date}>
+            <span className="sr-only">
+              {currency} {count(total)}
+            </span>
+            <span aria-hidden="true">
+              {currency}{" "}
+              {Array.from(count(total), (digit, i) => (
+                <span key={i} style={{ animationDelay: i * 18 + "ms" }}>
+                  {digit}
+                </span>
+              ))}
+            </span>
+          </dd>
         </div>
         <div>
           <dt>Difference to market value</dt>

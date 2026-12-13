@@ -305,7 +305,7 @@ test("search shows its disclosure, first listing and portfolio scope", async ({
   await expect(report.locator("dd")).toHaveText([
     "366.48bn",
     "4.72bn",
-    "371.2bn",
+    /NOK 371,200,943,411/,
     "+1.6bn",
   ]);
   await expect(report.locator(".change")).toContainText("+428.34m");
@@ -620,7 +620,11 @@ test("About describes the disclosure controls visible at this width", async ({
     visible: !isMobile,
   });
   await expect(help).toContainText("We don’t save your location");
-  await help.getByRole("link").scrollIntoViewIfNeeded();
+  await expect(help.getByRole("link", { name: /GitHub/ })).toHaveAttribute(
+    "href",
+    "https://github.com/hakonno/nbim-map",
+  );
+  await help.getByRole("link", { name: /NBIM/ }).scrollIntoViewIfNeeded();
   const close = help.getByRole("button", { name: "Close" });
   await expect(close).toBeInViewport();
   await close.click();
