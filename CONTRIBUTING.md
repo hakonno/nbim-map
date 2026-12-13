@@ -23,7 +23,7 @@ Start with the [local setup](README.md#development). The repository includes dat
 
 ## Keep mobile and desktop in sync
 
-Both layouts render the same map and results. On phones the grid keeps the inactive surface sized and hides it with CSS. Unmounting the map on each tab change would lose the camera and reload tiles. Keep Back and Share outside the scroll region so the last history entry remains reachable. Only explicit map links request `view=map` on entry. The shared property URL opens the dated details.
+Both layouts render the same map and results. On phones the grid keeps the inactive surface sized and hides it with CSS. Unmounting the map on each tab change would lose the camera and reload tiles. Keep the mobile tabs visible on direct links, including when rotating a wide phone or resizing the visible viewport. Keep Back and Share outside the scroll region so the last history entry remains reachable. Only explicit map links request `view=map` on entry. The shared property URL opens the dated details.
 
 When editing filters, count the unique properties that would match each stake range **before** applying the selected range. Across disclosures a property can match multiple ranges. Within each range, show its most recent matching observation. At zoom 7 or higher, the mobile summary offers an in-view count when no search or comparison is active. Only restrict the results list to those bounds when requested. Feeding those bounds back into the map source would change the result set during a pan.
 

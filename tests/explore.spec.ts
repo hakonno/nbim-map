@@ -673,3 +673,47 @@ test("archive links advertise their own address and the shared preview image", a
     "summary_large_image",
   );
 });
+
+test("a Rome deep link keeps the bottom tabs on screen through rotation and browser chrome changes", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Phone navigation only");
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  await page.setViewportSize({ width: 956, height: 460 });
+  await page.goto("/?date=2026-06-30&id=prop_be52815df202cf");
+  const nav = page.getByRole("navigation", { name: "Mobile" });
+  const properties = nav.getByRole("button", { name: "Properties" });
+  await expect(page.locator("h1")).toHaveText("Rome La Rustica DC6 (Office)");
+  for (const [width, height] of [
+    [956, 460],
+    [956, 390],
+    [956, 460],
+    [390, 744],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(nav).toBeInViewport({ ratio: 1 });
+    await expect(properties).toHaveAttribute("aria-current", "page");
+    await expect
+      .poll(async () => nav.evaluate((el) => el.getBoundingClientRect().bottom))
+      .toBe(height);
+  }
+  // Model a browser toolbar covering part of an unchanged layout viewport.
+  await page.evaluate(() => {
+    const viewport = window.visualViewport!;
+    Object.defineProperty(viewport, "height", {
+      configurable: true,
+      value: 654,
+    });
+    viewport.dispatchEvent(new Event("resize"));
+  });
+  await expect
+    .poll(async () => nav.evaluate((el) => el.getBoundingClientRect().bottom))
+    .toBe(654);
+  await page.locator(".history a").last().scrollIntoViewIfNeeded();
+  await nav.getByRole("button", { name: "Map", exact: true }).tap();
+  await expect(page.locator(".map-preview")).toContainText("Rome La Rustica");
+  await properties.tap();
+  await expect(page.locator("h1")).toBeVisible();
+  await expect(nav).toBeInViewport({ ratio: 1 });
+});

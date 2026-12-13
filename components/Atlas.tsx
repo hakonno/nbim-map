@@ -120,6 +120,29 @@ export default function Atlas() {
   const listOffset = useRef(0);
   const restoreList = useRef(false);
 
+  const atlas = useRef<HTMLElement>(null);
+  // Some embedded browsers update the visual viewport before CSS viewport
+  // units. Cap the shell there, but leave pinch zoom under browser control.
+  useLayoutEffect(() => {
+    const element = atlas.current;
+    const viewport = window.visualViewport;
+    if (!element || !viewport) return;
+    const resize = () => {
+      if (viewport.scale !== 1 || viewport.height <= 0) return;
+      element.style.setProperty(
+        "--visible-height",
+        Math.floor(viewport.height) + "px",
+      );
+    };
+    resize();
+    viewport.addEventListener("resize", resize);
+    window.addEventListener("pageshow", resize);
+    return () => {
+      viewport.removeEventListener("resize", resize);
+      window.removeEventListener("pageshow", resize);
+    };
+  }, []);
+
   const scroll = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const init = requestAnimationFrame(() => {
@@ -514,7 +537,7 @@ export default function Atlas() {
   }, [compare]);
   const displayDate = snapshot?.date ?? releases[0].date;
   return (
-    <main className="atlas">
+    <main ref={atlas} className="atlas">
       <header>
         <Brand />
         <div className="mobile-date">

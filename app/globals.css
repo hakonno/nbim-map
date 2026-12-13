@@ -72,6 +72,7 @@ svg {
   stroke-width: 1.8;
 }
 .atlas {
+  height: 100vh;
   height: 100dvh;
   display: grid;
   grid-template-rows: 66px minmax(0, 1fr);
@@ -753,9 +754,14 @@ dialog::backdrop {
 .map-preview {
   display: none;
 }
-@media (max-width: 820px),
-  (pointer: coarse) and (max-height: 450px) and (max-width: 960px) {
+@media (max-width: 820px), (any-pointer: coarse) and (max-width: 980px) {
   .atlas {
+    /* Only the panel scrolls. Browser chrome can change the available
+       height without changing the phone layout or the active tab. */
+    position: fixed;
+    inset: 0;
+    max-height: var(--visible-height, 100%);
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 52px minmax(0, 1fr) auto;
   }
   header {
@@ -1033,8 +1039,7 @@ dialog::backdrop {
   margin: -14px 0 18px;
 }
 
-@media (max-width: 820px),
-  (pointer: coarse) and (max-height: 450px) and (max-width: 960px) {
+@media (max-width: 820px), (any-pointer: coarse) and (max-width: 980px) {
   .value-row {
     margin: -6px 0 8px;
   }
@@ -1091,8 +1096,7 @@ footer button {
   background: #ffffffed;
   font-size: 11px;
 }
-@media (max-width: 820px),
-  (pointer: coarse) and (max-height: 450px) and (max-width: 960px) {
+@media (max-width: 820px), (any-pointer: coarse) and (max-width: 980px) {
   .basemap {
     top: 12px;
     left: 12px;
@@ -1158,8 +1162,7 @@ footer button {
   font-weight: 500;
   white-space: nowrap;
 }
-@media (max-width: 820px),
-  (pointer: coarse) and (max-height: 450px) and (max-width: 960px) {
+@media (max-width: 820px), (any-pointer: coarse) and (max-width: 980px) {
   .scope {
     margin-top: -3px;
   }
@@ -1293,8 +1296,8 @@ p + .value-row {
   padding-left: 10px;
 }
 
-@media (max-width: 820px) and (max-height: 450px),
-  (pointer: coarse) and (max-height: 450px) and (max-width: 960px) {
+@media (max-width: 820px) and (max-height: 500px),
+  (any-pointer: coarse) and (max-width: 980px) and (max-height: 500px) {
   .atlas {
     grid-template-rows: 42px minmax(0, 1fr) auto;
   }
@@ -1429,8 +1432,7 @@ p + .value-row {
   color: #2355c4;
   font-weight: 600;
 }
-@media (max-width: 820px),
-  (pointer: coarse) and (max-height: 450px) and (max-width: 960px) {
+@media (max-width: 820px), (any-pointer: coarse) and (max-width: 980px) {
   .near-distance {
     right: 12px;
     top: 58px;
