@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). No API key or data import is needed. The basemap uses a network connection. To explore locally, choose a country or search for a building, then select a date. **Changes** compares two disclosures.
+Open [localhost:3000](http://localhost:3000). No API key or data import is needed. The basemap uses a network connection. To explore locally, choose a country or search for a building, then select a date. When you switch dates, the map and list keep showing the current disclosure until the new data is ready. **Changes** compares two disclosures.
 
 For a production check, run the following commands in order.
 

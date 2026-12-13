@@ -182,3 +182,29 @@ test("browse the directory in place and open directory links on the map", async 
   await expect(page.locator("h1")).toHaveText(name);
   await expect(page.locator(".history")).toBeVisible();
 });
+
+test("holdings stay mounted while the next disclosure loads", async ({ page }) => {
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  await page.goto("/?date=2026-06-30");
+  const row = await page.locator(".country").first().elementHandle();
+  // Hold the response until we have inspected the intermediate render.
+  const request = page.waitForRequest("**/holdings/2025-12-31-*.json");
+  let resume!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  await page.route("**/holdings/2025-12-31-*.json", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  try {
+    await page.getByLabel("Disclosure date").selectOption({ label: "31 Dec 2025" });
+    await request;
+    expect(await row?.evaluate((node) => node.isConnected)).toBe(true);
+    await expect(page.locator(".stats")).toContainText("1,624");
+  } finally {
+    resume();
+  }
+  await expect(page.locator(".stats")).toContainText("1,388");
+  await expect(page.locator(".country").first()).toBeVisible();
+});

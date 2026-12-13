@@ -483,7 +483,13 @@ export default function Atlas() {
               </button>
             </div>
           )}
-          <div className="scroll" ref={scroll}>
+          <div
+            className="scroll"
+            ref={scroll}
+            aria-busy={!active && !error}
+            aria-label={`Holdings as of ${period(displayDate)}`}
+            role="region"
+          >
             {chosen && selectedDate ? (
               <>
                 <div className="split">
@@ -682,7 +688,9 @@ export default function Atlas() {
                     </select>
                   </div>
                 )}
-                {active && (
+                {/* Keep rows mounted during a date change. Removing them even
+                    briefly collapses the panel and resets its scroll position. */}
+                {snapshot && (
                   <>
                     <div className="split results">
                       <h3>
