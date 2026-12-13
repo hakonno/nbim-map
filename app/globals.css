@@ -1561,3 +1561,30 @@ p + .value-row {
     bottom: calc(var(--credits-height, 24px) + 10px);
   }
 }
+.skip-map {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 4;
+  background: white;
+  padding: 12px;
+  border-radius: 8px;
+}
+.skip-map:not(:focus) {
+  clip-path: inset(50%);
+}
+.directory-entry {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid #edf1f4;
+}
+.directory-entry .row {
+  min-width: 0;
+  border: 0;
+}
+.record-link {
+  min-height: 44px;
+  margin-left: 14px;
+  color: var(--sea);
+  font-size: 13px;
+}

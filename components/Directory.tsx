@@ -23,15 +23,24 @@ export function Directory({
         View on map <ArrowUpRight size={16} />
       </a>
       {points.map((p) => (
-        <a key={p.id} className="row" href={"/?date=" + date + "&id=" + p.id}>
-          <div>
-            <b>{nameOf(p)}</b>
-            <small>
-              {flag(p.country)} {p.city}, {p.country} · {p.sector}
-            </small>
-          </div>
-          <strong className="directory-stake">{p.ownership}% stake</strong>
-        </a>
+        <div className="directory-entry" key={p.id}>
+          <a className="row" href={"/?date=" + date + "&id=" + p.id}>
+            <div>
+              <b>{nameOf(p)}</b>
+              <small>
+                {flag(p.country)} {p.city}, {p.country} · {p.sector}
+              </small>
+            </div>
+            <strong className="directory-stake">{p.ownership}% stake</strong>
+          </a>
+          <a
+            className="record-link"
+            aria-label={"Ownership history for " + nameOf(p)}
+            href={"/property/" + p.id}
+          >
+            History
+          </a>
+        </div>
       ))}
     </main>
   );

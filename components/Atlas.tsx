@@ -538,6 +538,9 @@ export default function Atlas() {
   const displayDate = snapshot?.date ?? releases[0].date;
   return (
     <main ref={atlas} className="atlas">
+      <a className="skip-map" href="/properties">
+        Skip map and browse all properties
+      </a>
       <header>
         <Brand />
         <div className="mobile-date">

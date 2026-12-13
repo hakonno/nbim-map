@@ -196,7 +196,17 @@ test("browse the directory in place and open directory links on the map", async 
   await page.locator(".property").first().click();
   await expect(page).toHaveURL(/\?date=2026-06-30&id=/);
   await expect(page.locator(".history")).toBeVisible();
-  await page.goto("/properties");
+  const directory = page.getByRole("link", {
+    name: "Skip map and browse all properties",
+  });
+  await directory.focus();
+  await expect(directory).toBeInViewport();
+  await directory.press("Enter");
+  await expect(page).toHaveURL(/\/properties$/);
+  await expect(page.locator(".record-link").first()).toHaveAttribute(
+    "href",
+    /^\/property\//,
+  );
   const first = page.locator(".row").first();
   await expect(first.locator("strong")).toHaveText(/% stake$/);
   const name = await first.locator("b").innerText();
