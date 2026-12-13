@@ -28,6 +28,7 @@ import {
   type Snapshot,
   type Holding,
   nameOf,
+  flag,
   metric,
   period,
   changes,
@@ -35,7 +36,7 @@ import {
   source,
 } from "@/lib/atlas";
 import { Facts, History } from "./History";
-import { flag } from "@/lib/atlas";
+import { Timeline } from "./Timeline";
 import { Brand } from "./Brand";
 const AtlasMap = dynamic(() => import("./AtlasMap"), { ssr: false });
 type Bounds = [number, number, number, number];
@@ -53,6 +54,8 @@ const icons: Record<string, typeof Building2> = {
   Industrial: Warehouse,
   Residential: House,
 };
+// Share in-flight requests across comparison and map views. Evict failures
+// so a retry can fetch the same content-hashed URL again.
 const cache = new Map<string, Promise<Snapshot>>();
 function load(index: number) {
   const r = releases[index];
@@ -281,6 +284,8 @@ export default function Atlas() {
       ),
     });
   }
+  // Changing time must leave the camera alone. Reconcile the selected ID
+  // only when the new snapshot arrives so the current map stays visible.
   function changeDate(i: number) {
     if (i < 0 || i >= releases.length) return;
     if (i === index && mode === "all") return;
@@ -442,67 +447,7 @@ export default function Atlas() {
               </button>
             </div>
           )}
-          <section className="timeline" aria-label="Portfolio timeline">
-            <button
-              disabled={index < 0 || index === releases.length - 1}
-              onClick={() => changeDate(index + 1)}
-              aria-label="Previous disclosure"
-            >
-              <ArrowLeft />
-            </button>
-            <div className="date">
-              <span>Disclosure</span>
-              <select
-                aria-label="Disclosure date"
-                value={Math.max(index, 0)}
-                onChange={(e) => changeDate(Number(e.target.value))}
-              >
-                {releases.map((r, i) => (
-                  <option value={i} key={r.date}>
-                    {period(r.date)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="bars">
-              {releases
-                .map((r, i) => (
-                  <button
-                    key={r.date}
-                    title={
-                      period(r.date) + " · " + count(r.count) + " properties"
-                    }
-                    aria-label={
-                      period(r.date) + " · " + count(r.count) + " properties"
-                    }
-                    aria-pressed={i === index}
-                    onClick={() => changeDate(i)}
-                  >
-                    <i
-                      style={{
-                        height:
-                          Math.max(
-                            7,
-                            (100 * r.count) /
-                              Math.max(...releases.map((d) => d.count)),
-                          ) + "%",
-                      }}
-                    />
-                    {[0, 5, 10, releases.length - 1].includes(i) && (
-                      <small>{r.date.slice(0, 4)}</small>
-                    )}
-                  </button>
-                ))
-                .reverse()}
-            </div>
-            <button
-              disabled={index <= 0}
-              onClick={() => changeDate(index - 1)}
-              aria-label="Next disclosure"
-            >
-              <ArrowRight />
-            </button>
-          </section>
+          <Timeline index={index} changeDate={changeDate} />
         </section>
         <aside className={expanded ? "expanded" : ""}>
           <button

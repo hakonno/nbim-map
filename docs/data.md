@@ -1,0 +1,36 @@
+# Data guide
+
+## How a disclosure becomes a point
+
+1. [Discovery](../scripts/lib/nbim-source.mjs) reads the [holdings index](https://www.nbim.no/api/investments/v2/init.json). Dates refer to portfolio snapshots. The publishing schedule can change. The index covers several asset classes, including years before the first real estate records.
+2. For a selected date, the importer fetches two public resources. For June 2026 these are the [real estate CSV](https://www.nbim.no/api/investments/v2/report/?assetType=re&date=2026-06-30&fileType=csv) and [holdings JSON](https://www.nbim.no/api/investments/v2/2026-06-30.json). These endpoints power the source site and may change format.
+3. In the JSON, groups with `at === 2` carry a country code and partner. Their `re` array contains a source ID, address, sector, effective ownership percentage and coordinates. The CSV is semicolon-delimited and usually UTF-16LE with a byte-order mark.
+4. [The join](../scripts/lib/join.mjs) matches trimmed addresses within one disclosure. It rejects duplicate addresses, count differences and conflicts in country, partner, sector or stake. Across dates the identity is the source ID. [Legacy mappings](../data/legacy.json) keep links to the original properties working.
+5. The [import command](../scripts/import.mjs) writes the source CSV, a snapshot named with a content hash, and finally the [manifest](../data/releases.json). The newest date is first. During build, [the history script](../scripts/history.mjs) aligns each property's stakes to the manifest dates. A missing entry becomes JSON null. A reported zero stays zero.
+
+## Reproduce the June 2026 check
+
+```sh
+npm run import -- --date 2026-06-30 --source data/raw/2026-06-30/re_20260630.csv --dry-run
+```
+
+This still contacts NBIM for discovery and map data. A dry run makes no file changes. The checked-in June release has 1,625 rows, 1,624 mapped properties and one international fund interest. Its comparison with December 2025 has 240 newly listed IDs and four missing IDs. An upstream revision may change these counts. For an offline snapshot check, run `npx vitest run scripts`.
+
+## Interpret results
+
+- A newly listed ID can represent a purchase, a correction or an identifier change. An absent ID does not establish a sale. Percentages refer to the reported stake at a cutoff.
+- Each CSV row repeats its country’s total. Count it once per country in NOK. International fund interests contribute to portfolio value and have no building marker. Never multiply the country value by a building’s ownership percentage.
+- The last address component supplies the city. A blank component is shown as “Unspecified”. Some properties share coordinates. Positions are approximate.
+- For Americas Tower in New York, source ID `3z45317ws6ke` had longitude +73.98285. The importer corrects that exact value to −73.98285 and flags unexpected positive US longitudes. Verify any new exception independently before changing the rule.
+
+## Review a release
+
+Run the [update commands](../README.md#updating-data). Check the diff for the raw file, the corresponding snapshot and the manifest entry. Investigate large changes, missing countries and repeated IDs. Inspect at least one unchanged property and each new type of exception. Rebuild and run the browser tests before sharing a release.
+
+The weekly discovery job checks for dates newer than the latest local date. It cannot detect revisions at the same date or gaps in older history. Compare a dated dry run’s filename with the manifest to check for a revised source. If discovery returns a new date before its real estate report is ready, leave the current release in service and check again later.
+
+For a failed import, inspect the error and `git status`. The manifest is written last so the application can still read the previous snapshot if an earlier write fails. Keep the original input for diagnosis. Never substitute a country center for a missing coordinate.
+
+## Source attribution
+
+[Norges Bank Investment Management](https://www.nbim.no/en/investments/all-investments/) supplies the underlying holdings. [OpenFreeMap](https://openfreemap.org/) serves the basemap using OpenStreetMap data. Keep map attribution visible. The repository’s software license does not grant additional rights to third-party data, map tiles or branding.

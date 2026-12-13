@@ -31,6 +31,8 @@ export function join({ csv, properties, date }) {
         skip_empty_lines: true,
       }),
     );
+  // The CSV lacks property IDs. Require a one-to-one address match within
+  // this disclosure before carrying the JSON identity into the archive.
   const index = new Map(rows.map((r) => [r.Address, r]));
   if (index.size !== rows.length || rows.length !== properties.length)
     throw Error("Duplicate address or mismatched CSV and map counts");
@@ -48,6 +50,7 @@ export function join({ csv, properties, date }) {
     )
       throw Error("CSV and map disagree: " + p.address);
     index.delete(p.address.trim());
+    // Every row in a country repeats the same total, including joint ventures.
     const value = row["Total country value"];
     if (totals.has(row.Country) && totals.get(row.Country) !== value)
       throw Error("Conflicting country values: " + row.Country);

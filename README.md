@@ -2,6 +2,8 @@
 
 Explore the unlisted real estate portfolio of Norway’s sovereign wealth fund. The map and directory use [NBIM disclosures](https://www.nbim.no/en/investments/all-investments/). This independent project is not affiliated with NBIM.
 
+[Contributing](CONTRIBUTING.md) · [Data guide](docs/data.md) · [Software license](LICENSE)
+
 ## Development
 
 Use Node.js 22.23 or a newer supported LTS and npm.
@@ -10,6 +12,8 @@ Use Node.js 22.23 or a newer supported LTS and npm.
 npm ci
 npm run dev
 ```
+
+Open [localhost:3000](http://localhost:3000). No API key or data import is needed. The basemap uses a network connection. To explore locally, choose a country or search for a building, then select a date. **Changes** compares two disclosures.
 
 For a production check, run the following commands in order.
 

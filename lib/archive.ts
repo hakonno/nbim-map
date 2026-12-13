@@ -1,6 +1,9 @@
 import fs from "node:fs";
 import releases from "@/data/releases.json";
 import { slug, type Snapshot, type Holding } from "./atlas";
+
+// Build-time only. Importing this module in a client component would pull
+// the complete archive into a path intended to load one release at a time.
 export const archive: Snapshot[] = releases.map((r) =>
   JSON.parse(fs.readFileSync(process.cwd() + "/public" + r.file, "utf8")),
 );
@@ -24,6 +27,8 @@ export function cityKey(p: Holding) {
   const k = slug(p.city);
   return cityCountries.get(k)!.size > 1 ? k + "-" + slug(p.country) : k;
 }
+// A city can disappear from the latest release. Keep its permalink and
+// show the most recent snapshot in which the city was still represented.
 export function groups(key: (p: Holding) => string) {
   const result = new Map<string, { date: string; points: Holding[] }>();
   for (const s of archive)

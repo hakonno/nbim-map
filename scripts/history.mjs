@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import releases from "../data/releases.json" with { type: "json" };
-const history = {};
+// Null means absent from this release. Zero is a reported ownership value.
+const history = Object.create(null);
 for (const [i, r] of releases.entries()) {
   const { points } = JSON.parse(fs.readFileSync("public" + r.file));
   for (const p of points) {
