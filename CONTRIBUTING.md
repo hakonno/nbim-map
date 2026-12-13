@@ -8,6 +8,7 @@ Start with the [local setup](README.md#development). The repository includes dat
 | --- | --- |
 | Search, filters, the mobile panel or selection | [Atlas](components/Atlas.tsx) |
 | Map rendering, clustering or camera movement | [AtlasMap](components/AtlasMap.tsx) |
+| Satellite imagery, attribution or coverage | [MapLayers](components/MapLayers.tsx) |
 | The disclosure picker and count chart | [Timeline](components/Timeline.tsx) |
 | Property details and ownership history | [History](components/History.tsx) |
 | Shared types and comparisons | [Atlas helpers](lib/atlas.ts) |

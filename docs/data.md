@@ -38,3 +38,12 @@ For a failed import, inspect the error and `git status`. The manifest is written
 ## Source attribution
 
 [Norges Bank Investment Management](https://www.nbim.no/en/investments/all-investments/) supplies the underlying holdings. [OpenFreeMap](https://openfreemap.org/) serves the basemap using OpenStreetMap data. Keep map attribution visible. The repository’s software license does not grant additional rights to third-party data, map tiles or branding.
+
+## Satellite and aerial imagery
+
+The **Satellite** control adds imagery below labels and holdings in the existing map style. It requests no imagery until selected. Switching disclosure dates changes the holdings only. Image capture dates differ from reporting dates.
+
+- [EOX::Maps](https://maps.eox.at/) provides [EOxCloudless](https://cloudless.eox.at/) by EOX IT Services GmbH, containing modified Copernicus Sentinel data 2025. The global mosaic has approximately 10 m pixels. Expect blurred roofs at street zoom. The imagery uses [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Commercial deployments need appropriate permission or a replacement layer.
+- [USDA and USGS The National Map](https://www.usgs.gov/faqs/what-are-base-map-services-or-urls-used-national-map) supply higher-resolution orthophotos where available in the contiguous United States. A missing local tile leaves the global mosaic underneath.
+
+Keep provider credits in [MapLayers](../components/MapLayers.tsx) with the source definitions. Browsers contact imagery providers directly for the viewed area. If the global source fails, the street map stays available.

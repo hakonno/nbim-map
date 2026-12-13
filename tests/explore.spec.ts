@@ -208,3 +208,48 @@ test("holdings stay mounted while the next disclosure loads", async ({ page }) =
   await expect(page.locator(".stats")).toContainText("1,388");
   await expect(page.locator(".country").first()).toBeVisible();
 });
+
+test("satellite is opt-in and tile errors preserve the map", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.route("https://tiles.openfreemap.org/**", (route) =>
+    route.fulfill({
+      json: {
+        version: 8,
+        sources: {},
+        glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+        layers: [],
+      },
+      headers: { "access-control-allow-origin": "*" },
+    }),
+  );
+  let tiles = 0;
+  let denied = false;
+  await page.route("https://tiles.maps.eox.at/**", (route) => {
+    tiles++;
+    return route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      ...(denied ? { status: 403 } : { path: "app/apple-icon.png" }),
+    });
+  });
+  await page.route("https://basemap.nationalmap.gov/**", (route) =>
+    route.fulfill({ status: 403 }),
+  );
+  await page.goto("/?date=2026-06-30");
+  const satellite = page.getByRole("button", { name: "Satellite" });
+  await expect(satellite).toBeVisible();
+  const canvas = await page.locator("canvas").elementHandle();
+  expect(tiles).toBe(0);
+  await satellite.click();
+  await expect.poll(() => tiles).toBeGreaterThan(0);
+  await page.getByLabel("Disclosure date").selectOption({ label: "31 Dec 2025" });
+  await expect(page.locator(".stats")).toContainText("1,388");
+  await expect(satellite).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Map", exact: true }).click();
+  denied = true;
+  await satellite.click();
+  await expect(page.getByText("Satellite unavailable")).toBeVisible();
+  await expect(satellite).toHaveAttribute("aria-pressed", "false");
+  expect(await canvas?.evaluate((node) => node.isConnected)).toBe(true);
+  expect(errors).toEqual([]);
+});

@@ -1,5 +1,6 @@
 "use client";
 
+import { MapLayers, isImagery } from "./MapLayers";
 import maplibregl, {
   type FilterSpecification,
   type GeoJSONSource,
@@ -284,6 +285,8 @@ export default function AtlasMap({
       // map. Before it is up, the stylesheet itself never arrived (offline,
       // blocked, CORS) — that is persistent, so surface it.
       const status = (event?.error as { status?: number } | undefined)?.status;
+      // Imagery is optional. Never count its errors against the street map.
+      if ("sourceId" in event && isImagery(event.sourceId)) return;
       if (styleLoaded) {
         if ("tile" in event && status === 403 && ++rejectedTiles >= 4)
           fail("tile-403");
@@ -586,5 +589,12 @@ export default function AtlasMap({
 
   // The host mounts this inside a positioned parent; the map claims the full
   // pane, and the host owns the maplibre-gl stylesheet import.
-  return <div ref={containerRef} className="absolute inset-0" />;
+  return (
+    <>
+      <div ref={containerRef} className="absolute inset-0" />
+      {map && styleReady && (
+        <MapLayers map={map} before={CLUSTER_LAYER_ID} />
+      )}
+    </>
+  );
 }
