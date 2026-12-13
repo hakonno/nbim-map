@@ -616,4 +616,10 @@ test("About describes the disclosure controls visible at this width", async ({
   await expect(help.getByText(/Each bar shows/)).toBeVisible({
     visible: !isMobile,
   });
+  await expect(help).toContainText("We don’t save your location");
+  await help.getByRole("link").scrollIntoViewIfNeeded();
+  const close = help.getByRole("button", { name: "Close" });
+  await expect(close).toBeInViewport();
+  await close.click();
+  await expect(help).toHaveCount(0);
 });

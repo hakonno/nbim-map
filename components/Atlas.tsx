@@ -25,9 +25,9 @@ import {
   period,
   changes,
   count,
-  source,
 } from "@/lib/atlas";
 import { proximity, distanceLabel, type UserPosition } from "@/lib/proximity";
+import { AboutMap } from "./AboutMap";
 import { MapSummary } from "./MapSummary";
 import { PropertyDetails } from "./PropertyDetails";
 import { PropertyFilters } from "./PropertyFilters";
@@ -831,53 +831,7 @@ export default function Atlas() {
         </aside>
       </div>
       <MobileNavigation tab={tab} navigate={navigate} />
-      {info && (
-        <dialog
-          ref={(el) => {
-            if (el && !el.open) el.showModal();
-          }}
-          onClose={() => setInfo(false)}
-        >
-          <div className="split">
-            <h2>About this map</h2>
-            <button aria-label="Close" onClick={() => setInfo(false)}>
-              <X />
-            </button>
-          </div>
-          <p>
-            An independent explorer of unlisted real estate reported by Norges
-            Bank Investment Management. It excludes fund vehicles without a
-            physical location.
-          </p>
-          <p>
-            Unlisted means the fund’s ownership interest is not traded on a
-            stock exchange. It may own a building together with a partner. This
-            map excludes shares in listed property companies.
-          </p>
-          <p>
-            A disclosure is a snapshot of the properties NBIM reported on a
-            given date.
-          </p>
-          <p className="phone-help">
-            Tap the date at the top to choose a disclosure, or use the arrows to
-            step through reports. The worldwide change below the map is the
-            difference in property counts since the previous report.
-          </p>
-          <p className="desktop-help">
-            Choose a date on the timeline below the map or use the arrows to
-            step through reports. Each bar shows the worldwide property count
-            for one disclosure.
-          </p>
-          <p>Open Changes to compare two disclosures.</p>
-          <p>
-            Locations come from NBIM and may be approximate. Near me clears
-            filters and uses your location once in this browser. Distances are
-            approximate straight-line distances. Reset the map to clear your
-            location. OpenFreeMap serves map tiles for the area you view.
-          </p>
-          <a href={source(displayDate)}>Source · NBIM, {period(displayDate)}</a>
-        </dialog>
-      )}
+      {info && <AboutMap date={displayDate} onClose={() => setInfo(false)} />}
     </main>
   );
 }

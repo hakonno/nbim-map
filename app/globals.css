@@ -1436,3 +1436,29 @@ p + .value-row {
     top: 58px;
   }
 }
+.about-map {
+  padding: 0 22px 22px;
+  max-height: 88dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.about-map .split {
+  position: sticky;
+  top: 0;
+  background: white;
+  margin: 0;
+  padding: 12px 0 6px;
+  border-bottom: 1px solid var(--line);
+}
+.about-map button {
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+}
+.about-map p {
+  font-size: 14px;
+  margin: 8px 0 16px;
+}
+.about-map h3 {
+  font-size: 15px;
+}
