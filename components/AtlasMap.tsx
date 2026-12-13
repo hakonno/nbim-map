@@ -294,7 +294,7 @@ export default function AtlasMap({
     instance.on("style.load", onStyleLoad);
     instance.on("moveend", onMoveEnd);
 
-    let rejectedTiles = 0;
+    let rejectedTiles: number[] = [];
     instance.on("error", (event) => {
       // After the style is up, a failed tile is a transient hole, not a dead
       // map. Before it is up, the stylesheet itself never arrived (offline,
@@ -303,8 +303,12 @@ export default function AtlasMap({
       // Imagery is optional. Never count its errors against the street map.
       if ("sourceId" in event && isImagery(event.sourceId)) return;
       if (styleLoaded) {
-        if ("tile" in event && status === 403 && ++rejectedTiles >= 4)
-          fail("tile-403");
+        if ("tile" in event && status === 403) {
+          const now = Date.now();
+          rejectedTiles = rejectedTiles.filter((time) => now - time < 5000);
+          rejectedTiles.push(now);
+          if (rejectedTiles.length >= 4) fail("tile-403");
+        }
         return;
       }
       fail(status ? `style-${status}` : "style-error");

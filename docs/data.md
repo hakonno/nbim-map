@@ -53,14 +53,19 @@ For a failed import, inspect the error and `git status`. The manifest is written
 
 ## Satellite and aerial imagery
 
-The **Satellite** control adds imagery below labels and holdings in the existing map style. It requests no imagery until selected. By default, changing a disclosure leaves the background fixed. Choose **Follow year** to load the [EOX annual mosaic](https://tiles.maps.eox.at/wmts/1.0.0/WMTSCapabilities.xml) for the displayed holdings year and turn off mixed-date US aerial imagery. In the “No longer listed” view this is the earlier disclosure.
+The **Satellite** control adds imagery below labels and holdings in the existing map style. It requests no imagery until selected. By default, changing a disclosure leaves the background fixed. Choose **Follow year** to load the [EOX annual mosaic](https://tiles.maps.eox.at/wmts/1.0.0/WMTSCapabilities.xml) for the displayed holdings year and turn off all regional aerial imagery. In the “No longer listed” view this is the earlier disclosure.
 
 Coverage runs from 2016 through 2025. The 2018 layer combines 2017 and 2018 imagery. For other years outside coverage the street map remains visible. A mosaic can include scenes acquired after a June reporting date. Street labels are contemporary in every view. Never use these images as evidence of a building’s condition on a particular date. The 2016 and 2017 mosaics use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Later mosaics use the noncommercial license below.
 
 - [EOX::Maps](https://maps.eox.at/) provides [EOxCloudless](https://cloudless.eox.at/) by EOX IT Services GmbH, containing modified Copernicus Sentinel data 2025. The global mosaic has approximately 10 m pixels. Expect blurred roofs at street zoom. The imagery uses [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Commercial deployments need appropriate permission or a replacement layer.
-- [USDA and USGS The National Map](https://www.usgs.gov/faqs/what-are-base-map-services-or-urls-used-national-map) supply higher-resolution orthophotos where available in the contiguous United States. A missing local tile leaves the global mosaic underneath.
+- [USDA and USGS The National Map](https://www.usgs.gov/faqs/what-are-base-map-services-or-urls-used-national-map) supply higher-resolution orthophotos where available in the contiguous United States. The service can return missing tiles above zoom 16, so US requests stop there.
 
-Keep provider credits in [MapLayers](../components/MapLayers.tsx) with the source definitions. Browsers contact imagery providers directly for the viewed area. If the global source fails, the street map stays available.
+- [AGEA](https://geoportale.agea.gov.it/) supplies 2023 photos for the Rome area under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Tokyo uses [GSI orthophotos](https://maps.gsi.go.jp/development/index.html) with varying capture dates.
+- Regional coverage also includes [IGN France BD ORTHO](https://geoservices.ign.fr/bdortho), [Spain’s PNOA](https://pnoa.ign.es/pnoa-imagen/visualizadores-y-servicios-web) and [Dutch PDOK imagery](https://www.pdok.nl/introductie/-/article/pdok-luchtfoto-rgb-open-).
+
+At zoom 15 and above, the default view drops the low-resolution mosaic. The street map remains visible where photos are missing. The close-up link opens an external satellite view. Coverage rectangles are approximate. The regional label identifies the requested provider and does not guarantee every tile loads. The historical mode keeps the coarse mosaic at every zoom to avoid silently showing a newer photograph.
+
+Keep provider credits in [regional sources](../lib/aerial.ts) and [MapLayers](../components/MapLayers.tsx) with the source definitions. Browsers contact imagery providers directly for the viewed area. If the global source fails, the street map stays available.
 
 At street zoom, **Current outlines** traces present-day buildings from the OpenFreeMap style. Turn it off for historical comparisons. The overlay cannot add detail to the imagery itself. **Google satellite** opens a close-up of the map center. In historical mode **Esri Wayback** opens the same area for independent exploration. Select the imagery release there and check its capture metadata. [Release and capture dates can differ](https://www.esri.com/arcgis-blog/products/arcgis-living-atlas/imagery/wayback-with-world-imagery-metadata).
 

@@ -19,6 +19,10 @@ Property cards on the map and in the list show the property type under its icon.
 
 On a phone, tap a marker and choose **View details** on its card. Use the arrows beside the date to step through reports or tap the date to jump. On desktop the chart shows the worldwide property count by disclosure.
 
+Open **Nearby properties** in a property's single-disclosure view to explore up to five other holdings within 10 km. Distances use the reported coordinates and ignore list filters. Back returns to the starting building, then to the list. No location permission is needed.
+
+Map edge buttons show up to two groups beyond the viewport, using the current filters. At world scale they include distant places such as Japan. Zoom in and only the next 45% of the screen beyond each edge is considered. Choose an arrow to reframe the map without applying a filter.
+
 **Near me** uses a single location reading, clears filters and keeps the selected disclosure. The blue marker shows your approximate position. The nearest property is named on the map and outlined in blue when its pin is visible. Tap the distance to open its details. Nearby properties in the map view are sorted by straight-line distance. Distances are estimates, not walking or driving directions. Reset the map to clear the location.
 
 The mobile map summary shows the global count and its net change since the preceding report. Zoom into a city to see how many properties are in view and tap the summary to list them. Searches and filters keep their own result counts. A net change counts reported properties and does not establish purchases or sales.
@@ -78,7 +82,3 @@ Both settings in [the example environment file](.env.example) are optional and p
 The optional [event sender](lib/atlas.ts) posts a fixed event name as plain text without credentials or a referrer. It sends no search terms, property IDs or coordinates. The repository includes no collector. Review server logging and retention before enabling it. The tile provider receives requests for the viewed area.
 
 The [MIT license](LICENSE) covers the software. See [source attribution](docs/data.md#source-attribution) for the holdings and basemap.
-
-Open **Nearby properties** in a property's single-disclosure view to explore up to five other holdings within 10 km. Distances use the reported coordinates and ignore list filters. Back returns to the starting building, then to the list. No location permission is needed.
-
-Map edge buttons show up to two groups beyond the viewport, using the current filters. At world scale they include distant places such as Japan. Zoom in and only the next 45% of the screen beyond each edge is considered. Choose an arrow to reframe the map without applying a filter.

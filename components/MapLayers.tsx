@@ -1,3 +1,4 @@
+import { aerialAt } from "@/lib/aerial";
 import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import type {
@@ -12,7 +13,7 @@ function mosaicLabel(year: number) {
   return year === 2018 ? "2017–18" : String(year);
 }
 
-function sources(year: number, follow: boolean) {
+function sources(year: number, aerial?: ReturnType<typeof aerialAt>) {
   const suffix = year === 2016 ? "" : "-" + year;
   const license = year <= 2017 ? "by" : "by-nc-sa";
   const imagery: Record<string, RasterSourceSpecification> = {
@@ -26,26 +27,22 @@ function sources(year: number, follow: boolean) {
       attribution: `<a href="https://maps.eox.at/">EOX::Maps</a> · <a href="https://cloudless.eox.at/">EOxCloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data ${year === 2018 ? "2017 &amp; 2018" : year}) · <a href="https://creativecommons.org/licenses/${license}/4.0/">CC ${license.toUpperCase()} 4.0</a>`,
     },
   };
-  // US orthophotos have mixed capture dates and would obscure the dated mosaic.
-  if (!follow)
-    imagery.usgs = {
+  if (aerial)
+    imagery.aerial = {
       type: "raster",
-      tiles: [
-        "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",
-      ],
-      bounds: [-125, 24, -66, 49.5],
+      tiles: [aerial.tile],
+      bounds: aerial.bounds,
       tileSize: 256,
       minzoom: 14,
-      maxzoom: 16,
-      attribution:
-        '<a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USDA, USGS The National Map: Orthoimagery</a>',
+      maxzoom: aerial.maxzoom ?? 18,
+      attribution: aerial.attribution,
     };
   return imagery;
 }
 
 export function isImagery(id: unknown) {
   return (
-    typeof id === "string" && (id === "usgs" || id.startsWith("sentinel-"))
+    typeof id === "string" && (id === "aerial" || id.startsWith("sentinel-"))
   );
 }
 
@@ -58,12 +55,15 @@ export function MapLayers({
   map: MapLibreMap;
   before: string;
 }) {
+  const [regional, setRegional] = useState<ReturnType<typeof aerialAt>>();
   const [closeUp, setCloseUp] = useState<string>();
+  const [street, setStreet] = useState(false);
   const [satellite, setSatellite] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
 
   const [outlines, setOutlines] = useState(true);
   const [follow, setFollow] = useState(false);
+  const aerial = follow ? undefined : regional;
   const imageYear = follow ? year : latestYear;
   const covered = imageYear >= 2016 && imageYear <= latestYear;
 
@@ -88,25 +88,40 @@ export function MapLayers({
 
   useEffect(() => {
     if (!satellite || !covered) return;
-    const imagery = sources(imageYear, follow);
+    const imagery = sources(imageYear, aerial);
     // Insert imagery below street names and property markers. Switching the
     // whole style would discard the GeoJSON source while a date is loading.
     const anchor = map
       .getStyle()
       .layers.find((l) => l.type === "symbol" || l.id === before)?.id;
+    let recentErrors: number[] = [];
     const subscription = map.on("error", (event) => {
       if (!("sourceId" in event) || event.sourceId !== `sentinel-${imageYear}`)
         return;
+      const now = Date.now();
+      recentErrors = recentErrors.filter((time) => now - time < 5000);
+      recentErrors.push(now);
+      if (recentErrors.length < 3 || aerial) return;
       setSatellite(false);
       setUnavailable(true);
     });
     for (const [id, source] of Object.entries(imagery)) {
       map.addSource(id, source);
-      map.addLayer({ id, type: "raster", source: id }, anchor);
+      // The global 10 m mosaic is useful at neighbourhood scale. At
+      // street scale let the vector map show through gaps in aerial coverage.
+      map.addLayer(
+        {
+          id,
+          type: "raster",
+          source: id,
+          ...(!follow && id !== "aerial" ? { maxzoom: 15 } : {}),
+        },
+        anchor,
+      );
     }
     // The 10 m imagery cannot resolve individual roofs. Reuse the vector
     // tiles already loaded for labels to show current footprints at street
-    // zoom. Put them below US aerial photos, which have real roof detail.
+    // zoom. Put them below regional aerial photos, which have real roof detail.
     const building = map
       .getStyle()
       .layers.find((layer) => layer.id === "building");
@@ -140,7 +155,7 @@ export function MapLayers({
             ],
           },
         },
-        follow ? anchor : "usgs",
+        aerial ? "aerial" : anchor,
       );
     }
     return () => {
@@ -154,7 +169,7 @@ export function MapLayers({
         if (map.getSource(id)) map.removeSource(id);
       }
     };
-  }, [map, before, satellite, covered, imageYear, follow]);
+  }, [map, before, satellite, covered, imageYear, follow, aerial]);
 
   useEffect(() => {
     if (satellite && covered && map.getLayer("current-footprints")) {
@@ -164,16 +179,18 @@ export function MapLayers({
         outlines ? "visible" : "none",
       );
     }
-  }, [map, satellite, covered, imageYear, follow, outlines]);
+  }, [map, satellite, covered, imageYear, follow, aerial, outlines]);
 
   useEffect(() => {
     if (!satellite) return;
     function updateLink() {
       const { lat, lng } = map.getCenter().wrap();
+      setRegional(map.getZoom() >= 13 ? aerialAt(lng, lat) : undefined);
       const url = follow
         ? `https://livingatlas.arcgis.com/wayback/#mapCenter=${lng},${lat},18&mode=explore`
         : `https://www.google.com/maps/@?api=1&map_action=map&center=${lat},${lng}&zoom=19&basemap=satellite`;
       setCloseUp(map.getZoom() >= 14 ? url : undefined);
+      setStreet(map.getZoom() >= 15);
     }
     updateLink();
     const listener = map.on("moveend", updateLink);
@@ -209,14 +226,18 @@ export function MapLayers({
           </label>
           <small role="status">
             {!follow
-              ? "Imagery dates vary"
+              ? aerial
+                ? aerial.label
+                : street
+                  ? "No aerial · street map"
+                  : "Imagery dates vary"
               : covered
                 ? `Mosaic · ${mosaicLabel(imageYear)}`
                 : `No imagery · ${year}`}
           </small>
           {closeUp && (
             <>
-              {covered && (
+              {covered && (follow || !street) && (
                 <label>
                   <input
                     type="checkbox"

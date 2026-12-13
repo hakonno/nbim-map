@@ -142,3 +142,38 @@ test("offscreen navigation reveals Japan and nearby pins without filtering", asy
   await page.getByRole("button", { name: "Zoom in", exact: true }).click();
   await expect(page.locator(".map-edge").first()).toBeVisible();
 });
+
+test("Rome uses local aerial photos only in undated satellite mode", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  let requests = 0;
+  await page.route("https://geoportale.agea.gov.it/**", (route) => {
+    requests++;
+    return route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      path: "app/apple-icon.png",
+    });
+  });
+  await page.route("https://tiles.maps.eox.at/**", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      path: "app/apple-icon.png",
+    }),
+  );
+  await page.goto("/?view=map&date=2025-12-31&id=prop_be52815df202cf");
+  await expect(page.locator(".pin-card")).toBeVisible();
+  expect(requests).toBe(0);
+  await page.getByRole("button", { name: "Satellite" }).click();
+  await expect.poll(() => requests).toBeGreaterThan(0);
+  await expect(page.locator(".basemap")).toContainText("Rome · 2023");
+  await page.getByLabel("Follow year").check();
+  await expect(page.locator(".basemap")).toContainText("Mosaic · 2025");
+  await expect(page.locator(".maplibregl-ctrl-attrib")).not.toContainText(
+    "AGEA",
+  );
+  await page.getByLabel("Follow year").uncheck();
+  await expect(page.locator(".maplibregl-ctrl-attrib")).toContainText("AGEA");
+  expect(errors).toEqual([]);
+});
