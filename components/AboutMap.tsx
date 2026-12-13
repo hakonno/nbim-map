@@ -59,6 +59,16 @@ export function AboutMap({
         providers can see the area you’re viewing. Use the globe button to
         remove your blue dot.
       </p>
+      {process.env.NEXT_PUBLIC_METRICS_URL && (
+        <>
+          <h3>What do we count?</h3>
+          <p>
+            We count actions like starting a search, opening a property and
+            changing the date. These reports send only the action name, without
+            cookies, search terms, property IDs or your location.
+          </p>
+        </>
+      )}
       <a className="repo-link" href="https://github.com/hakonno/nbim-map">
         Open source on GitHub ↗
       </a>
