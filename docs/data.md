@@ -14,7 +14,7 @@
 npm run import -- --date 2026-06-30 --source data/raw/2026-06-30/re_20260630.csv --dry-run
 ```
 
-This still contacts NBIM for discovery and map data. A dry run makes no file changes. The checked-in June release has 1,625 rows, 1,624 mapped properties and one international fund interest. Its comparison with December 2025 has 240 newly listed IDs and four missing IDs. An upstream revision may change these counts. For an offline snapshot check, run `npx vitest run scripts`.
+With `--source`, the importer still fetches the official CSV and JSON, then replaces the downloaded CSV with your file before validation. Use `--date` to match your file to the correct disclosure. A dry run makes no file changes. The checked-in June release has 1,625 rows, 1,624 mapped properties and one international fund interest. Its comparison with December 2025 has 240 newly listed IDs and four missing IDs. An upstream revision may change these counts. For an offline snapshot check, run `npm run test:unit`.
 
 ## Interpret results
 
@@ -27,7 +27,11 @@ This still contacts NBIM for discovery and map data. A dry run makes no file cha
 
 Run the [update commands](../README.md#updating-data). Check the diff for the raw file, the corresponding snapshot and the manifest entry. Investigate large changes, missing countries and repeated IDs. Inspect at least one unchanged property and each new type of exception. Rebuild and run the browser tests before sharing a release.
 
-The weekly discovery job checks for dates newer than the latest local date. It cannot detect revisions at the same date or gaps in older history. Compare a dated dry run’s filename with the manifest to check for a revised source. If discovery returns a new date before its real estate report is ready, leave the current release in service and check again later.
+Keep the raw CSV, the new snapshot and the manifest in one commit. When replacing a revised snapshot, remove the old file only after checking that no manifest entry references it. The offline tests reject extra files in the public holdings directory. Never commit `history.json`. The development server and production build regenerate it. To roll back a release, revert its commit and rebuild.
+
+The [weekly discovery job](../.github/workflows/disclosures.yml) runs on Tuesdays from the default branch. Exit code 2 marks a new release as a failed check. Other failures require inspecting the logs. Notifications depend on repository settings. The workflow never imports or publishes data.
+
+Discovery checks for dates newer than the latest local date. It cannot detect revisions at the same date or gaps in older history. Compare a dated dry run’s filename with the manifest to check for a revised source. If discovery returns a new date before its real estate report is ready, leave the current release in service and check again later.
 
 For a failed import, inspect the error and `git status`. The manifest is written last so the application can still read the previous snapshot if an earlier write fails. Keep the original input for diagnosis. Never substitute a country center for a missing coordinate.
 

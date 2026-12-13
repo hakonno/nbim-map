@@ -23,11 +23,14 @@
     "build": "next build",
     "start": "serve out",
     "lint": "eslint",
-    "test": "vitest run scripts && playwright test",
+    "test": "npm run test:unit && npm run test:e2e",
     "import": "node scripts/import.mjs",
     "check:releases": "node scripts/import.mjs --check",
     "prebuild": "node scripts/history.mjs",
-    "predev": "node scripts/history.mjs"
+    "predev": "node scripts/history.mjs",
+    "test:unit": "vitest run scripts",
+    "test:e2e": "playwright test",
+    "verify": "npm run lint && npm run build && npm test"
   },
   "dependencies": {
     "csv-parse": "^7.0.3",

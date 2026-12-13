@@ -1,11 +1,15 @@
 import { defineConfig, devices } from "@playwright/test";
+// An isolated checkout can run alongside an existing local preview.
+const port = Number(process.env.PLAYWRIGHT_PORT ?? 3478);
+const baseURL = `http://127.0.0.1:${port}`;
+
 export default defineConfig({
   testDir: "tests",
   workers: 2,
   reporter: "list",
   retries: process.env.CI ? 1 : 0,
   use: {
-    baseURL: "http://127.0.0.1:3478",
+    baseURL,
     trace: "retain-on-failure",
     contextOptions: { reducedMotion: "reduce" },
     launchOptions: { args: ["--enable-unsafe-swiftshader"] },
@@ -15,8 +19,8 @@ export default defineConfig({
     { name: "mobile", use: { ...devices["Pixel 5"] } },
   ],
   webServer: {
-    command: "npx serve out -l tcp://127.0.0.1:3478",
-    url: "http://127.0.0.1:3478",
+    command: `npx serve out -l tcp://127.0.0.1:${port}`,
+    url: baseURL,
     reuseExistingServer: !process.env.CI,
   },
 });

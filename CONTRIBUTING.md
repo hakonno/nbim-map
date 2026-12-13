@@ -21,12 +21,19 @@ Use a branch and keep unrelated formatting or data refreshes out of the diff. Ru
 ```sh
 npm ci
 npx playwright install chromium
-npm run lint
-npm run build
-npm test
+npm run verify
 ```
 
-For a quick check, run `npx vitest run scripts` for the importer or `npx playwright test --project=mobile` for the mobile layout. Playwright tests the last build in `out/`. Rebuild first after editing the application. Close unrelated servers on port 3478. The tests mock the tile provider and use Chromium at desktop and phone sizes.
+| Task | Command |
+| --- | --- |
+| Check data and importer logic offline | `npm run test:unit` |
+| Rebuild static pages and ownership history | `npm run build` |
+| Run a single phone test against the last build | `npm run test:e2e -- --project=mobile -g "stay mounted"` |
+| Run both test suites against the last build | `npm test` |
+
+Playwright serves `out/` and mocks the tile provider. Rebuild after changing the app or data. If you see unexpected results, check whether another server is using port 3478. To run alongside a preview, use `PLAYWRIGHT_PORT=3489 npm run verify` in a POSIX shell or set `$env:PLAYWRIGHT_PORT = "3489"` in PowerShell first.
+
+GitHub Actions runs the same verification command. When a browser test fails, download the `playwright-traces` artifact, extract it and open the relevant trace with `npx playwright show-trace path/to/trace.zip`.
 
 For a camera change, open Americas Tower, pan away from the center and change the disclosure from June 2026 to December 2025. The marker stays selected and the viewport stays in place. Check search with WebGL disabled too.
 

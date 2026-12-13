@@ -1,19 +1,34 @@
 import { it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "./lib/join.mjs";
 import { fetchRelease } from "./lib/nbim-source.mjs";
 import releases from "../data/releases.json";
 const read = (r) => JSON.parse(readFileSync("public" + r.file));
+// Every JSON file under public/ ships with the site, even when no page links
+// to it. Catch superseded snapshots before they enter the static export.
+it("publishes only manifest snapshots and the generated history", () => {
+  const files = readdirSync("public/holdings")
+    .filter((name) => name !== "history.json")
+    .map((name) => "/holdings/" + name);
+  expect(files.sort()).toEqual(releases.map((r) => r.file).sort());
+  for (const { date } of releases) {
+    const csv = `data/raw/${date}/re_${date.replaceAll("-", "")}.csv`;
+    expect(readFileSync(csv).length, csv).toBeGreaterThan(0);
+  }
+});
+
 it("validates every release and content hash", () => {
   expect(releases.map((r) => r.date)).toEqual(
     [...new Set(releases.map((r) => r.date))].sort().reverse(),
   );
   for (const r of releases) {
     const s = read(r);
-    expect(r.file).toContain(
-      createHash("sha256").update(JSON.stringify(s)).digest("hex").slice(0, 16),
-    );
+    const hash = createHash("sha256")
+      .update(readFileSync("public" + r.file))
+      .digest("hex")
+      .slice(0, 16);
+    expect(r.file).toBe(`/holdings/${r.date}-${hash}.json`);
     expect(s.date).toBe(r.date);
     expect(s.points.length).toBe(r.count);
     expect(new Set(s.points.map((p) => p.id)).size).toBe(r.count);

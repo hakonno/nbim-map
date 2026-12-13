@@ -1,62 +1,66 @@
 # NBIM Real Estate Map
 
-Explore the unlisted real estate portfolio of Norway’s sovereign wealth fund. The map and directory use [NBIM disclosures](https://www.nbim.no/en/investments/all-investments/). This independent project is not affiliated with NBIM.
+Explore the unlisted real estate holdings of Norway’s sovereign wealth fund. Search for a building, check the fund’s stake over time or compare two [NBIM disclosures](https://www.nbim.no/en/investments/all-investments/). This independent project is not affiliated with NBIM.
 
-[Contributing](CONTRIBUTING.md) · [Data guide](docs/data.md) · [Software license](LICENSE)
+[Contributing](CONTRIBUTING.md) · [Data sources and limitations](docs/data.md) · [Software license](LICENSE)
 
 ## Development
 
-Use Node.js 22.23 or a newer supported LTS and npm.
+Use Node.js 22.23 and npm. From a fresh checkout, run the following commands.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). No API key or data import is needed. The basemap uses a network connection. To explore locally, choose a country or search for a building, then select a date. When you switch dates, the map and list keep showing the current disclosure until the new data is ready. **Changes** compares two disclosures.
+Open [localhost:3000](http://localhost:3000). The repository includes the holdings. You need no account, API key or local configuration. The basemap requires internet access. Search and the list still work if the map fails.
 
-For a production check, run the following commands in order.
+Try searching for **Americas Tower**. Select the building and switch between June 2026 and December 2025. The map keeps its position and the panel stays visible while new data loads. Open **Changes** to compare the whole portfolio. A missing record does not prove a sale, and a disclosure date is not a transaction date.
+
+## Verify a build
 
 ```sh
-npm run lint
-npm run build
 npx playwright install chromium
-npm test
+npm run verify
 npm start
 ```
 
-The browser tests serve the static build on port 3478. Rebuild after editing the app or data.
-
-## Architecture decision
-
-The site has no mutable user accounts or per-request data requirements. Next.js exports the directory and permanent property URLs as static HTML. React loads a single dated snapshot for the map. A comparison loads one more period on demand. The ownership series is generated before builds and loaded on the first detail view. MapLibre uses OpenFreeMap Positron and a single style. The list remains usable without WebGL or a working basemap.
-
-Serve the contents of `out/` with clean URLs resolving to the corresponding HTML files. No database, map key, app server, scheduled server functions or runtime ingestion are required. Cache content-hashed files under `/holdings/` long term. Revalidate HTML and `history.json` on each release.
+Verification runs lint, builds the static site, validates the data and runs desktop and mobile Chromium tests. The test server uses port 3478 by default. After verification, `npm start` serves the production build at the address printed in the terminal. See [testing and troubleshooting](CONTRIBUTING.md#test-a-change) for faster checks.
 
 ## Updating data
+
+Check for new dates whenever you expect a release. NBIM’s publication schedule can change.
 
 ```sh
 npm run check:releases
 npm run import -- --dry-run
-npm run import
-npm run build
-npm test
 ```
 
-Discovery reads the public NBIM holdings index. The weekly read-only check exits with code 2 when a newer reporting period is available. GitHub Actions surfaces that as a failed check. Notification delivery follows repository settings. No publication is automatic. Scheduled workflows only run from the default branch and may be suspended after inactivity. Use the manual check before a planned release.
-
-Import defaults to the newest published date. Import missed periods individually, oldest first. Use an explicit date to check a revised disclosure or supply a local CSV for comparison with the live map data.
+The check exits with code 2 if it finds a newer date. A dry run previews the latest release without writing files. If multiple dates are missing, import them oldest first with `npm run import -- --date YYYY-MM-DD`. For a single new release, run the following commands after reviewing the preview.
 
 ```sh
-npm run import -- --date 2026-06-30 --source data/raw/2026-06-30/re_20260630.csv --dry-run
+npm run import
+git status --short
+npm run verify
 ```
 
-The importer verifies the CSV against the same period’s official JSON, checks geographic records, writes the raw CSV and content-hashed snapshot, then replaces the manifest last. Review changes in Git, including unusual count changes, before publishing. If a release is revised, review and remove any superseded unreferenced snapshot. Reverting the release commit restores the previous manifest. Restart the dev server after an import.
+Review the CSV, snapshot and manifest together. Restart the dev server after importing. The [data guide](docs/data.md) covers local CSVs, same-date revisions, rollback and the weekly discovery workflow.
 
-## Reading the numbers
+## How it works
 
-- Dates are reporting cutoffs. A change of status between cutoffs does not establish a trade or its execution date.
-- Property IDs follow NBIM across periods. The legacy map preserves existing public URLs. Changed source IDs can cause an apparent removal and addition.
-- Ownership is the reported stake. A missing record is distinct from a 0% holding. The map excludes non-geographic fund interests. Country totals are in NOK, counted once per country, including the separate international fund bucket in the portfolio value.
-- The last address component supplies the city. Earlier records can have unspecified cities. Locations are approximate. The known missing west sign for Americas Tower is corrected only for the exact source ID and longitude.
-- The map does not send search text, location coordinates or property IDs to an analytics service. Optional event counts are disabled unless `NEXT_PUBLIC_METRICS_URL` is set before build. Only fixed event names are sent via credential-free POST with no referrer. An operator must evaluate the receiving service’s logging, privacy and retention before enabling it. Tile providers receive requests for the viewed area.
+Next.js builds the directory and permanent property URLs as static HTML. The interactive map loads one dated snapshot and fetches a second for comparisons. Opening a property loads a shared ownership history. MapLibre uses a single OpenFreeMap Positron style. The site needs no runtime database or application server.
+
+Serve `out/` from the site root with clean URLs resolving to the corresponding HTML files. Cache content-hashed snapshots under `/holdings/` long term. Revalidate HTML and `/holdings/history.json` on each release.
+
+## Configuration and privacy
+
+Both settings in [the example environment file](.env.example) are optional and public. Set them before building. Never put secrets in either value.
+
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | Set the public origin for metadata and the sitemap when hosting a fork. |
+| `NEXT_PUBLIC_METRICS_URL` | Enable optional event counts by supplying a receiving endpoint. Empty by default. |
+
+The optional [event sender](lib/atlas.ts) posts a fixed event name as plain text without credentials or a referrer. It sends no search terms, property IDs or coordinates. The repository includes no collector. Review server logging and retention before enabling it. The tile provider receives requests for the viewed area.
+
+The [MIT license](LICENSE) covers the software. See [source attribution](docs/data.md#source-attribution) for the holdings and basemap.
