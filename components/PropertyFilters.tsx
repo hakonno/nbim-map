@@ -70,7 +70,6 @@ export function PropertyFilters({
           aria-expanded={filters}
           onClick={() => {
             setFilters(!filters);
-            metric("filter_used");
           }}
         >
           <SlidersHorizontal />
@@ -112,7 +111,10 @@ export function PropertyFilters({
             <select
               aria-label="Country"
               value={country}
-              onChange={(e) => setCountry(e.target.value)}
+              onChange={(e) => {
+                setCountry(e.target.value);
+                if (e.target.value) metric("filter_used");
+              }}
             >
               <option value="">All countries</option>
               {countries.map((c) => (
@@ -124,7 +126,10 @@ export function PropertyFilters({
             <select
               aria-label="Property type"
               value={sector}
-              onChange={(e) => setSector(e.target.value)}
+              onChange={(e) => {
+                setSector(e.target.value);
+                if (e.target.value) metric("filter_used");
+              }}
             >
               <option value="">All types</option>
               {sectors.map((c) => (
@@ -138,6 +143,7 @@ export function PropertyFilters({
               value={stake}
               onChange={(e) => {
                 onStake(e.target.value as Stake);
+                if (e.target.value) metric("filter_used");
 
                 const controls = filtersRef.current;
                 const panel = controls?.closest<HTMLElement>(".scroll");
