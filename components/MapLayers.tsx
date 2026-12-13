@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ExternalLink } from "lucide-react";
 import type {
   Map as MapLibreMap,
   RasterSourceSpecification,
@@ -57,9 +58,11 @@ export function MapLayers({
   map: MapLibreMap;
   before: string;
 }) {
+  const [closeUp, setCloseUp] = useState<string>();
   const [satellite, setSatellite] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
 
+  const [outlines, setOutlines] = useState(true);
   const [follow, setFollow] = useState(false);
   const imageYear = follow ? year : latestYear;
   const covered = imageYear >= 2016 && imageYear <= latestYear;
@@ -94,18 +97,84 @@ export function MapLayers({
       map.addSource(id, source);
       map.addLayer({ id, type: "raster", source: id }, anchor);
     }
+    // The 10 m imagery cannot resolve individual roofs. Reuse the vector
+    // tiles already loaded for labels to show current footprints at street
+    // zoom. Put them below US aerial photos, which have real roof detail.
+    const building = map
+      .getStyle()
+      .layers.find((layer) => layer.id === "building");
+    if (building?.type === "fill" && building["source-layer"]) {
+      map.addLayer(
+        {
+          id: "current-footprints",
+          type: "line",
+          source: building.source,
+          "source-layer": building["source-layer"],
+          minzoom: 14,
+          paint: {
+            "line-color": "#f5fcff",
+            "line-width": [
+              "interpolate",
+              ["linear"],
+              ["zoom"],
+              14,
+              0.5,
+              17,
+              1.4,
+            ],
+            "line-opacity": [
+              "interpolate",
+              ["linear"],
+              ["zoom"],
+              14,
+              0,
+              15,
+              0.42,
+            ],
+          },
+        },
+        follow ? anchor : "usgs",
+      );
+    }
     return () => {
       observer.disconnect();
+
       pane?.style.removeProperty("--credits-height");
       subscription.unsubscribe();
       // Parent teardown can dispose the map before this child unmounts.
       if (!map.style) return;
+      if (map.getLayer("current-footprints"))
+        map.removeLayer("current-footprints");
       for (const id of Object.keys(imagery)) {
         if (map.getLayer(id)) map.removeLayer(id);
         if (map.getSource(id)) map.removeSource(id);
       }
     };
   }, [map, before, satellite, covered, imageYear, follow]);
+
+  useEffect(() => {
+    if (satellite && covered && map.getLayer("current-footprints")) {
+      map.setLayoutProperty(
+        "current-footprints",
+        "visibility",
+        outlines ? "visible" : "none",
+      );
+    }
+  }, [map, satellite, covered, imageYear, follow, outlines]);
+
+  useEffect(() => {
+    if (!satellite) return;
+    function updateLink() {
+      const { lat, lng } = map.getCenter().wrap();
+      const url = follow
+        ? `https://livingatlas.arcgis.com/wayback/#mapCenter=${lng},${lat},18&mode=explore`
+        : `https://www.google.com/maps/@?api=1&map_action=map&center=${lat},${lng}&zoom=19&basemap=satellite`;
+      setCloseUp(map.getZoom() >= 14 ? url : undefined);
+    }
+    updateLink();
+    const listener = map.on("moveend", updateLink);
+    return () => listener.unsubscribe();
+  }, [map, satellite, follow]);
 
   return (
     <div className="basemap">
@@ -141,6 +210,23 @@ export function MapLayers({
                 ? `Mosaic · ${mosaicLabel(imageYear)}`
                 : `No imagery · ${year}`}
           </small>
+          {closeUp && (
+            <>
+              {covered && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={outlines}
+                    onChange={(e) => setOutlines(e.target.checked)}
+                  />
+                  Current outlines
+                </label>
+              )}
+              <a href={closeUp} target="_blank" rel="noreferrer">
+                {follow ? "Esri Wayback" : "Google satellite"} <ExternalLink />
+              </a>
+            </>
+          )}
         </div>
       )}
     </div>

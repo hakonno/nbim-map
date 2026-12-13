@@ -17,7 +17,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
  *
  * The component is deliberately freestanding — it owns one fixed style for its
  * whole lifetime (never swapped, so no style races to defend against), keeps
- * all state inside a single GeoJSON source, imports no app-local modules,
+ * all state inside a single GeoJSON source, delegates imagery to MapLayers,
  * needs no API keys, and reports everything that happens through callbacks.
  * The host (page) imports the maplibre-gl stylesheet itself.
  */

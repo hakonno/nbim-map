@@ -183,7 +183,9 @@ test("browse the directory in place and open directory links on the map", async 
   await expect(page.locator(".history")).toBeVisible();
 });
 
-test("holdings stay mounted while the next disclosure loads", async ({ page }) => {
+test("holdings stay mounted while the next disclosure loads", async ({
+  page,
+}) => {
   await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
   await page.goto("/?date=2026-06-30");
   const row = await page.locator(".country").first().elementHandle();
@@ -198,7 +200,9 @@ test("holdings stay mounted while the next disclosure loads", async ({ page }) =
     await route.continue();
   });
   try {
-    await page.getByLabel("Disclosure date").selectOption({ label: "31 Dec 2025" });
+    await page
+      .getByLabel("Disclosure date")
+      .selectOption({ label: "31 Dec 2025" });
     await request;
     expect(await row?.evaluate((node) => node.isConnected)).toBe(true);
     await expect(page.locator(".stats")).toContainText("1,624");
@@ -209,7 +213,9 @@ test("holdings stay mounted while the next disclosure loads", async ({ page }) =
   await expect(page.locator(".country").first()).toBeVisible();
 });
 
-test("satellite is opt-in and tile errors preserve the map", async ({ page }) => {
+test("satellite is opt-in and tile errors preserve the map", async ({
+  page,
+}) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.route("https://tiles.openfreemap.org/**", (route) =>
@@ -242,16 +248,22 @@ test("satellite is opt-in and tile errors preserve the map", async ({ page }) =>
   expect(tiles).toBe(0);
   await satellite.click();
   await expect.poll(() => tiles).toBeGreaterThan(0);
-  await page.getByLabel("Disclosure date").selectOption({ label: "31 Dec 2025" });
+  await page
+    .getByLabel("Disclosure date")
+    .selectOption({ label: "31 Dec 2025" });
   await expect(page.locator(".stats")).toContainText("1,388");
   await expect(satellite).toHaveAttribute("aria-pressed", "true");
   await page.getByLabel("Follow year").check();
   await expect(page.getByText("Mosaic · 2025")).toBeVisible();
   const historicalTile = page.waitForRequest("**/s2cloudless-2018_3857/**");
-  await page.getByLabel("Disclosure date").selectOption({ label: "31 Dec 2018" });
+  await page
+    .getByLabel("Disclosure date")
+    .selectOption({ label: "31 Dec 2018" });
   await historicalTile;
   await expect(page.getByText("Mosaic · 2017–18")).toBeVisible();
-  await page.getByLabel("Disclosure date").selectOption({ label: "31 Dec 2011" });
+  await page
+    .getByLabel("Disclosure date")
+    .selectOption({ label: "31 Dec 2011" });
   await expect(page.getByText("No imagery · 2011")).toBeVisible();
   await page.getByLabel("Follow year").uncheck();
   await page.getByRole("button", { name: "Map", exact: true }).click();
@@ -261,4 +273,32 @@ test("satellite is opt-in and tile errors preserve the map", async ({ page }) =>
   await expect(satellite).toHaveAttribute("aria-pressed", "false");
   expect(await canvas?.evaluate((node) => node.isConnected)).toBe(true);
   expect(errors).toEqual([]);
+});
+
+test("search shows its disclosure, first listing and portfolio scope", async ({
+  page,
+}) => {
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  await page.goto("/?date=2026-06-30");
+  await page.locator(".value summary").click();
+  await expect(page.locator(".value summary")).toContainText("371.2bn");
+  await expect(page.locator(".value dd")).toHaveText([
+    "NOK 366.48bn",
+    "NOK 4.72bn",
+  ]);
+  await page.locator(".value summary").click();
+  const search = page.getByLabel("Search holdings");
+  await search.fill("1 Heddon Street");
+  await expect(page.locator("#search-scope")).toContainText("30 Jun 2026");
+  await expect(page.locator(".property time").first()).toHaveText(
+    "First listed 2011",
+  );
+  await page
+    .getByLabel("Disclosure date")
+    .selectOption({ label: "30 Jun 2025" });
+  await expect(page.locator("#search-scope")).toContainText("30 Jun 2025");
+  await search.fill("1 Cork Street");
+  await expect(page.locator(".property time").first()).toHaveText(
+    "First listed 2014",
+  );
 });

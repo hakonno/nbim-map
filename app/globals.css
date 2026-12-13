@@ -780,3 +780,65 @@ footer button {
   padding: 0;
   color: var(--muted);
 }
+.value summary {
+  cursor: pointer;
+}
+.value p {
+  margin-top: 7px;
+}
+.value dl {
+  margin: 4px 0;
+}
+.value dl div {
+  padding: 4px 0;
+  font-size: 12px;
+}
+.scope {
+  display: none;
+  margin: -11px 0 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.search:focus-within + .scope,
+.scope.searching {
+  display: block;
+}
+.property .stake {
+  flex: none;
+  text-align: right;
+}
+.stake time {
+  display: block;
+  margin-top: 3px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.property b {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 820px) {
+  .scope {
+    margin-top: -3px;
+  }
+}
+.imagery-options a {
+  font-size: 12px;
+  color: var(--sea);
+  margin-top: 5px;
+  gap: 4px;
+}
+.imagery-options a svg {
+  width: 13px;
+  height: 13px;
+}
+.imagery-options input {
+  flex: none;
+}
+.imagery-options small + label {
+  margin-top: 5px;
+}

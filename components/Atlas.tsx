@@ -36,6 +36,7 @@ import {
   source,
 } from "@/lib/atlas";
 import { Facts, History } from "./History";
+import { PortfolioValue } from "./PortfolioValue";
 import { Timeline } from "./Timeline";
 import { Brand } from "./Brand";
 const AtlasMap = dynamic(() => import("./AtlasMap"), { ssr: false });
@@ -229,17 +230,39 @@ export default function Atlas() {
         : filtered,
     [filtered, local, bounds, failed],
   );
+  const listActive = !!(
+    directory ||
+    country ||
+    query ||
+    sector ||
+    stake ||
+    local ||
+    mode !== "all"
+  );
   const chosen = filtered.find((p) => p.id === selection);
   const selectedDate = (mode === "removed" ? previous : snapshot)?.date;
+  const needsHistory = !!chosen || listActive;
   const active = index >= 0 && snapshot?.date === releases[index].date;
   useEffect(() => {
-    if (!chosen) return;
-    if (!series)
-      fetch("/holdings/history.json")
-        .then((r) => r.json())
-        .then(setSeries)
-        .catch(() => setError("History unavailable."));
-  }, [chosen, series]);
+    // Fetch once when a property list or detail needs dates. Keystrokes and
+    // changes in selection must not trigger a new request.
+    if (!needsHistory || series) return;
+    let live = true;
+    fetch("/holdings/history.json")
+      .then((r) => {
+        if (!r.ok) throw Error();
+        return r.json();
+      })
+      .then((data) => {
+        if (live) setSeries(data);
+      })
+      .catch(() => {
+        if (live) setError("History unavailable.");
+      });
+    return () => {
+      live = false;
+    };
+  }, [needsHistory, series, version]);
   useEffect(() => {
     if (!active) return;
     const search = new URLSearchParams();
@@ -336,15 +359,6 @@ export default function Atlas() {
       setShare("Copy the URL in your address bar");
     }
   }
-  const listActive = !!(
-    directory ||
-    country ||
-    query ||
-    sector ||
-    stake ||
-    local ||
-    mode !== "all"
-  );
   const ranking = useMemo(
     () =>
       countries
@@ -602,25 +616,14 @@ export default function Atlas() {
                   </div>
                 )}
                 {snapshot && !compare && (
-                  <div className="value">
-                    {country ? country + " total" : "Portfolio incl. funds"} ·
-                    NOK{" "}
-                    {(
-                      (country
-                        ? (snapshot.totals[country] ?? 0)
-                        : Object.values(snapshot.totals).reduce(
-                            (a, b) => a + b,
-                            0,
-                          )) / 1e9
-                    ).toLocaleString("en-GB", { maximumFractionDigits: 2 })}
-                    bn
-                  </div>
+                  <PortfolioValue country={country} snapshot={snapshot} />
                 )}
                 <div className="search">
                   <label>
                     <Search />
                     <input
                       aria-label="Search holdings"
+                      aria-describedby="search-scope"
                       placeholder="Search city, property or partner"
                       value={query}
                       onFocus={() => setExpanded(true)}
@@ -653,6 +656,13 @@ export default function Atlas() {
                     <SlidersHorizontal />
                   </button>
                 </div>
+                <span
+                  id="search-scope"
+                  className={query ? "scope searching" : "scope"}
+                  aria-live="polite"
+                >
+                  Searching holdings as of {period(selectedDate ?? displayDate)}
+                </span>
                 {filters && (
                   <div className="filters">
                     <select
@@ -754,6 +764,12 @@ export default function Atlas() {
                           </p>
                         )}
                         {visible.slice(0, limit).map((p) => {
+                          const observations = series?.history[p.id];
+                          const first =
+                            observations &&
+                            series?.dates[
+                              observations.findLastIndex((v) => v !== null)
+                            ];
                           const Icon = icons[p.sector] ?? Building2;
                           const old =
                             mode === "changed"
@@ -774,10 +790,17 @@ export default function Atlas() {
                                   {p.city} · {p.sector}
                                 </small>
                               </div>
-                              <strong>
-                                {old && old.ownership + "% → "}
-                                {p.ownership}%
-                              </strong>
+                              <div className="stake">
+                                <strong>
+                                  {old && old.ownership + "% → "}
+                                  {p.ownership}%
+                                </strong>
+                                {first && (
+                                  <time dateTime={first} title={period(first)}>
+                                    First listed {first.slice(0, 4)}
+                                  </time>
+                                )}
+                              </div>
                             </button>
                           );
                         })}
