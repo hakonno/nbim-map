@@ -1,5 +1,7 @@
 # Data guide
 
+See the [field inventory and worked financial example](nbim-fields.md) for currency, market value and allocation definitions.
+
 ## How a disclosure becomes a point
 
 1. [Discovery](../scripts/lib/nbim-source.mjs) reads the [holdings index](https://www.nbim.no/api/investments/v2/init.json). Dates refer to portfolio snapshots. The publishing schedule can change. The index covers several asset classes, including years before the first real estate records.
@@ -27,11 +29,11 @@ With `--source`, the importer still fetches the official CSV and JSON, then repl
 
 Run the [update commands](../README.md#updating-data). Check the diff for the raw file, the corresponding snapshot and the manifest entry. Investigate large changes, missing countries and repeated IDs. Inspect at least one unchanged property and each new type of exception. Rebuild and run the browser tests before sharing a release.
 
-Keep the raw CSV, the new snapshot and the manifest in one commit. When replacing a revised snapshot, remove the old file only after checking that no manifest entry references it. The offline tests reject extra files in the public holdings directory. Never commit `history.json`. The development server and production build regenerate it. To roll back a release, revert its commit and rebuild.
+Keep the raw CSV, the new snapshot and the manifest in one commit. When replacing a revised snapshot, remove the old file only after checking that no manifest entry references it. The offline tests reject extra files in the public holdings directory. Never commit generated `history.json` or `portfolio.csv`. The development server and production build regenerate it. To roll back a release, revert its commit and rebuild.
 
 The [weekly discovery job](../.github/workflows/disclosures.yml) runs on Tuesdays from the default branch. Exit code 2 marks a new release as a failed check. Other failures require inspecting the logs. Notifications depend on repository settings. The workflow never imports or publishes data.
 
-Discovery checks for dates newer than the latest local date. It cannot detect revisions at the same date or gaps in older history. Compare a dated dry run’s filename with the manifest to check for a revised source. If discovery returns a new date before its real estate report is ready, leave the current release in service and check again later.
+Discovery checks for dates newer than the latest local date. It cannot detect revisions at the same date or gaps in older history. Compare a dated dry run’s filename with the manifest and check `financeChanged`. A change to USD or market value alone can leave the map filename unchanged. If discovery returns a new date before its real estate report is ready, leave the current release in service and check again later.
 
 For a failed import, inspect the error and `git status`. The manifest is written last so the application can still read the previous snapshot if an earlier write fails. Keep the original input for diagnosis. Never substitute a country center for a missing coordinate.
 

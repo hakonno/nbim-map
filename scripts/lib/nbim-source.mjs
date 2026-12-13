@@ -39,6 +39,7 @@ const initSchema = z.looseObject({
 const releaseSchema = z.looseObject({
   data: z.array(z.looseObject({ at: z.number() })).min(1),
 });
+const amounts = z.object({ n: z.int(), e: z.int() });
 const childSchema = z.looseObject({
   id: z.string().min(1),
   n: z.string().min(1),
@@ -48,6 +49,7 @@ const childSchema = z.looseObject({
   lo: z.number().finite().optional(),
 });
 const groupSchema = z.looseObject({
+  a: amounts,
   cc: z.string().min(1),
   n: z.string().min(1),
   re: z.array(childSchema).min(1),
@@ -109,7 +111,8 @@ export async function listReleases() {
  * Download one NBIM release: the holdings JSON (real-estate entries flattened
  * to properties) and the official real-estate CSV report as raw bytes.
  * @param {'latest'|string} date 'latest' or a published release date (strict YYYY-MM-DD).
- * @returns {Promise<{date:string,csv:Buffer,properties:Array<{id:string,countryCode:string,partner:string,address:string,sector:string,ownership:number,lat:number|null,lng:number|null}>}>}
+ * Market value is an asset-class figure. Group amounts are repeated
+ * country totals and are checked against the CSV before deduplication.
  */
 export async function fetchRelease(date) {
   const input = inputSchema.safeParse(date);
@@ -118,12 +121,17 @@ export async function fetchRelease(date) {
       `Invalid date ${JSON.stringify(date)}: expected 'latest' or YYYY-MM-DD`,
       { cause: input.error },
     );
-  const releases = await listReleases();
+  const index = await fetchJson(`${API}/init.json`, initSchema, "init");
+  const releases = index.data.details
+    .map((d) => d.fileName)
+    .sort()
+    .toReversed();
   const resolved = input.data === "latest" ? releases[0] : input.data;
   if (!releases.includes(resolved))
     throw new NbimSourceError(
       `No NBIM release for ${resolved}; available: ${releases.join(", ")}`,
     );
+  const market = marketValue(index.data, resolved);
   const [release, response] = await Promise.all([
     fetchJson(`${API}/${resolved}.json`, releaseSchema, "holdings"),
     fetchResponse(`${API}/report/?assetType=re&date=${resolved}&fileType=csv`),
@@ -131,8 +139,31 @@ export async function fetchRelease(date) {
   const csv = Buffer.from(await response.arrayBuffer());
   if (!csv.length)
     throw new NbimSourceError(`Empty CSV report for ${resolved}`);
+  return {
+    date: resolved,
+    csv,
+    market,
+    properties: flatten(release.data, resolved),
+  };
+}
+
+export function marketValue(index, date) {
+  // Preserve the reporting day in Norway. Converting midnight to UTC can
+  // move it into the previous day. Never substitute the holdings subtotal.
+  const rows = index.nav?.filter(
+    (p) => p.a === "re" && p.d.slice(0, 10) === date,
+  );
+  if (rows?.length !== 1)
+    throw new NbimSourceError(
+      "Expected one real estate market value for " + date,
+    );
+  const { n, e } = amounts.parse(rows[0].v);
+  return { NOK: n, USD: e };
+}
+
+export function flatten(entries, resolved) {
   const properties = [];
-  for (const entry of release.data) {
+  for (const entry of entries) {
     if (entry.at !== 2) continue;
     const group = groupSchema.safeParse(entry);
     if (!group.success)
@@ -143,6 +174,7 @@ export async function fetchRelease(date) {
     for (const child of group.data.re)
       properties.push({
         id: child.id,
+        amounts: group.data.a,
         countryCode: group.data.cc,
         partner: group.data.n,
         address: child.n,
@@ -152,5 +184,5 @@ export async function fetchRelease(date) {
         lng: child.lo ?? null,
       });
   }
-  return { date: resolved, csv, properties };
+  return properties;
 }

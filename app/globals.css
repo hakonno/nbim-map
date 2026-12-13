@@ -780,19 +780,6 @@ footer button {
   padding: 0;
   color: var(--muted);
 }
-.value summary {
-  cursor: pointer;
-}
-.value p {
-  margin-top: 7px;
-}
-.value dl {
-  margin: 4px 0;
-}
-.value dl div {
-  padding: 4px 0;
-  font-size: 12px;
-}
 .scope {
   display: none;
   margin: -11px 0 12px;
@@ -841,4 +828,110 @@ footer button {
 }
 .imagery-options small + label {
   margin-top: 5px;
+}
+button.value {
+  color: var(--blue);
+  gap: 4px;
+  text-align: left;
+}
+.value svg {
+  width: 15px;
+}
+.comparison ~ .value, p + .value {
+  margin: 10px 0;
+}
+.report {
+  width: 580px;
+  max-width: 96vw;
+  max-height: 90dvh;
+  padding: clamp(15px, 4vw, 30px);
+  font-size: 13px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.report .split {
+  color: var(--muted);
+}
+.report h2, .report h3 {
+  color: var(--ink);
+}
+.report-controls {
+  display: flex;
+  justify-content: space-between;
+  margin: 20px 0 10px;
+}
+.report select {
+  background: var(--soft);
+  color: var(--ink);
+  padding: 6px;
+  border-radius: 6px;
+  font-weight: 550;
+}
+.market {
+  font-size: clamp(26px, 5vw, 35px);
+  font-weight: 650;
+  letter-spacing: -.045em;
+}
+.change {
+  color: var(--muted);
+}
+.change b, .report a {
+  color: var(--sea);
+}
+.market-chart {
+  height: 105px;
+  display: flex;
+  gap: 3px;
+  margin: 16px 0 4px;
+  border-bottom: 1px solid var(--line);
+}
+.market-chart button {
+  flex: 1;
+  align-items: flex-end;
+}
+.market-chart i {
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  background: #c0d7df;
+}
+.market-chart button[aria-pressed="true"] i,
+.market-chart button:hover i {
+  background: var(--sea);
+}
+.report dl {
+  margin: 8px 0;
+}
+.report dl div {
+  padding: 6px 0;
+  font-size: 13px;
+}
+.report dl div:has(+ div:last-child) {
+  background: var(--soft);
+  font-weight: 650;
+}
+.report table {
+  width: 100%;
+  font-size: clamp(11px, 2.8vw, 13px);
+}
+.report th, .report td {
+  padding: 7px 2px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.report th:first-child {
+  text-align: left;
+  font-weight: 550;
+  white-space: normal;
+}
+.report thead, .report .highlight {
+  background: var(--soft);
+}
+.report .highlight {
+  color: var(--sea);
+}
+
+.report-insight {
+  border-left: 3px solid var(--sea);
+  padding-left: 10px;
 }

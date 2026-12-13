@@ -13,3 +13,32 @@ fs.writeFileSync(
   "public/holdings/history.json",
   JSON.stringify({ dates: releases.map((r) => r.date), history }),
 );
+
+// Keep market values in separate rows. Repeating them on every country
+// would invite double-counting when readers sum a spreadsheet column.
+const lines = [
+  "date,scope,region,country,market_NOK,market_USD,holdings_NOK,holdings_USD",
+];
+for (const { date, finance } of releases) {
+  lines.push(
+    [
+      date,
+      "market",
+      "",
+      "",
+      finance.market.NOK,
+      finance.market.USD,
+      "",
+      "",
+    ].join(","),
+  );
+  for (const { region, country, NOK, USD } of finance.areas) {
+    const quote = (s) => '"' + s.replaceAll('"', '""') + '"';
+    lines.push(
+      [date, "holdings", quote(region), quote(country), "", "", NOK, USD].join(
+        ",",
+      ),
+    );
+  }
+}
+fs.writeFileSync("public/portfolio.csv", lines.join("\r\n") + "\r\n");

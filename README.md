@@ -2,7 +2,7 @@
 
 Explore the unlisted real estate holdings of Norway’s sovereign wealth fund. Search for a building, check the fund’s stake over time or compare two [NBIM disclosures](https://www.nbim.no/en/investments/all-investments/). This independent project is not affiliated with NBIM.
 
-[Contributing](CONTRIBUTING.md) · [Data sources and limitations](docs/data.md) · [Software license](LICENSE)
+[Contributing](CONTRIBUTING.md) · [Data guide](docs/data.md) · [NBIM fields and financial measures](docs/nbim-fields.md) · [Software license](LICENSE)
 
 ## Development
 
@@ -16,6 +16,8 @@ npm run dev
 Open [localhost:3000](http://localhost:3000). The repository includes the holdings. You need no account, API key or local configuration. The basemap requires internet access. Choose **Satellite** for [imagery and coverage](docs/data.md#satellite-and-aerial-imagery). Enable **Follow year** to see annual mosaics where available. The default satellite imagery is licensed for noncommercial use. Search and the list still work if the map fails.
 
 Try searching for **Americas Tower**. Select the building and switch between June 2026 and December 2025. The map keeps its position and the panel stays visible while new data loads. Open **Changes** to compare the whole portfolio. A missing record does not prove a sale, and a disclosure date is not a transaction date.
+
+Select the amount below the counts to explore unlisted real estate market value over time. Switch between NOK and USD, compare country or regional allocations and download the full series as CSV. [The worked example](docs/nbim-fields.md#worked-example-for-30-june-2026) explains why the holdings subtotal differs from market value.
 
 ## Verify a build
 

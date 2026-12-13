@@ -11,6 +11,7 @@ Start with the [local setup](README.md#development). The repository includes dat
 | Satellite imagery, attribution or coverage | [MapLayers](components/MapLayers.tsx) |
 | The disclosure picker and count chart | [Timeline](components/Timeline.tsx) |
 | Property details and ownership history | [History](components/History.tsx) |
+| Market value, currencies and country weights | [Report](components/PortfolioValue.tsx), [calculations](lib/finance.ts) and [field inventory](docs/nbim-fields.md) |
 | Shared types and comparisons | [Atlas helpers](lib/atlas.ts) |
 | Static property, city and country pages | [Archive indexes](lib/archive.ts) and [routes](app/) |
 | Data validation, source formats or new releases | [Data guide](docs/data.md) |

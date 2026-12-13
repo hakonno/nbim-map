@@ -34,3 +34,4 @@ Microsoft.PowerShell_profile.ps1
 /public/nbim-map-logo.png
 data/releases/*/nbim-coordinates.json
 data/releases/*/nbim-coordinate-apply-report.json
+/public/portfolio.csv

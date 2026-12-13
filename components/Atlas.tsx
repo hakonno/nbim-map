@@ -615,8 +615,12 @@ export default function Atlas() {
                     </div>
                   </div>
                 )}
-                {snapshot && !compare && (
-                  <PortfolioValue country={country} snapshot={snapshot} />
+                {snapshot && (
+                  <PortfolioValue
+                    country={country}
+                    date={snapshot.date}
+                    baseline={compare ? previous?.date : undefined}
+                  />
                 )}
                 <div className="search">
                   <label>

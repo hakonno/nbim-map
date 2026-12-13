@@ -2,91 +2,1603 @@
   {
     "date": "2026-06-30",
     "file": "/holdings/2026-06-30-27cee8ce24d94bf4.json",
-    "count": 1624
+    "count": 1624,
+    "finance": {
+      "market": {
+        "NOK": 372805033083,
+        "USD": 37674198685
+      },
+      "areas": [
+        {
+          "country": "Japan",
+          "region": "Asia",
+          "NOK": 7344437530,
+          "USD": 742199741
+        },
+        {
+          "country": "Belgium",
+          "region": "Europe",
+          "NOK": 378512701,
+          "USD": 38250993
+        },
+        {
+          "country": "Czech Republic",
+          "region": "Europe",
+          "NOK": 2488972539,
+          "USD": 251525697
+        },
+        {
+          "country": "France",
+          "region": "Europe",
+          "NOK": 62470777313,
+          "USD": 6313049095
+        },
+        {
+          "country": "Germany",
+          "region": "Europe",
+          "NOK": 18896473168,
+          "USD": 1909602664
+        },
+        {
+          "country": "Hungary",
+          "region": "Europe",
+          "NOK": 797312037,
+          "USD": 80573194
+        },
+        {
+          "country": "Italy",
+          "region": "Europe",
+          "NOK": 3438410891,
+          "USD": 347472173
+        },
+        {
+          "country": "Netherlands",
+          "region": "Europe",
+          "NOK": 3895553603,
+          "USD": 393669203
+        },
+        {
+          "country": "Poland",
+          "region": "Europe",
+          "NOK": 2052398271,
+          "USD": 207407233
+        },
+        {
+          "country": "Spain",
+          "region": "Europe",
+          "NOK": 4182154919,
+          "USD": 422631996
+        },
+        {
+          "country": "Sweden",
+          "region": "Europe",
+          "NOK": 555179038,
+          "USD": 56104193
+        },
+        {
+          "country": "Switzerland",
+          "region": "Europe",
+          "NOK": 10432498248,
+          "USD": 1054266914
+        },
+        {
+          "country": "United Kingdom",
+          "region": "Europe",
+          "NOK": 86667290222,
+          "USD": 8758252764
+        },
+        {
+          "country": "International fund",
+          "region": "International",
+          "NOK": 4722702084,
+          "USD": 477257550
+        },
+        {
+          "country": "United States",
+          "region": "North America",
+          "NOK": 162878270847,
+          "USD": 16459832333
+        }
+      ]
+    }
   },
   {
     "date": "2025-12-31",
     "file": "/holdings/2025-12-31-b80fb83b43be1f04.json",
-    "count": 1388
+    "count": 1388,
+    "finance": {
+      "market": {
+        "NOK": 372376695452,
+        "USD": 36917045009
+      },
+      "areas": [
+        {
+          "country": "Japan",
+          "region": "Asia",
+          "NOK": 7523981797,
+          "USD": 745919866
+        },
+        {
+          "country": "Belgium",
+          "region": "Europe",
+          "NOK": 427048755,
+          "USD": 42337177
+        },
+        {
+          "country": "Czech Republic",
+          "region": "Europe",
+          "NOK": 2607467793,
+          "USD": 258501692
+        },
+        {
+          "country": "France",
+          "region": "Europe",
+          "NOK": 64878324737,
+          "USD": 6431970807
+        },
+        {
+          "country": "Germany",
+          "region": "Europe",
+          "NOK": 19421700519,
+          "USD": 1925447540
+        },
+        {
+          "country": "Hungary",
+          "region": "Europe",
+          "NOK": 855448059,
+          "USD": 84808246
+        },
+        {
+          "country": "Italy",
+          "region": "Europe",
+          "NOK": 3593452866,
+          "USD": 356251245
+        },
+        {
+          "country": "Netherlands",
+          "region": "Europe",
+          "NOK": 4144362677,
+          "USD": 410867880
+        },
+        {
+          "country": "Poland",
+          "region": "Europe",
+          "NOK": 2152683020,
+          "USD": 213414794
+        },
+        {
+          "country": "Spain",
+          "region": "Europe",
+          "NOK": 4279645631,
+          "USD": 424279694
+        },
+        {
+          "country": "Sweden",
+          "region": "Europe",
+          "NOK": 601417794,
+          "USD": 59623945
+        },
+        {
+          "country": "Switzerland",
+          "region": "Europe",
+          "NOK": 10904693916,
+          "USD": 1081080210
+        },
+        {
+          "country": "United Kingdom",
+          "region": "Europe",
+          "NOK": 87303820015,
+          "USD": 8655211490
+        },
+        {
+          "country": "International fund",
+          "region": "International",
+          "NOK": 3566420685,
+          "USD": 353571302
+        },
+        {
+          "country": "United States",
+          "region": "North America",
+          "NOK": 159263646182,
+          "USD": 15789235111
+        }
+      ]
+    }
   },
   {
     "date": "2025-06-30",
     "file": "/holdings/2025-06-30-e20fcf87b84e4e66.json",
-    "count": 1340
+    "count": 1340,
+    "finance": {
+      "market": {
+        "NOK": 365193706333,
+        "USD": 36087404403
+      },
+      "areas": [
+        {
+          "country": "Japan",
+          "region": "Asia",
+          "NOK": 8071167330,
+          "USD": 797569822
+        },
+        {
+          "country": "Belgium",
+          "region": "Europe",
+          "NOK": 418909135,
+          "USD": 41395410
+        },
+        {
+          "country": "Czech Republic",
+          "region": "Europe",
+          "NOK": 2609976408,
+          "USD": 257910453
+        },
+        {
+          "country": "France",
+          "region": "Europe",
+          "NOK": 60346692482,
+          "USD": 5963288683
+        },
+        {
+          "country": "Germany",
+          "region": "Europe",
+          "NOK": 18517034737,
+          "USD": 1829800759
+        },
+        {
+          "country": "Hungary",
+          "region": "Europe",
+          "NOK": 1025926147,
+          "USD": 101379107
+        },
+        {
+          "country": "Italy",
+          "region": "Europe",
+          "NOK": 3612991764,
+          "USD": 357025580
+        },
+        {
+          "country": "Netherlands",
+          "region": "Europe",
+          "NOK": 4182415502,
+          "USD": 413294416
+        },
+        {
+          "country": "Poland",
+          "region": "Europe",
+          "NOK": 2243034982,
+          "USD": 221650344
+        },
+        {
+          "country": "Spain",
+          "region": "Europe",
+          "NOK": 3998797796,
+          "USD": 395149836
+        },
+        {
+          "country": "Sweden",
+          "region": "Europe",
+          "NOK": 591828049,
+          "USD": 58482766
+        },
+        {
+          "country": "Switzerland",
+          "region": "Europe",
+          "NOK": 10829776102,
+          "USD": 1070167703
+        },
+        {
+          "country": "United Kingdom",
+          "region": "Europe",
+          "NOK": 82007966442,
+          "USD": 8103794227
+        },
+        {
+          "country": "International fund",
+          "region": "International",
+          "NOK": 1916422613,
+          "USD": 189375437
+        },
+        {
+          "country": "United States",
+          "region": "North America",
+          "NOK": 160975232406,
+          "USD": 15907115073
+        }
+      ]
+    }
   },
   {
     "date": "2024-12-31",
     "file": "/holdings/2024-12-31-1fc176b88560c266.json",
-    "count": 910
+    "count": 910,
+    "finance": {
+      "market": {
+        "NOK": 363583276805,
+        "USD": 32013037971
+      },
+      "areas": [
+        {
+          "country": "Japan",
+          "region": "Asia",
+          "NOK": 8104092504,
+          "USD": 713554879
+        },
+        {
+          "country": "Belgium",
+          "region": "Europe",
+          "NOK": 387512037,
+          "USD": 34119934
+        },
+        {
+          "country": "Czech Republic",
+          "region": "Europe",
+          "NOK": 2569743704,
+          "USD": 226262614
+        },
+        {
+          "country": "France",
+          "region": "Europe",
+          "NOK": 53771851360,
+          "USD": 4734542068
+        },
+        {
+          "country": "Germany",
+          "region": "Europe",
+          "NOK": 18143049086,
+          "USD": 1597472041
+        },
+        {
+          "country": "Hungary",
+          "region": "Europe",
+          "NOK": 1033134849,
+          "USD": 90966189
+        },
+        {
+          "country": "Italy",
+          "region": "Europe",
+          "NOK": 3500607455,
+          "USD": 308223966
+        },
+        {
+          "country": "Netherlands",
+          "region": "Europe",
+          "NOK": 4092868610,
+          "USD": 360371795
+        },
+        {
+          "country": "Poland",
+          "region": "Europe",
+          "NOK": 2181474193,
+          "USD": 192075985
+        },
+        {
+          "country": "Spain",
+          "region": "Europe",
+          "NOK": 3816660790,
+          "USD": 336052054
+        },
+        {
+          "country": "Sweden",
+          "region": "Europe",
+          "NOK": 566860376,
+          "USD": 49911324
+        },
+        {
+          "country": "Switzerland",
+          "region": "Europe",
+          "NOK": 10703464722,
+          "USD": 942426246
+        },
+        {
+          "country": "United Kingdom",
+          "region": "Europe",
+          "NOK": 67874014945,
+          "USD": 5976219360
+        },
+        {
+          "country": "United States",
+          "region": "North America",
+          "NOK": 179023541271,
+          "USD": 15762791608
+        }
+      ]
+    }
   },
   {
     "date": "2024-06-30",
     "file": "/holdings/2024-06-30-d19c5e45efe5b488.json",
-    "count": 899
+    "count": 899,
+    "finance": {
+      "market": {
+        "NOK": 307237907073,
+        "USD": 28855403341
+      },
+      "areas": [
+        {
+          "country": "Japan",
+          "region": "Asia",
+          "NOK": 7363325937,
+          "USD": 691554444
+        },
+        {
+          "country": "Belgium",
+          "region": "Europe",
+          "NOK": 373779846,
+          "USD": 35104940
+        },
+        {
+          "country": "Czech Republic",
+          "region": "Europe",
+          "NOK": 2489393751,
+          "USD": 233800775
+        },
+        {
+          "country": "France",
+          "region": "Europe",
+          "NOK": 48521172642,
+          "USD": 4557048381
+        },
+        {
+          "country": "Germany",
+          "region": "Europe",
+          "NOK": 15718058224,
+          "USD": 1476220542
+        },
+        {
+          "country": "Hungary",
+          "region": "Europe",
+          "NOK": 1037216208,
+          "USD": 97414060
+        },
+        {
+          "country": "Italy",
+          "region": "Europe",
+          "NOK": 2872187287,
+          "USD": 269752269
+        },
+        {
+          "country": "Netherlands",
+          "region": "Europe",
+          "NOK": 3911787959,
+          "USD": 367390276
+        },
+        {
+          "country": "Poland",
+          "region": "Europe",
+          "NOK": 2160806520,
+          "USD": 202940270
+        },
+        {
+          "country": "Spain",
+          "region": "Europe",
+          "NOK": 3264123155,
+          "USD": 306562400
+        },
+        {
+          "country": "Sweden",
+          "region": "Europe",
+          "NOK": 554632442,
+          "USD": 52090391
+        },
+        {
+          "country": "Switzerland",
+          "region": "Europe",
+          "NOK": 10424177194,
+          "USD": 979025799
+        },
+        {
+          "country": "United Kingdom",
+          "region": "Europe",
+          "NOK": 58776316599,
+          "USD": 5520198788
+        },
+        {
+          "country": "United States",
+          "region": "North America",
+          "NOK": 148705101627,
+          "USD": 13966198791
+        }
+      ]
+    }
   },
   {
     "date": "2023-12-31",
     "file": "/holdings/2023-12-31-b47efefbc3fb88df.json",
-    "count": 897
+    "count": 897,
+    "finance": {
+      "market": {
+        "NOK": 301128400176,
+        "USD": 29651171281
+      },
+      "areas": [
+        {
+          "country": "Japan",
+          "region": "Asia",
+          "NOK": 8003402704,
+          "USD": 788070020
+        },
+        {
+          "country": "Belgium",
+          "region": "Europe",
+          "NOK": 355656665,
+          "USD": 35020399
+        },
+        {
+          "country": "Czech Republic",
+          "region": "Europe",
+          "NOK": 2463293209,
+          "USD": 242552774
+        },
+        {
+          "country": "France",
+          "region": "Europe",
+          "NOK": 46971266420,
+          "USD": 4625113623
+        },
+        {
+          "country": "Germany",
+          "region": "Europe",
+          "NOK": 16006833725,
+          "USD": 1576142829
+        },
+        {
+          "country": "Hungary",
+          "region": "Europe",
+          "NOK": 1085456240,
+          "USD": 106881479
+        },
+        {
+          "country": "Italy",
+          "region": "Europe",
+          "NOK": 2826739667,
+          "USD": 278340210
+        },
+        {
+          "country": "Netherlands",
+          "region": "Europe",
+          "NOK": 3633607693,
+          "USD": 357789979
+        },
+        {
+          "country": "Poland",
+          "region": "Europe",
+          "NOK": 2181505531,
+          "USD": 214806023
+        },
+        {
+          "country": "Spain",
+          "region": "Europe",
+          "NOK": 3235361173,
+          "USD": 318575891
+        },
+        {
+          "country": "Sweden",
+          "region": "Europe",
+          "NOK": 545108434,
+          "USD": 53675122
+        },
+        {
+          "country": "Switzerland",
+          "region": "Europe",
+          "NOK": 10979779178,
+          "USD": 1081144498
+        },
+        {
+          "country": "United Kingdom",
+          "region": "Europe",
+          "NOK": 56348705801,
+          "USD": 5548480735
+        },
+        {
+          "country": "United States",
+          "region": "North America",
+          "NOK": 145904658623,
+          "USD": 14366775173
+        }
+      ]
+    }
   },
   {
     "date": "2022-12-31",
     "file": "/holdings/2022-12-31-7faa1c4d9ccbb00b.json",
-    "count": 890
+    "count": 890,
+    "finance": {
+      "market": {
+        "NOK": 330300003726,
+        "USD": 33529591283
+      },
+      "areas": [
+        {
+          "country": "Japan",
+          "region": "Asia",
+          "NOK": 7996962600,
+          "USD": 811791960
+        },
+        {
+          "country": "Belgium",
+          "region": "Europe",
+          "NOK": 343551666,
+          "USD": 34874801
+        },
+        {
+          "country": "Czech Republic",
+          "region": "Europe",
+          "NOK": 2401967607,
+          "USD": 243829825
+        },
+        {
+          "country": "France",
+          "region": "Europe",
+          "NOK": 54357259162,
+          "USD": 5517943271
+        },
+        {
+          "country": "Germany",
+          "region": "Europe",
+          "NOK": 16292505767,
+          "USD": 1653893591
+        },
+        {
+          "country": "Hungary",
+          "region": "Europe",
+          "NOK": 988208011,
+          "USD": 100315502
+        },
+        {
+          "country": "Italy",
+          "region": "Europe",
+          "NOK": 2577860537,
+          "USD": 261685163
+        },
+        {
+          "country": "Netherlands",
+          "region": "Europe",
+          "NOK": 3129716175,
+          "USD": 317705428
+        },
+        {
+          "country": "Poland",
+          "region": "Europe",
+          "NOK": 1930472616,
+          "USD": 195967172
+        },
+        {
+          "country": "Spain",
+          "region": "Europe",
+          "NOK": 3094955431,
+          "USD": 314176777
+        },
+        {
+          "country": "Sweden",
+          "region": "Europe",
+          "NOK": 551694546,
+          "USD": 56003913
+        },
+        {
+          "country": "Switzerland",
+          "region": "Europe",
+          "NOK": 11300120807,
+          "USD": 1147103929
+        },
+        {
+          "country": "United Kingdom",
+          "region": "Europe",
+          "NOK": 53947997757,
+          "USD": 5476398108
+        },
+        {
+          "country": "United States",
+          "region": "North America",
+          "NOK": 170818672969,
+          "USD": 17340236826
+        }
+      ]
+    }
   },
   {
     "date": "2021-12-31",
     "file": "/holdings/2021-12-31-5d500f9e5ed826d9.json",
-    "count": 885
+    "count": 885,
+    "finance": {
+      "market": {
+        "NOK": 311538276218,
+        "USD": 35328609394
+      },
+      "areas": [
+        {
+          "country": "Japan",
+          "region": "Asia",
+          "NOK": 8025132211,
+          "USD": 910054343
+        },
+        {
+          "country": "Belgium",
+          "region": "Europe",
+          "NOK": 271834682,
+          "USD": 30826200
+        },
+        {
+          "country": "Czech Republic",
+          "region": "Europe",
+          "NOK": 1966989933,
+          "USD": 223057725
+        },
+        {
+          "country": "France",
+          "region": "Europe",
+          "NOK": 53380530634,
+          "USD": 6053381109
+        },
+        {
+          "country": "Germany",
+          "region": "Europe",
+          "NOK": 12126026065,
+          "USD": 1375097929
+        },
+        {
+          "country": "Hungary",
+          "region": "Europe",
+          "NOK": 944442351,
+          "USD": 107100275
+        },
+        {
+          "country": "Italy",
+          "region": "Europe",
+          "NOK": 2560184430,
+          "USD": 290326302
+        },
+        {
+          "country": "Netherlands",
+          "region": "Europe",
+          "NOK": 3101143169,
+          "USD": 351671316
+        },
+        {
+          "country": "Poland",
+          "region": "Europe",
+          "NOK": 1842704110,
+          "USD": 208963645
+        },
+        {
+          "country": "Spain",
+          "region": "Europe",
+          "NOK": 3416793487,
+          "USD": 387466234
+        },
+        {
+          "country": "Sweden",
+          "region": "Europe",
+          "NOK": 625296490,
+          "USD": 70908961
+        },
+        {
+          "country": "Switzerland",
+          "region": "Europe",
+          "NOK": 11152236697,
+          "USD": 1264669687
+        },
+        {
+          "country": "United Kingdom",
+          "region": "Europe",
+          "NOK": 55338372827,
+          "USD": 6275401475
+        },
+        {
+          "country": "United States",
+          "region": "North America",
+          "NOK": 155383000000,
+          "USD": 17620488061
+        }
+      ]
+    }
   },
   {
     "date": "2020-12-31",
     "file": "/holdings/2020-12-31-39aeed414bf0a54f.json",
-    "count": 866
+    "count": 866,
+    "finance": {
+      "market": {
+        "NOK": 273109185058,
+        "USD": 31898012142
+      },
+      "areas": [
+        {
+          "country": "Japan",
+          "region": "Asia",
+          "NOK": 8863244039,
+          "USD": 1035189885
+        },
+        {
+          "country": "Belgium",
+          "region": "Europe",
+          "NOK": 234517514,
+          "USD": 27390666
+        },
+        {
+          "country": "Czech Republic",
+          "region": "Europe",
+          "NOK": 1670450003,
+          "USD": 195101584
+        },
+        {
+          "country": "France",
+          "region": "Europe",
+          "NOK": 52756694277,
+          "USD": 6161761547
+        },
+        {
+          "country": "Germany",
+          "region": "Europe",
+          "NOK": 10849139101,
+          "USD": 1267134134
+        },
+        {
+          "country": "Hungary",
+          "region": "Europe",
+          "NOK": 912484248,
+          "USD": 106574349
+        },
+        {
+          "country": "Italy",
+          "region": "Europe",
+          "NOK": 1675722269,
+          "USD": 195717362
+        },
+        {
+          "country": "Netherlands",
+          "region": "Europe",
+          "NOK": 2681760901,
+          "USD": 313218473
+        },
+        {
+          "country": "Poland",
+          "region": "Europe",
+          "NOK": 1655577367,
+          "USD": 193364522
+        },
+        {
+          "country": "Spain",
+          "region": "Europe",
+          "NOK": 3030426865,
+          "USD": 353941201
+        },
+        {
+          "country": "Sweden",
+          "region": "Europe",
+          "NOK": 598975250,
+          "USD": 69957807
+        },
+        {
+          "country": "Switzerland",
+          "region": "Europe",
+          "NOK": 10621334033,
+          "USD": 1240527454
+        },
+        {
+          "country": "United Kingdom",
+          "region": "Europe",
+          "NOK": 49274703515,
+          "USD": 5755079569
+        },
+        {
+          "country": "United States",
+          "region": "North America",
+          "NOK": 127682000000,
+          "USD": 14912714869
+        }
+      ]
+    }
   },
   {
     "date": "2019-12-31",
     "file": "/holdings/2019-12-31-61d2aa319d76b819.json",
-    "count": 737
+    "count": 737,
+    "finance": {
+      "market": {
+        "NOK": 273013675752,
+        "USD": 31069119724
+      },
+      "areas": [
+        {
+          "country": "Japan",
+          "region": "Asia",
+          "NOK": 3782605203,
+          "USD": 430462736
+        },
+        {
+          "country": "Belgium",
+          "region": "Europe",
+          "NOK": 206553550,
+          "USD": 23505918
+        },
+        {
+          "country": "Czech Republic",
+          "region": "Europe",
+          "NOK": 1555169879,
+          "USD": 176979263
+        },
+        {
+          "country": "France",
+          "region": "Europe",
+          "NOK": 48960564788,
+          "USD": 5571741580
+        },
+        {
+          "country": "Germany",
+          "region": "Europe",
+          "NOK": 9235719323,
+          "USD": 1051030387
+        },
+        {
+          "country": "Hungary",
+          "region": "Europe",
+          "NOK": 830228354,
+          "USD": 94480484
+        },
+        {
+          "country": "Italy",
+          "region": "Europe",
+          "NOK": 1508427357,
+          "USD": 171659936
+        },
+        {
+          "country": "Netherlands",
+          "region": "Europe",
+          "NOK": 2456587185,
+          "USD": 279561092
+        },
+        {
+          "country": "Poland",
+          "region": "Europe",
+          "NOK": 1506354921,
+          "USD": 171424092
+        },
+        {
+          "country": "Spain",
+          "region": "Europe",
+          "NOK": 2679622762,
+          "USD": 304942674
+        },
+        {
+          "country": "Sweden",
+          "region": "Europe",
+          "NOK": 511624144,
+          "USD": 58223134
+        },
+        {
+          "country": "Switzerland",
+          "region": "Europe",
+          "NOK": 9460459975,
+          "USD": 1076606008
+        },
+        {
+          "country": "United Kingdom",
+          "region": "Europe",
+          "NOK": 56905456483,
+          "USD": 6475875011
+        },
+        {
+          "country": "United States",
+          "region": "North America",
+          "NOK": 124939000000,
+          "USD": 14218140455
+        }
+      ]
+    }
   },
   {
     "date": "2018-12-31",
     "file": "/holdings/2018-12-31-ba963079cbb33924.json",
-    "count": 738
+    "count": 738,
+    "finance": {
+      "market": {
+        "NOK": 246013136841,
+        "USD": 28410772055
+      },
+      "areas": [
+        {
+          "country": "Japan",
+          "region": "Asia",
+          "NOK": 3720700940,
+          "USD": 429684315
+        },
+        {
+          "country": "Belgium",
+          "region": "Europe",
+          "NOK": 177414072,
+          "USD": 20488624
+        },
+        {
+          "country": "Czech Republic",
+          "region": "Europe",
+          "NOK": 1496831251,
+          "USD": 172861222
+        },
+        {
+          "country": "France",
+          "region": "Europe",
+          "NOK": 40606981671,
+          "USD": 4689488191
+        },
+        {
+          "country": "Germany",
+          "region": "Europe",
+          "NOK": 7714306796,
+          "USD": 890884994
+        },
+        {
+          "country": "Hungary",
+          "region": "Europe",
+          "NOK": 769701275,
+          "USD": 88888780
+        },
+        {
+          "country": "Italy",
+          "region": "Europe",
+          "NOK": 1331349377,
+          "USD": 153750585
+        },
+        {
+          "country": "Netherlands",
+          "region": "Europe",
+          "NOK": 2837640156,
+          "USD": 327704238
+        },
+        {
+          "country": "Poland",
+          "region": "Europe",
+          "NOK": 1433452234,
+          "USD": 165541910
+        },
+        {
+          "country": "Spain",
+          "region": "Europe",
+          "NOK": 2090389308,
+          "USD": 241408141
+        },
+        {
+          "country": "Sweden",
+          "region": "Europe",
+          "NOK": 480928255,
+          "USD": 55539892
+        },
+        {
+          "country": "Switzerland",
+          "region": "Europe",
+          "NOK": 9059423999,
+          "USD": 1046225553
+        },
+        {
+          "country": "United Kingdom",
+          "region": "Europe",
+          "NOK": 56406285559,
+          "USD": 6514067265
+        },
+        {
+          "country": "United States",
+          "region": "North America",
+          "NOK": 115693000000,
+          "USD": 13360786455
+        }
+      ]
+    }
   },
   {
     "date": "2017-12-31",
     "file": "/holdings/2017-12-31-2c0c5abc8380381f.json",
-    "count": 742
+    "count": 742,
+    "finance": {
+      "market": {
+        "NOK": 218643411780,
+        "USD": 26731147558
+      },
+      "areas": [
+        {
+          "country": "Japan",
+          "region": "Asia",
+          "NOK": 3484729579,
+          "USD": 426039915
+        },
+        {
+          "country": "Belgium",
+          "region": "Europe",
+          "NOK": 156963813,
+          "USD": 19190255
+        },
+        {
+          "country": "Czech Republic",
+          "region": "Europe",
+          "NOK": 1247992794,
+          "USD": 152578480
+        },
+        {
+          "country": "France",
+          "region": "Europe",
+          "NOK": 36568411703,
+          "USD": 4470821239
+        },
+        {
+          "country": "Germany",
+          "region": "Europe",
+          "NOK": 7029754158,
+          "USD": 859451443
+        },
+        {
+          "country": "Hungary",
+          "region": "Europe",
+          "NOK": 708272857,
+          "USD": 86592805
+        },
+        {
+          "country": "Italy",
+          "region": "Europe",
+          "NOK": 1221729319,
+          "USD": 149367532
+        },
+        {
+          "country": "Netherlands",
+          "region": "Europe",
+          "NOK": 2608395883,
+          "USD": 318900143
+        },
+        {
+          "country": "Poland",
+          "region": "Europe",
+          "NOK": 1837206697,
+          "USD": 224615244
+        },
+        {
+          "country": "Spain",
+          "region": "Europe",
+          "NOK": 2035096030,
+          "USD": 248809017
+        },
+        {
+          "country": "Sweden",
+          "region": "Europe",
+          "NOK": 472326302,
+          "USD": 57746190
+        },
+        {
+          "country": "Switzerland",
+          "region": "Europe",
+          "NOK": 8506873377,
+          "USD": 1040042714
+        },
+        {
+          "country": "United Kingdom",
+          "region": "Europe",
+          "NOK": 51130769761,
+          "USD": 6251202083
+        },
+        {
+          "country": "United States",
+          "region": "North America",
+          "NOK": 100151000000,
+          "USD": 12244430513
+        }
+      ]
+    }
   },
   {
     "date": "2016-12-31",
     "file": "/holdings/2016-12-31-84254378519621c9.json",
-    "count": 743
+    "count": 743,
+    "finance": {
+      "market": {
+        "NOK": 190669842771,
+        "USD": 22151079007
+      },
+      "areas": [
+        {
+          "country": "Belgium",
+          "region": "Europe",
+          "NOK": 132056404,
+          "USD": 15341660
+        },
+        {
+          "country": "Czech Republic",
+          "region": "Europe",
+          "NOK": 1294469846,
+          "USD": 150385102
+        },
+        {
+          "country": "France",
+          "region": "Europe",
+          "NOK": 28109597784,
+          "USD": 3265634000
+        },
+        {
+          "country": "Germany",
+          "region": "Europe",
+          "NOK": 5649707102,
+          "USD": 656355020
+        },
+        {
+          "country": "Hungary",
+          "region": "Europe",
+          "NOK": 611671084,
+          "USD": 71060920
+        },
+        {
+          "country": "Italy",
+          "region": "Europe",
+          "NOK": 1177245003,
+          "USD": 136766500
+        },
+        {
+          "country": "Netherlands",
+          "region": "Europe",
+          "NOK": 2255908396,
+          "USD": 262080277
+        },
+        {
+          "country": "Poland",
+          "region": "Europe",
+          "NOK": 1699236548,
+          "USD": 197408895
+        },
+        {
+          "country": "Spain",
+          "region": "Europe",
+          "NOK": 1753789857,
+          "USD": 203746629
+        },
+        {
+          "country": "Sweden",
+          "region": "Europe",
+          "NOK": 470568969,
+          "USD": 54668375
+        },
+        {
+          "country": "Switzerland",
+          "region": "Europe",
+          "NOK": 8653262749,
+          "USD": 1005293255
+        },
+        {
+          "country": "United Kingdom",
+          "region": "Europe",
+          "NOK": 42870714846,
+          "USD": 4980507551
+        },
+        {
+          "country": "United States",
+          "region": "North America",
+          "NOK": 93762120980,
+          "USD": 10892819334
+        }
+      ]
+    }
   },
   {
     "date": "2015-12-31",
     "file": "/holdings/2015-12-31-e6b099104dc9c707.json",
-    "count": 769
+    "count": 769,
+    "finance": {
+      "market": {
+        "NOK": 181140779861,
+        "USD": 20464762987
+      },
+      "areas": [
+        {
+          "country": "Belgium",
+          "region": "Europe",
+          "NOK": 131356625,
+          "USD": 14840293
+        },
+        {
+          "country": "Czech Republic",
+          "region": "Europe",
+          "NOK": 940083784,
+          "USD": 106207955
+        },
+        {
+          "country": "France",
+          "region": "Europe",
+          "NOK": 19830304847,
+          "USD": 2240370661
+        },
+        {
+          "country": "Germany",
+          "region": "Europe",
+          "NOK": 6058469650,
+          "USD": 684468431
+        },
+        {
+          "country": "Hungary",
+          "region": "Europe",
+          "NOK": 549370552,
+          "USD": 62066301
+        },
+        {
+          "country": "Italy",
+          "region": "Europe",
+          "NOK": 1166992843,
+          "USD": 131843486
+        },
+        {
+          "country": "Netherlands",
+          "region": "Europe",
+          "NOK": 1662657109,
+          "USD": 187842206
+        },
+        {
+          "country": "Poland",
+          "region": "Europe",
+          "NOK": 1641102986,
+          "USD": 185407083
+        },
+        {
+          "country": "Spain",
+          "region": "Europe",
+          "NOK": 1922908820,
+          "USD": 217244694
+        },
+        {
+          "country": "Sweden",
+          "region": "Europe",
+          "NOK": 490191496,
+          "USD": 55380422
+        },
+        {
+          "country": "Switzerland",
+          "region": "Europe",
+          "NOK": 9018514753,
+          "USD": 1018885792
+        },
+        {
+          "country": "United Kingdom",
+          "region": "Europe",
+          "NOK": 47987293540,
+          "USD": 5421466052
+        },
+        {
+          "country": "United States",
+          "region": "North America",
+          "NOK": 88627986393,
+          "USD": 10012934343
+        }
+      ]
+    }
   },
   {
     "date": "2014-12-31",
     "file": "/holdings/2014-12-31-c3d9421a4fb689c4.json",
-    "count": 466
+    "count": 466,
+    "finance": {
+      "market": {
+        "NOK": 107636752265,
+        "USD": 14356256679
+      },
+      "areas": [
+        {
+          "country": "Belgium",
+          "region": "Europe",
+          "NOK": 135496718,
+          "USD": 18072133
+        },
+        {
+          "country": "Czech Republic",
+          "region": "Europe",
+          "NOK": 864014434,
+          "USD": 115239569
+        },
+        {
+          "country": "France",
+          "region": "Europe",
+          "NOK": 17121433820,
+          "USD": 2283603820
+        },
+        {
+          "country": "Germany",
+          "region": "Europe",
+          "NOK": 5706633334,
+          "USD": 761133081
+        },
+        {
+          "country": "Hungary",
+          "region": "Europe",
+          "NOK": 512569822,
+          "USD": 68364975
+        },
+        {
+          "country": "Italy",
+          "region": "Europe",
+          "NOK": 1117402211,
+          "USD": 149035646
+        },
+        {
+          "country": "Netherlands",
+          "region": "Europe",
+          "NOK": 1546846579,
+          "USD": 206313606
+        },
+        {
+          "country": "Poland",
+          "region": "Europe",
+          "NOK": 1269541849,
+          "USD": 169327560
+        },
+        {
+          "country": "Spain",
+          "region": "Europe",
+          "NOK": 1810708609,
+          "USD": 241506707
+        },
+        {
+          "country": "Sweden",
+          "region": "Europe",
+          "NOK": 415849885,
+          "USD": 55464770
+        },
+        {
+          "country": "Switzerland",
+          "region": "Europe",
+          "NOK": 7686540167,
+          "USD": 1025206923
+        },
+        {
+          "country": "United Kingdom",
+          "region": "Europe",
+          "NOK": 30544985165,
+          "USD": 4073995527
+        },
+        {
+          "country": "United States",
+          "region": "North America",
+          "NOK": 37711319819,
+          "USD": 5029819050
+        }
+      ]
+    }
   },
   {
     "date": "2013-12-31",
     "file": "/holdings/2013-12-31-890328ce1046a1ce.json",
-    "count": 329
+    "count": 329,
+    "finance": {
+      "market": {
+        "NOK": 51794165765,
+        "USD": 8537241858
+      },
+      "areas": [
+        {
+          "country": "Belgium",
+          "region": "Europe",
+          "NOK": 47637962,
+          "USD": 7852174
+        },
+        {
+          "country": "Czech Republic",
+          "region": "Europe",
+          "NOK": 573986541,
+          "USD": 94610307
+        },
+        {
+          "country": "France",
+          "region": "Europe",
+          "NOK": 11720800781,
+          "USD": 1931941746
+        },
+        {
+          "country": "Germany",
+          "region": "Europe",
+          "NOK": 3976099397,
+          "USD": 655381194
+        },
+        {
+          "country": "Hungary",
+          "region": "Europe",
+          "NOK": 390790515,
+          "USD": 64414072
+        },
+        {
+          "country": "Italy",
+          "region": "Europe",
+          "NOK": 825830191,
+          "USD": 136121742
+        },
+        {
+          "country": "Netherlands",
+          "region": "Europe",
+          "NOK": 884656210,
+          "USD": 145818046
+        },
+        {
+          "country": "Poland",
+          "region": "Europe",
+          "NOK": 922251385,
+          "USD": 152014865
+        },
+        {
+          "country": "Spain",
+          "region": "Europe",
+          "NOK": 924632627,
+          "USD": 152407366
+        },
+        {
+          "country": "Sweden",
+          "region": "Europe",
+          "NOK": 316240877,
+          "USD": 52126042
+        },
+        {
+          "country": "Switzerland",
+          "region": "Europe",
+          "NOK": 7003772567,
+          "USD": 1154433119
+        },
+        {
+          "country": "United Kingdom",
+          "region": "Europe",
+          "NOK": 13761478824,
+          "USD": 2268307083
+        },
+        {
+          "country": "United States",
+          "region": "North America",
+          "NOK": 9635566457,
+          "USD": 1588232189
+        }
+      ]
+    }
   },
   {
     "date": "2012-12-31",
     "file": "/holdings/2012-12-31-8fc250853a052d89.json",
-    "count": 127
+    "count": 127,
+    "finance": {
+      "market": {
+        "NOK": 25123251054,
+        "USD": 4514307723
+      },
+      "areas": [
+        {
+          "country": "France",
+          "region": "Europe",
+          "NOK": 8280246412,
+          "USD": 1487540675
+        },
+        {
+          "country": "Switzerland",
+          "region": "Europe",
+          "NOK": 6080000000,
+          "USD": 1092267893
+        },
+        {
+          "country": "United Kingdom",
+          "region": "Europe",
+          "NOK": 7689000000,
+          "USD": 1381323656
+        }
+      ]
+    }
   },
   {
     "date": "2011-12-31",
     "file": "/holdings/2011-12-31-bbc448d8e1e8a947.json",
-    "count": 120
+    "count": 120,
+    "finance": {
+      "market": {
+        "NOK": 11128871669,
+        "USD": 1864772940
+      },
+      "areas": [
+        {
+          "country": "France",
+          "region": "Europe",
+          "NOK": 6608000000,
+          "USD": 1102674921
+        },
+        {
+          "country": "United Kingdom",
+          "region": "Europe",
+          "NOK": 4415000000,
+          "USD": 736729688
+        }
+      ]
+    }
   }
 ]

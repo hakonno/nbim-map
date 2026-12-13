@@ -280,13 +280,33 @@ test("search shows its disclosure, first listing and portfolio scope", async ({
 }) => {
   await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
   await page.goto("/?date=2026-06-30");
-  await page.locator(".value summary").click();
-  await expect(page.locator(".value summary")).toContainText("371.2bn");
-  await expect(page.locator(".value dd")).toHaveText([
-    "NOK 366.48bn",
-    "NOK 4.72bn",
+  await expect(page.locator(".value")).toContainText("372.81bn");
+  await page.locator(".value").click();
+  const report = page.getByRole("dialog");
+  await expect(report.locator("dd")).toHaveText([
+    "366.48bn",
+    "4.72bn",
+    "371.2bn",
+    "+1.6bn",
   ]);
-  await page.locator(".value summary").click();
+  await expect(report.locator(".change")).toContainText("+428.34m");
+  await expect(report).toContainText("84.1%");
+  await expect(report).toContainText(
+    "1,624 mapped properties compared with 1,388",
+  );
+  const csv = await page.request.get("/portfolio.csv");
+  expect(await csv.text()).toContain(
+    "2026-06-30,market,,,372805033083,37674198685,,",
+  );
+  await expect(report.locator("tbody tr").first()).toContainText("43.9%");
+  await report.getByLabel("Currency").selectOption("USD");
+  await expect(report.locator(".market")).toHaveText("USD 37.67bn");
+  await report.getByLabel("Group values by").selectOption("region");
+  await expect(report.locator("tbody tr")).toHaveCount(4);
+  await report.getByLabel("Value date").selectOption({ label: "31 Dec 2011" });
+  await expect(report.locator(".market")).toHaveText("USD 1.86bn");
+  await expect(report.locator(".change")).toHaveCount(0);
+  await report.getByLabel("Close report").click();
   const search = page.getByLabel("Search holdings");
   await search.fill("1 Heddon Street");
   await expect(page.locator("#search-scope")).toContainText("30 Jun 2026");
