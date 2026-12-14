@@ -431,6 +431,45 @@ test("stepping into an absent period keeps the history but hides the stake", asy
   await expect(page.locator(".ownership")).toContainText("50%");
 });
 
+test("country values follow currency and sort independently of counts", async ({
+  page,
+}) => {
+  await page.goto("/?date=2026-06-30");
+  await mobileTab(page, "Properties");
+  const rows = page.locator(".country.row");
+  await expect(rows.first()).toContainText("162.88bn");
+  const value = page.locator(".country-sort button").first();
+  await value.click();
+  await expect(rows.nth(4)).toContainText("Switzerland");
+  await value.click();
+  await expect(rows.first()).toContainText("Belgium");
+  await page.getByLabel("Display currency").selectOption("USD");
+  await expect(value).toContainText("USD");
+  await expect(rows.first()).not.toContainText("378.51m");
+  await page.locator(".country-sort button").last().click();
+  await expect(rows.first()).toContainText("United States");
+  await expect(rows.last()).toContainText("Switzerland");
+  expect(
+    await rows.evaluateAll((els) =>
+      els.every((el) => el.scrollWidth <= el.clientWidth),
+    ),
+  ).toBeTruthy();
+});
+
+test("filter totals count unique properties across disclosures", async ({
+  page,
+}) => {
+  await page.goto("/?date=2026-06-30");
+  await mobileTab(page, "Properties");
+  await page.getByLabel("Search all disclosures").click();
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  for (const label of ["Country", "Property type", "Ownership"]) {
+    await expect(
+      page.getByLabel(label, { exact: true }).locator("option").first(),
+    ).toContainText("(1,823)");
+  }
+});
+
 test("stake counts follow other filters and remain usable after scrolling", async ({
   page,
 }) => {
@@ -439,6 +478,12 @@ test("stake counts follow other filters and remain usable after scrolling", asyn
   await mobileTab(page, "Properties");
   await page.getByRole("button", { name: "Filters", exact: true }).click();
   const select = page.getByLabel("Ownership", { exact: true });
+  const countries = page
+    .getByLabel("Country", { exact: true })
+    .locator("option");
+  const types = page.getByLabel("Property type").locator("option");
+  await expect(countries.first()).toHaveText("All countries (1,624)");
+  await expect(types.first()).toHaveText("All types (1,624)");
   const choices = select.locator("option");
   await expect(choices).toHaveText([
     "All stakes (1,624)",
@@ -460,6 +505,10 @@ test("stake counts follow other filters and remain usable after scrolling", asyn
   await panel.evaluate((el) => (el.scrollTop = el.scrollHeight));
   await expect(select).toBeInViewport({ ratio: 0.95 });
   await select.selectOption("full");
+  await expect(countries.filter({ hasText: "United Kingdom" })).toContainText(
+    "(4)",
+  );
+  await expect(types.filter({ hasText: "Office" })).toHaveText("Office (4)");
   await expect(page.locator(".property")).toHaveCount(4);
   await expect(page.locator(".property").first()).toBeInViewport();
   await select.selectOption("");

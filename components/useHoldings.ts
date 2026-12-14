@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { AtlasBounds as Bounds } from "./AtlasMap";
 import { type Holding, type SearchPoint, nameOf } from "@/lib/atlas";
-import { stakeOptions, type Stake } from "@/lib/stakes";
+import { stakeOptions, stakeOf, type Stake } from "@/lib/stakes";
 
 const normalize = (s: string) =>
   s
@@ -34,20 +34,59 @@ export function useHoldings(
     () => Array.from(new Set(options?.map((p) => p.sector))).sort(),
     [options],
   );
-  const matches = useMemo(() => {
+  const searched = useMemo(() => {
     const tokens = normalize(query.trim()).split(/\s+/);
     return (pool ?? []).filter(
       (p) =>
-        (!country || country === p.country) &&
-        (!sector || sector === p.sector) &&
-        (!query ||
-          tokens.every((t) =>
-            normalize(
-              [p.address, p.country, p.partner, p.sector].join(" "),
-            ).includes(t),
-          )),
+        !query ||
+        tokens.every((t) =>
+          normalize(
+            [p.address, p.country, p.partner, p.sector].join(" "),
+          ).includes(t),
+        ),
     );
-  }, [pool, country, sector, query]);
+  }, [pool, query]);
+  const matches = useMemo(
+    () =>
+      searched.filter(
+        (p) =>
+          (!country || country === p.country) &&
+          (!sector || sector === p.sector),
+      ),
+    [searched, country, sector],
+  );
+  const facets = useMemo(() => {
+    // Ignore each picker's own selection. Keep the newest matching version
+    // per property and option before applying the viewport, as in stakeOptions.
+    const totals = (
+      field: "country" | "sector",
+      other: "country" | "sector",
+      selected: string,
+    ) => {
+      const groups = new Map<string, Set<string>>();
+      const counts = new Map<string, number>();
+      for (const p of searched) {
+        if (
+          (selected && p[other] !== selected) ||
+          (stake && stakeOf(p) !== stake)
+        )
+          continue;
+        for (const key of ["", p[field]]) {
+          const seen = groups.get(key) ?? new Set<string>();
+          if (seen.has(p.id)) continue;
+          seen.add(p.id);
+          groups.set(key, seen);
+          if (!bounds || contains(bounds, p))
+            counts.set(key, (counts.get(key) ?? 0) + 1);
+        }
+      }
+      return counts;
+    };
+    return {
+      country: totals("country", "sector", sector),
+      sector: totals("sector", "country", country),
+    };
+  }, [searched, country, sector, stake, bounds]);
   const choices = useMemo(() => stakeOptions(matches), [matches]);
   const filtered = useMemo(
     () =>
@@ -93,5 +132,14 @@ export function useHoldings(
       })),
     [choices, bounds],
   );
-  return { countries, sectors, filtered, visible, points, ranking, counts };
+  return {
+    countries,
+    sectors,
+    filtered,
+    visible,
+    points,
+    ranking,
+    counts,
+    facets,
+  };
 }

@@ -235,13 +235,21 @@ export default function Atlas() {
     : mode === "removed"
       ? previous?.points
       : snapshot?.points;
-  const { countries, sectors, filtered, visible, points, ranking, counts } =
-    useHoldings(
-      pool,
-      options,
-      { country, sector, stake, query },
-      local && !failed ? bounds : null,
-    );
+  const {
+    countries,
+    sectors,
+    filtered,
+    visible,
+    points,
+    ranking,
+    counts,
+    facets,
+  } = useHoldings(
+    pool,
+    options,
+    { country, sector, stake, query },
+    local && !failed ? bounds : null,
+  );
   const vicinity = useMemo(
     () => (position && local && !failed ? proximity(position, filtered) : null),
     [position, local, failed, filtered],
@@ -867,6 +875,7 @@ export default function Atlas() {
                   countries={countries}
                   sectors={sectors}
                   choices={counts}
+                  facets={facets}
                 />
                 {/* Keep rows mounted during a date change. Removing them even
                     briefly collapses the panel and resets its scroll position. */}
@@ -878,6 +887,8 @@ export default function Atlas() {
                     distances={vicinity?.distances}
                     country={country}
                     ranking={ranking}
+                    currency={currency}
+                    date={compare ? releases[index].date : snapshot.date}
                     allDates={allDates}
                     loading={allDates && !archive}
                     series={series}
