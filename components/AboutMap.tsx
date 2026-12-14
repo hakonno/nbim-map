@@ -24,9 +24,9 @@ export function AboutMap({
         </button>
       </div>
       <p>
-        Explore properties Norway’s oil fund owns around the world. This
-        independent map uses reports from Norges Bank Investment Management
-        (NBIM).
+        Explore properties Norway’s oil fund owns around the world. This is an
+        independent, unofficial map based on reports from Norges Bank Investment
+        Management (NBIM).
       </p>
       <h3>What does a 50% stake mean?</h3>
       <p>

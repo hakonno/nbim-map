@@ -1,6 +1,6 @@
 # NBIM Real Estate Map
 
-Explore the unlisted real estate holdings of Norway’s sovereign wealth fund. Search for a building, check the fund’s stake over time or compare two [NBIM disclosures](https://www.nbim.no/en/investments/all-investments/). This independent project is not affiliated with NBIM.
+Explore the unlisted real estate holdings of Norway’s sovereign wealth fund. Search for a building, check the fund’s stake over time or compare two [NBIM disclosures](https://www.nbim.no/en/investments/all-investments/). This unofficial project is independent of NBIM.
 
 [Contributing](CONTRIBUTING.md) · [Data guide](docs/data.md) · [NBIM fields and financial measures](docs/nbim-fields.md) · [Software license](LICENSE)
 
