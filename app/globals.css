@@ -88,6 +88,7 @@ header {
 }
 .brand {
   font-size: 18px;
+  line-height: 1.2;
   letter-spacing: -0.65px;
   font-weight: 750;
   gap: 5px;
@@ -96,7 +97,15 @@ header {
 .brand strong {
   font-weight: 480;
 }
-.brand span {
+.brand-note {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: normal;
+}
+.brand-icon {
   display: grid;
   place-items: center;
   border-radius: 10px;
@@ -769,7 +778,10 @@ dialog::backdrop {
   .brand {
     font-size: 16px;
   }
-  .brand span {
+  .brand-note {
+    display: none;
+  }
+  .brand-icon {
     background: var(--ink);
     color: white;
     width: 30px;
@@ -825,7 +837,7 @@ dialog::backdrop {
       font-size: 0;
       gap: 0;
     }
-    header .brand span {
+    header .brand-icon {
       margin: 0;
     }
     .mobile-date .disclosure-step {
