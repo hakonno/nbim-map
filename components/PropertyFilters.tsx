@@ -22,6 +22,7 @@ export function PropertyFilters({
   countries,
   sectors,
   choices,
+  facets,
 }: {
   compare: boolean;
   query: string;
@@ -40,6 +41,7 @@ export function PropertyFilters({
   searchDates: (value: string) => void;
   countries: string[];
   sectors: string[];
+  facets: Record<"country" | "sector", Map<string, number>>;
   choices: { value: Stake; label: string; total: number }[];
 }) {
   const filtersRef = useRef<HTMLDivElement>(null);
@@ -116,10 +118,12 @@ export function PropertyFilters({
                 if (e.target.value) metric("filter_used");
               }}
             >
-              <option value="">All countries</option>
+              <option value="">
+                All countries ({count(facets.country.get("") ?? 0)})
+              </option>
               {countries.map((c) => (
                 <option key={c} value={c}>
-                  {flag(c)} {c}
+                  {flag(c)} {c} ({count(facets.country.get(c) ?? 0)})
                 </option>
               ))}
             </select>
@@ -131,9 +135,13 @@ export function PropertyFilters({
                 if (e.target.value) metric("filter_used");
               }}
             >
-              <option value="">All types</option>
+              <option value="">
+                All types ({count(facets.sector.get("") ?? 0)})
+              </option>
               {sectors.map((c) => (
-                <option key={c}>{c}</option>
+                <option key={c} value={c}>
+                  {c} ({count(facets.sector.get(c) ?? 0)})
+                </option>
               ))}
             </select>
           </div>

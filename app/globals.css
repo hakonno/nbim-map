@@ -998,9 +998,29 @@ dialog::backdrop {
     display: none;
   }
 }
+.country-sort,
 .country.row {
   display: grid;
-  grid-template-columns: 1fr 28% 31px 15px;
+  grid-template-columns: 1fr 86px 14% 31px 15px;
+  column-gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.country-sort button {
+  justify-content: end;
+  min-height: 30px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.country-sort button:first-child { grid-column: 2; }
+.country-sort button:last-child { grid-column: 3 / -1; }
+.country-sort button[aria-pressed="true"],
+.country-sort button:hover { color: var(--sea); }
+.country.row small {
+  color: var(--muted);
+  font-size: 13px;
+  padding-right: 5px;
+}
+.country.row {
   text-align: right;
 }
 .country.row b {

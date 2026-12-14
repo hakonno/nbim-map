@@ -15,6 +15,9 @@ import {
   type Snapshot,
   type Mode,
 } from "@/lib/atlas";
+import { useState } from "react";
+import releases from "@/data/releases.json";
+import { allocations, amount, type Currency } from "@/lib/finance";
 import { PropertySummary } from "./PropertySummary";
 export function PropertyList({
   distances,
@@ -23,6 +26,8 @@ export function PropertyList({
   visible,
   country,
   ranking,
+  date,
+  currency,
   allDates,
   loading,
   series,
@@ -42,6 +47,8 @@ export function PropertyList({
   listActive: boolean;
   visible: SearchPoint[];
   country: string;
+  date: string;
+  currency: Currency;
   ranking: { name: string; n: number }[];
   allDates: boolean;
   loading: boolean;
@@ -57,6 +64,22 @@ export function PropertyList({
   onMore: () => void;
   onDirectory: () => void;
 }) {
+  const [sort, setSort] = useState<{ key: "value" | "n"; descending: boolean }>(
+    { key: "n", descending: true },
+  );
+  const values = allocations(
+    releases.find((r) => r.date === date)!,
+    currency,
+    "country",
+  );
+  const rows = ranking
+    .map((r) => ({ ...r, value: values.get(r.name) }))
+    .sort((a, b) => {
+      const x = a[sort.key],
+        y = b[sort.key];
+      if (x == null || y == null) return Number(x == null) - Number(y == null);
+      return sort.descending ? y - x : x - y;
+    });
   return (
     <>
       <div className="split results">
@@ -77,33 +100,59 @@ export function PropertyList({
         </button>
       </div>
       {!listActive ? (
-        ranking.map((r) => (
-          <button
-            className="country row"
-            key={r.name}
-            onClick={() => {
-              setCountry(r.name);
+        <>
+          <div className="country-sort">
+            {(["value", "n"] as const).map((key) => (
+              <button
+                key={key}
+                aria-pressed={sort.key === key}
+                onClick={() =>
+                  setSort({
+                    key,
+                    descending: key !== sort.key || !sort.descending,
+                  })
+                }
+              >
+                {key === "value" ? "Value (" + currency + ")" : "Properties"}
+                {key === sort.key && (sort.descending ? " ↓" : " ↑")}
+              </button>
+            ))}
+          </div>
+          {rows.map((r) => (
+            <button
+              className="country row"
+              key={r.name}
+              onClick={() => {
+                setCountry(r.name);
 
-              metric("filter_used");
-            }}
-          >
-            <b>
-              <span className="flag" aria-hidden="true">
-                {flag(r.name)}
+                metric("filter_used");
+              }}
+            >
+              <b>
+                <span className="flag" aria-hidden="true">
+                  {flag(r.name)}
+                </span>
+                {r.name}
+              </b>
+              <small>
+                {r.value == null ? (
+                  <span title="Not reported">–</span>
+                ) : (
+                  amount(r.value)
+                )}
+              </small>
+              <span>
+                <i
+                  style={{
+                    width: (100 * r.n) / ranking[0].n + "%",
+                  }}
+                />
               </span>
-              {r.name}
-            </b>
-            <span>
-              <i
-                style={{
-                  width: (100 * r.n) / ranking[0].n + "%",
-                }}
-              />
-            </span>
-            {count(r.n)}
-            <ChevronRight />
-          </button>
-        ))
+              {count(r.n)}
+              <ChevronRight />
+            </button>
+          ))}
+        </>
       ) : (
         <>
           {loading ? (
