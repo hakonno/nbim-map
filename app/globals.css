@@ -1325,6 +1325,19 @@ p + .value-row {
 }
 
 @media (max-width: 460px) {
+  .atlas > header {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  .mobile-date .disclosure-step {
+    width: 32px;
+  }
+  .mobile-date select {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 374px) {
   .atlas {
     grid-template-rows: auto minmax(0, 1fr) auto;
   }

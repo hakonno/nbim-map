@@ -7,7 +7,7 @@ export function Brand() {
       <span>
         NBIM <strong>Real Estate Map</strong>
         <span className="brand-note">Unofficial · Independent of NBIM</span>
-        <span className="brand-note brand-note-mobile">Real Estate Map · Unofficial</span>
+        <span className="brand-note brand-note-mobile">Real Estate · Unofficial</span>
       </span>
     </Link>
   );
