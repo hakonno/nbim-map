@@ -100,15 +100,14 @@ header {
   display: grid;
   place-items: center;
   border-radius: 10px;
-  background: var(--ink);
-  color: white;
-  width: 36px;
-  height: 36px;
+  background: url("/icon.png") center / contain no-repeat;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
   margin-right: 6px;
 }
 .brand svg {
-  width: 25px;
-  height: 25px;
+  display: none;
   stroke-width: 1.4;
 }
 nav {
@@ -771,10 +770,13 @@ dialog::backdrop {
     font-size: 16px;
   }
   .brand span {
+    background: var(--ink);
+    color: white;
     width: 30px;
     height: 30px;
   }
   .brand svg {
+    display: block;
     width: 21px;
     height: 21px;
   }
