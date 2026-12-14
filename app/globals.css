@@ -105,19 +105,16 @@ header {
   font-weight: 500;
   letter-spacing: normal;
 }
+.brand-note-mobile {
+  display: none;
+}
 .brand-icon {
-  display: grid;
-  place-items: center;
   border-radius: 10px;
   background: url("/icon.png") center / contain no-repeat;
   flex-shrink: 0;
   width: 40px;
   height: 40px;
   margin-right: 6px;
-}
-.brand svg {
-  display: none;
-  stroke-width: 1.4;
 }
 nav {
   height: 100%;
@@ -781,18 +778,16 @@ dialog::backdrop {
   .brand-note {
     display: none;
   }
+  .brand-note-mobile {
+    display: block;
+    margin-top: 2px;
+  }
   .brand-icon {
-    background: var(--ink);
-    color: white;
     width: 30px;
     height: 30px;
+    margin-right: 1px;
   }
-  .brand svg {
-    display: block;
-    width: 21px;
-    height: 21px;
-  }
-  header .brand strong,
+  .brand strong,
   .about span,
   header nav {
     display: none;
@@ -832,22 +827,6 @@ dialog::backdrop {
     color: var(--muted);
     opacity: 0.4;
   }
-  @media (max-width: 380px) {
-    header .brand {
-      font-size: 0;
-      gap: 0;
-    }
-    header .brand-icon {
-      margin: 0;
-    }
-    .mobile-date .disclosure-step {
-      width: 36px;
-    }
-    header {
-      gap: 2px;
-      padding: 0 8px;
-    }
-  }
   .mobile-date select {
     height: 44px;
     padding: 12px 6px 0;
@@ -857,6 +836,7 @@ dialog::backdrop {
   }
   .about {
     justify-content: center;
+    flex-shrink: 0;
     width: 44px;
     height: 44px;
   }
@@ -1313,7 +1293,7 @@ p + .value-row {
 @media (max-width: 820px) and (max-height: 500px),
   (any-pointer: coarse) and (max-width: 980px) and (max-height: 500px) {
   .atlas {
-    grid-template-rows: 42px minmax(0, 1fr) auto;
+    grid-template-rows: 45px minmax(0, 1fr) auto;
   }
   .mobile-nav button {
     flex-direction: row;
@@ -1341,6 +1321,30 @@ p + .value-row {
   }
   .canvas .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group {
     margin-bottom: 4px;
+  }
+}
+
+@media (max-width: 460px) {
+  .atlas {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .atlas > header {
+    display: grid;
+    grid-template-areas: "brand about" "date date";
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0;
+    padding-bottom: 4px;
+  }
+  .atlas > header .brand {
+    grid-area: brand;
+    justify-self: start;
+  }
+  .atlas > header .about {
+    grid-area: about;
+  }
+  .mobile-date {
+    grid-area: date;
+    justify-content: center;
   }
 }
 .workspace {
