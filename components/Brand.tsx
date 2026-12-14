@@ -1,12 +1,14 @@
 import Link from "next/link";
-import { Globe2 } from "lucide-react";
+
 export function Brand() {
   return (
     <Link prefetch={false} href="/" className="brand">
+      <span className="brand-icon" aria-hidden="true" />
       <span>
-        <Globe2 size={24} strokeWidth={1.65} />
+        NBIM <strong>Real Estate Map</strong>
+        <span className="brand-note">Unofficial · Independent of NBIM</span>
+        <span className="brand-note brand-note-mobile">Real Estate · Unofficial</span>
       </span>
-      NBIM <strong>Real Estate Map</strong>
     </Link>
   );
 }

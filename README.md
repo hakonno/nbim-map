@@ -19,6 +19,8 @@ Property cards on the map and in the list show the property type under its icon.
 
 On a phone, tap a marker and choose **View details** on its card. Use the arrows beside the date to step through reports or tap the date to jump. On desktop the chart shows the worldwide property count by disclosure.
 
+Select the NBIM wordmark in the upper left to return to the map. The browser-tab logo appears beside the site name, with a note that the project is unofficial. On narrow phones the disclosure picker sits beneath the wordmark.
+
 Open **Nearby properties** in a property's single-disclosure view to explore up to five other holdings within 10 km. Distances use the reported coordinates and ignore list filters. Back returns to the starting building, then to the list. No location permission is needed.
 
 Map edge buttons show up to two groups beyond the viewport, using the current filters. At world scale they include distant places such as Japan. Zoom in and only the next 45% of the screen beyond each edge is considered. Choose an arrow to reframe the map without applying a filter.
