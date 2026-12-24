@@ -2,6 +2,7 @@
 import { MapEdges } from "./MapEdges";
 
 import { LocationOverlay } from "./LocationOverlay";
+import { skipFlyoverTiles } from "@/lib/flyover";
 import type { Proximity } from "@/lib/proximity";
 import { PropertyPopup } from "./PropertyPopup";
 import type { Holding } from "@/lib/atlas";
@@ -265,6 +266,9 @@ export default function AtlasMap({
     }
 
     setMap(instance);
+    // Camera commands below name their destination, so that a flight only
+    // downloads tiles for the view where it stops.
+    skipFlyoverTiles(instance);
 
     // Zoom buttons, bottom-right (the attribution stacks in the same corner).
     instance.addControl(
@@ -458,11 +462,14 @@ export default function AtlasMap({
         .getClusterExpansionZoom(clusterId)
         .then((zoom) => {
           if (feature.geometry.type !== "Point") return;
-          map.easeTo({
+          const destination = {
             center: feature.geometry.coordinates as [number, number],
             zoom,
-            duration: prefersReducedMotion() ? 0 : 500,
-          });
+          };
+          map.easeTo(
+            { ...destination, duration: prefersReducedMotion() ? 0 : 500 },
+            { destination },
+          );
         })
         // The data may have been replaced between click and reply; there is
         // no cluster left to zoom to, and nothing useful to report.
@@ -534,22 +541,23 @@ export default function AtlasMap({
       if (!map || visible.length === 0) return;
       const duration = prefersReducedMotion() ? 0 : 800;
       if (visible.length === 1) {
-        map.flyTo({
-          center: [visible[0].lng, visible[0].lat],
+        const destination = {
+          center: [visible[0].lng, visible[0].lat] as [number, number],
           zoom: maxZoom,
-          duration,
-        });
+        };
+        map.flyTo({ ...destination, duration }, { destination });
         return;
       }
       const bounds = new maplibregl.LngLatBounds();
       for (const point of visible) {
         bounds.extend([point.lng, point.lat]);
       }
-      map.fitBounds(bounds, {
-        padding: FIT_PADDING_PX,
-        maxZoom,
-        duration,
-      });
+      const fit = { padding: FIT_PADDING_PX, maxZoom };
+      map.fitBounds(
+        bounds,
+        { ...fit, duration },
+        { destination: map.cameraForBounds(bounds, fit) },
+      );
     },
     [map],
   );
@@ -613,7 +621,7 @@ export default function AtlasMap({
     // Keep both ends clear of controls, timeline and provider attribution.
     const credits =
       container.querySelector(".maplibregl-ctrl-attrib")?.clientHeight ?? 0;
-    map.fitBounds(bounds, {
+    const fit = {
       padding: {
         left: 42,
         right: Math.min(85, container.clientWidth * 0.24),
@@ -621,9 +629,12 @@ export default function AtlasMap({
         bottom: Math.min(height * 0.36, Math.max(105, timeline + credits + 46)),
       },
       maxZoom: 17,
-      duration: prefersReducedMotion() ? 0 : 850,
-      linear: true,
-    });
+    };
+    map.fitBounds(
+      bounds,
+      { ...fit, duration: prefersReducedMotion() ? 0 : 850, linear: true },
+      { destination: map.cameraForBounds(bounds, fit) },
+    );
   }, [map, styleReady, vicinity]);
 
   // Host camera command: every new focus object flies exactly once; `null`
@@ -631,11 +642,14 @@ export default function AtlasMap({
   // stylesheet, so a command that lands before the style is honored anyway.
   useEffect(() => {
     if (!map || !focus) return;
-    map.flyTo({
-      center: [focus.lng, focus.lat],
+    const destination = {
+      center: [focus.lng, focus.lat] as [number, number],
       zoom: focus.zoom,
-      duration: prefersReducedMotion() ? 0 : 900,
-    });
+    };
+    map.flyTo(
+      { ...destination, duration: prefersReducedMotion() ? 0 : 900 },
+      { destination },
+    );
   }, [map, focus]);
 
   // MapLibre measures its container once, at creation — when the pane
