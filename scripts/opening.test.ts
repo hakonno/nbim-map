@@ -2,11 +2,14 @@ import type { Map as MaplibreMap } from "maplibre-gl";
 import { expect, it, vi } from "vitest";
 import { openingView, whenSettled } from "../lib/opening";
 
-it.each([1024, 1440, 1920, 3840])(
-  "opens a %i px map on the light world tiles",
+it.each([320, 393, 1070, 1550, 3840])(
+  "shows San Francisco and Berlin on a %i px map",
   (width) => {
-    // MapLibre asks for the zoom 2 tiles as soon as the camera reaches zoom 2.
-    expect(Math.floor(openingView(width).zoom)).toBe(1);
+    const { center, zoom } = openingView(width);
+    for (const lng of [-122.4, 13.4]) {
+      const world = Math.abs(lng - center.lng) / 360;
+      expect(world * 512 * 2 ** zoom).toBeLessThan(width / 2);
+    }
   },
 );
 

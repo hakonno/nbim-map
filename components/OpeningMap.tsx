@@ -31,8 +31,18 @@ function radius(n: number) {
 }
 
 function dots(zoom: number, worlds: number[]) {
-  return index
-    .getClusters([-180, -85, 180, 85], zoom)
+  const found = index.getClusters([-180, -85, 180, 85], zoom);
+  // The last of two dots that overlap is on top. MapLibre draws clusters
+  // before single properties, and both tile by tile from the north-west.
+  const turn = ({ geometry, properties }: (typeof found)[number]) => {
+    const [lng, lat] = geometry.coordinates;
+    const { x, y } = mercator({ lng, lat });
+    const tiles = 2 ** zoom;
+    const tile = Math.floor(y * tiles) * tiles + Math.floor(x * tiles);
+    return properties?.cluster ? tile : tiles ** 2 + tile;
+  };
+  return found
+    .toSorted((a, b) => turn(a) - turn(b))
     .flatMap(({ geometry, properties }) => {
       const [lng, lat] = geometry.coordinates;
       const { x, y } = mercator({ lng, lat });
@@ -64,9 +74,10 @@ export function OpeningMap() {
     <div className="opening-map" aria-hidden="true">
       <div style={openingCamera() as CSSProperties}>
         {/* MapLibre clusters by whole zoom levels. A phone opens below zoom 1.
-            A wide window also shows parts of the next world on either side. */}
+            Wider maps also show parts of the next world on either side. */}
         <div data-level="0">{dots(0, [0])}</div>
         <div data-level="1">{dots(1, [0, -1, 1])}</div>
+        <div data-level="2">{dots(2, [0, -1, 1])}</div>
       </div>
     </div>
   );
