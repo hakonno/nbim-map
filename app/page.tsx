@@ -1,4 +1,5 @@
 import Atlas from "@/components/Atlas";
+import { OpeningMap } from "@/components/OpeningMap";
 import { current } from "@/lib/archive";
 import { rankCountries } from "@/lib/countries";
 import { pageMetadata, SITE_DESCRIPTION, SITE_NAME } from "./siteMetadata";
@@ -23,7 +24,7 @@ export default function Page() {
             '<script>if(location.search)document.currentScript.parentNode.dataset.linked=""</script>',
         }}
       />
-      <Atlas opening={opening} />
+      <Atlas opening={opening} openingMap={<OpeningMap />} />
     </>
   );
 }

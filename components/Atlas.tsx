@@ -91,8 +91,10 @@ function params() {
 }
 export default function Atlas({
   opening,
+  openingMap,
 }: {
   opening: { name: string; n: number }[];
+  openingMap: React.ReactNode;
 }) {
   const [index, setIndex] = useState(-1),
     [snapshot, setSnapshot] = useState<Snapshot>(),
@@ -121,6 +123,7 @@ export default function Atlas({
     [limit, setLimit] = useState(30),
     [failed, setFailed] = useState(false),
     [ready, setReady] = useState(false),
+    [settled, setSettled] = useState(false),
     [error, setError] = useState(""),
     [local, setLocal] = useState(false),
     [locating, setLocating] = useState(false);
@@ -624,8 +627,13 @@ export default function Atlas({
   // and the newest disclosure arrive (index is -1 until the URL is read,
   // then 0). Query links open other views; the script in app/page.tsx keeps
   // this preview off them while they load.
-  const preview =
-    !snapshot && index < 1 && !listActive && !compare && !selection;
+  const start =
+    index < 1 &&
+    displayDate === releases[0].date &&
+    !listActive &&
+    !compare &&
+    !selection;
+  const preview = start && !snapshot;
   return (
     <main ref={atlas} className="atlas" data-preview={preview || undefined}>
       <a className="skip-map" href="/properties">
@@ -702,6 +710,7 @@ export default function Atlas({
         )}
 
         <section className="canvas" aria-label="Property map">
+          {start && !settled && openingMap}
           {!failed && snapshot && (
             <AtlasMap
               filterKey={
@@ -730,6 +739,7 @@ export default function Atlas({
                 setFailed(true);
                 metric("map_error");
               }}
+              onSettled={() => setSettled(true)}
               vicinity={vicinity}
               focus={focus}
             />

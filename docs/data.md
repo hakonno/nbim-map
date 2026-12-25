@@ -49,7 +49,7 @@ For a failed import, inspect the error and `git status`. The manifest is written
 
 ## Source attribution
 
-[Norges Bank Investment Management](https://www.nbim.no/en/investments/all-investments/) supplies the underlying holdings. [OpenFreeMap](https://openfreemap.org/) serves the basemap using OpenStreetMap data. Keep map attribution visible. The repository’s software license does not grant additional rights to third-party data, map tiles or branding.
+[Norges Bank Investment Management](https://www.nbim.no/en/investments/all-investments/) supplies the underlying holdings. [OpenFreeMap](https://openfreemap.org/) serves the basemap using OpenStreetMap data. Keep map attribution visible. The land in the picture of the opening map comes from [Natural Earth](https://www.naturalearthdata.com/), which is in the public domain ([how it is drawn](../scripts/world.mjs)). The repository’s software license does not grant additional rights to third-party data, map tiles or branding.
 
 ## Satellite and aerial imagery
 
