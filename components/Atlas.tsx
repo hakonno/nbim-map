@@ -27,6 +27,7 @@ import {
   changes,
   count,
 } from "@/lib/atlas";
+import { openingView } from "@/lib/opening";
 import { proximity, distanceLabel, type UserPosition } from "@/lib/proximity";
 import { AboutMap } from "./AboutMap";
 import { MapSummary } from "./MapSummary";
@@ -401,19 +402,10 @@ export default function Atlas() {
   }
   function reset() {
     clearFilters();
-    setFocus({
-      lat: 43,
-      lng: -47,
-      zoom: Math.max(
-        0.5,
-        Math.min(
-          2.5,
-          Math.log2(
-            (document.querySelector(".canvas")?.clientWidth ?? 900) / 245,
-          ),
-        ),
-      ),
-    });
+    const { center, zoom } = openingView(
+      document.querySelector(".canvas")?.clientWidth ?? 900,
+    );
+    setFocus({ ...center, zoom });
   }
   // Changing time must leave the camera alone. Reconcile the selected ID
   // only when the new snapshot arrives so the current map stays visible.
