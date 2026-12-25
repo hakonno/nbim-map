@@ -315,7 +315,7 @@ test("search shows its disclosure, first listing and portfolio scope", async ({
   await expect(report.locator("dd")).toHaveText([
     "366.48bn",
     "4.72bn",
-    /NOK 371,200,943,411/,
+    /NOK 371,200,843,411/,
     "+1.6bn",
   ]);
   await expect(report.locator(".change")).toContainText("+428.34m");

@@ -17,15 +17,15 @@ This inventory covers the unlisted real estate data used by the atlas. The 18 di
 
 | Scope | NOK | USD |
 | --- | ---: | ---: |
-| 14 countries with mapped holdings | 366,478,241,327 | 37,034,838,193 |
+| 14 countries with mapped holdings | 366,478,141,327 | 37,034,828,087 |
 | International fund | 4,722,702,084 | 477,257,550 |
-| Holdings subtotal | 371,200,943,411 | 37,512,095,743 |
-| Difference between the two sources | 1,604,089,672 | 162,102,942 |
+| Holdings subtotal | 371,200,843,411 | 37,512,085,637 |
+| Difference between the two sources | 1,604,189,672 | 162,113,048 |
 | Unlisted real estate market value | 372,805,033,083 | 37,674,198,685 |
 
 The [half-year report, Tables 7 and 8](https://www.nbim.no/en/news-and-insights/reports/2026/half-year-report-2026/web-report-half-year-report-2026/) confirms the rounded market value and includes bank deposits and other receivables. The files do not itemise the entire difference. Never allocate it across buildings.
 
-Compared with December 2025, mapped observations rose from 1,388 to 1,624. The market value increased by NOK 428,337,631 (0.12%) or USD 757,153,676 (2.05%). Meanwhile, the holdings subtotal **fell** by NOK 323,171,035. The separate scopes can move in opposite directions. NBIM reported a 3.0% investment return for the half-year. None of the changes in these balances measures that return.
+Compared with December 2025, mapped observations rose from 1,388 to 1,624. The market value increased by NOK 428,337,631 (0.12%) or USD 757,153,676 (2.05%). Meanwhile, the holdings subtotal **fell** by NOK 323,271,035. The separate scopes can move in opposite directions. NBIM reported a 3.0% investment return for the half-year. None of the changes in these balances measures that return.
 
 The US, UK and France together represented 84.1% of the holdings subtotal. The US allocation rose by NOK 3.61bn and France fell by NOK 2.41bn. Changes may reflect transactions, valuation, currency translation or reporting changes. The holdings files alone cannot separate those effects.
 

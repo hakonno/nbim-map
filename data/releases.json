@@ -1,7 +1,7 @@
 [
   {
     "date": "2026-06-30",
-    "file": "/holdings/2026-06-30-9b5cddc6e6838e60.json",
+    "file": "/holdings/2026-06-30-8787667c488c9aae.json",
     "count": 1624,
     "finance": {
       "market": {
@@ -66,8 +66,8 @@
         {
           "country": "Spain",
           "region": "Europe",
-          "NOK": 4182154919,
-          "USD": 422631996
+          "NOK": 4182054919,
+          "USD": 422621890
         },
         {
           "country": "Sweden",
