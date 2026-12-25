@@ -1,6 +1,6 @@
 "use client";
-import dynamic from "next/dynamic";
 import { useEffect, useLayoutEffect, useMemo, useState, useRef } from "react";
+import { preconnect } from "react-dom";
 import {
   ArrowLeft,
   ChevronRight,
@@ -42,9 +42,12 @@ import type { Currency } from "@/lib/finance";
 import { PortfolioValue } from "./PortfolioValue";
 import { Timeline, DisclosureSelect, DisclosureStep } from "./Timeline";
 import { Brand } from "./Brand";
-import type { AtlasBounds as Bounds, AtlasFocus as Camera } from "./AtlasMap";
+import type {
+  AtlasBounds as Bounds,
+  AtlasFocus as Camera,
+  AtlasMapProps,
+} from "./AtlasMap";
 import { useHoldings, contains } from "./useHoldings";
-const AtlasMap = dynamic(() => import("./AtlasMap"), { ssr: false });
 // Share in-flight requests across comparison and map views. Evict failures
 // so a retry can fetch the same content-hashed URL again.
 const cache = new Map<string, Promise<Snapshot>>();
@@ -110,6 +113,10 @@ export default function Atlas({
     [focus, setFocus] = useState<Camera | null>(null),
     [zoom, setZoom] = useState(0),
     [bounds, setBounds] = useState<Bounds | null>(null);
+  // Shows nothing until its code has arrived (effect below).
+  const [AtlasMap, setAtlasMap] = useState<React.ComponentType<AtlasMapProps>>(
+    () => () => null,
+  );
   const [showMap, setShowMap] = useState(true),
     [limit, setLimit] = useState(30),
     [failed, setFailed] = useState(false),
@@ -212,6 +219,29 @@ export default function Atlas({
     };
   }, [index, version]);
   const from = baseline ?? index + 1;
+  // The map's first request goes to this host, without cookies. Connect while
+  // the app downloads.
+  preconnect("https://tiles.openfreemap.org", { crossOrigin: "anonymous" });
+  // Load the map's code with import(), not next/dynamic: React keeps a
+  // Suspense fallback (even an empty one) for 300 ms, delaying the map after
+  // its code has arrived, and a failed download would take the whole page
+  // down instead of the map's own "Retry".
+  const dataLoaded = !!snapshot;
+  useEffect(() => {
+    if (!dataLoaded) return;
+    let live = true;
+    import("./AtlasMap").then(
+      (module) => {
+        if (live) setAtlasMap(() => module.default);
+      },
+      () => {
+        if (live) setFailed(true);
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [dataLoaded, version]);
   useEffect(() => {
     if (!compare || from >= releases.length || index < 0) return;
     let live = true;
