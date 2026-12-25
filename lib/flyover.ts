@@ -105,6 +105,11 @@ export function skipFlyoverTiles(map: MapLibreMap) {
       const response = await started.body;
       // MapLibre moves the bytes to its worker. The next zoom step needs ours.
       return { ...response, data: response.data.slice(0) };
+    } catch (error) {
+      // A status is an answer. Without one, load the tile as if there had
+      // never been a copy, so that a copy cannot cost the reader a tile.
+      if (error instanceof AJAXError) throw error;
+      return load(url, signal);
     } finally {
       started.reads.delete(signal);
     }
