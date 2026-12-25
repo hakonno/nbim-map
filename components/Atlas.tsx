@@ -64,6 +64,12 @@ function load(index: number) {
     );
   return cache.get(r.file)!;
 }
+// The Network Information API is not part of TypeScript's DOM types yet.
+function saveDataRequested() {
+  return (
+    navigator as Navigator & { connection?: { saveData?: boolean } }
+  ).connection?.saveData;
+}
 function params() {
   const u = new URLSearchParams(window.location.search);
   return {
@@ -116,6 +122,10 @@ export default function Atlas() {
   const [baseline, setBaseline] = useState<number | null>(null);
   const [version, setVersion] = useState(0);
   const initialId = useRef<string | null>(null);
+  // Direction of the reader's last single disclosure step: +1 one disclosure
+  // back, -1 one forward, 0 for no prediction. changeDate records it, the
+  // load effect consumes it, and everything in between clears it.
+  const direction = useRef(0);
 
   const listOffset = useRef(0);
   const restoreList = useRef(false);
@@ -174,9 +184,23 @@ export default function Atlas() {
         // A date switch may remove the marker. Retain the inspected ID so
         // the user can read its history and step back to an observed date.
         setError("");
+        // A reader who steps one disclosure at a time usually takes one
+        // more in the same direction. Fetch that snapshot now so the next
+        // step renders from the cache instead of waiting for the network.
+        // Consume the prediction here and in the catch below: a Retry must
+        // start fresh instead of reading ahead with a stale direction. A
+        // failed read-ahead stays silent, because load() evicts it and the
+        // step itself fetches again. Data saver asks for restraint.
+        const step = direction.current;
+        direction.current = 0;
+        if (step && releases[index + step] && !saveDataRequested())
+          load(index + step).catch(() => {});
       })
       .catch(() => {
-        if (live) setError("Could not load " + period(r.date) + ".");
+        if (live) {
+          setError("Could not load " + period(r.date) + ".");
+          direction.current = 0;
+        }
       });
     return () => {
       live = false;
@@ -421,6 +445,10 @@ export default function Atlas() {
     neighbourhoodOrigin.current = null;
     cancelLocationRequest();
     if (i < 0 || i >= releases.length) return;
+    // Only a step of exactly one disclosure predicts the next one; any
+    // other move clears the prediction. The bounds check above keeps a tap
+    // at either end of the list from leaving a direction behind.
+    direction.current = Math.abs(i - index) === 1 ? i - index : 0;
     if (chosen) setLastTitle(nameOf(chosen));
     setAllDates(false);
     if (i === index && mode === "all") return;
