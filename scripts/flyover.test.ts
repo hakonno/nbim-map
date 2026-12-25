@@ -260,6 +260,17 @@ it("tries again after a failed download", async () => {
   expect(downloads.filter((d) => d.url === goal)).toHaveLength(2);
 });
 
+it("loads the tile itself when the download it reads fails", async () => {
+  const map = fakeMap();
+  map.fly();
+  map.load(goal);
+  const tile = read(goal);
+  downloads[0].fail();
+  await map.settle();
+  downloads[1].finish();
+  expect(new TextDecoder().decode((await tile).data)).toBe(goal);
+});
+
 it("passes on the status of a refused tile", async () => {
   const map = fakeMap();
   map.fly();
