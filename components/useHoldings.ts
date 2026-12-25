@@ -1,14 +1,9 @@
 import { useMemo } from "react";
 import type { AtlasBounds as Bounds } from "./AtlasMap";
-import { type Holding, type SearchPoint, nameOf, byAddress } from "@/lib/atlas";
+import { fold, type Holding, type SearchPoint, byAddress } from "@/lib/atlas";
 import { stakeOptions, stakeOf, type Stake } from "@/lib/stakes";
 import { rankCountries } from "@/lib/countries";
 
-const normalize = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
 export const contains = (b: Bounds, p: Holding) =>
   p.lat >= b[1] &&
   p.lat <= b[3] &&
@@ -36,12 +31,12 @@ export function useHoldings(
     [options],
   );
   const searched = useMemo(() => {
-    const tokens = normalize(query.trim()).split(/\s+/);
+    const tokens = fold(query.trim()).split(/\s+/);
     return (pool ?? []).filter(
       (p) =>
         !query ||
         tokens.every((t) =>
-          normalize(
+          fold(
             [p.address, p.country, p.partner, p.sector].join(" "),
           ).includes(t),
         ),
@@ -93,17 +88,6 @@ export function useHoldings(
     () => choices.find((c) => c.value === stake)!.points.toSorted(byAddress),
     [choices, stake],
   );
-  const points = useMemo(
-    () =>
-      filtered.map((p) => ({
-        id: p.id,
-        name: nameOf(p),
-        country: p.country,
-        lat: p.lat,
-        lng: p.lng,
-      })),
-    [filtered],
-  );
   const visible = useMemo(
     () => (bounds ? filtered.filter((p) => contains(bounds, p)) : filtered),
     [filtered, bounds],
@@ -129,7 +113,6 @@ export function useHoldings(
     sectors,
     filtered,
     visible,
-    points,
     ranking,
     counts,
     facets,

@@ -1,12 +1,12 @@
 import { ArrowRight } from "lucide-react";
 import {
   count,
-  period,
   type changes,
   type Mode,
   type Snapshot,
 } from "@/lib/atlas";
 import releases from "@/data/releases.json";
+import { releaseOptions } from "./Timeline";
 const labels = {
   added: "Newly listed",
   removed: "No longer listed",
@@ -45,14 +45,7 @@ export function PortfolioChanges({
               onBaseline(Number(e.target.value));
             }}
           >
-            {releases.map(
-              (r, i) =>
-                i > index && (
-                  <option key={r.date} value={i}>
-                    {period(r.date)}
-                  </option>
-                ),
-            )}
+            {releaseOptions(index)}
           </select>
           <ArrowRight />
           <select
@@ -60,11 +53,7 @@ export function PortfolioChanges({
             value={index}
             onChange={(e) => changeDate(Number(e.target.value))}
           >
-            {releases.map((r, i) => (
-              <option key={r.date} value={i}>
-                {period(r.date)}
-              </option>
-            ))}
+            {releaseOptions()}
           </select>
         </div>
       )}

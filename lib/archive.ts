@@ -9,18 +9,15 @@ export const archive: Snapshot[] = releases.map((r) =>
 );
 export const current = archive[0];
 export const records = new Map<string, { date: string; point: Holding }[]>();
+const cityCountries = new Map<string, Set<string>>();
 for (const s of archive)
   for (const point of s.points) {
     const list = records.get(point.id) ?? [];
     list.push({ date: s.date, point });
     records.set(point.id, list);
-  }
-const cityCountries = new Map<string, Set<string>>();
-for (const s of archive.toReversed())
-  for (const p of s.points) {
-    const key = slug(p.city);
+    const key = slug(point.city);
     const countries = cityCountries.get(key) ?? new Set<string>();
-    countries.add(p.country);
+    countries.add(point.country);
     cityCountries.set(key, countries);
   }
 export function cityKey(p: Holding) {
@@ -29,7 +26,7 @@ export function cityKey(p: Holding) {
 }
 // A city can disappear from the latest release. Keep its permalink and
 // show the most recent snapshot in which the city was still represented.
-export function groups(key: (p: Holding) => string) {
+function groups(key: (p: Holding) => string) {
   const result = new Map<string, { date: string; points: Holding[] }>();
   for (const s of archive)
     for (const point of s.points) {

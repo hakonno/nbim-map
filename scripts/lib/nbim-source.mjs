@@ -7,23 +7,17 @@
 // Property fields come from flattening at===2 entries: cc->countryCode, n->partner,
 // child n->address, s->sector, o->ownership, la/lo->lat/lng. Fund children
 // (e.g. Blackstone Americas Logistics L.P., sector "Fund") carry no coordinates -> null.
-// Per-request timeout: 30 s (override with NBIM_TIMEOUT_MS).
 import { z } from "zod";
 
 const API = "https://www.nbim.no/api/investments/v2";
-const DEFAULT_TIMEOUT_MS = 30_000;
+const TIMEOUT_MS = 30_000;
 
-export class NbimSourceError extends Error {
+class NbimSourceError extends Error {
   constructor(message, options) {
     super(message, options);
     this.name = "NbimSourceError";
   }
 }
-
-const timeoutMs = () => {
-  const raw = Number.parseInt(process.env.NBIM_TIMEOUT_MS ?? "", 10);
-  return raw > 0 ? raw : DEFAULT_TIMEOUT_MS;
-};
 
 const fileDate = z
   .string()
@@ -60,15 +54,14 @@ const groupSchema = z.looseObject({
 const inputSchema = z.union([z.literal("latest"), z.iso.date()]);
 
 async function fetchResponse(url) {
-  const ms = timeoutMs();
   let response;
   try {
-    response = await fetch(url, { signal: AbortSignal.timeout(ms) });
+    response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
   } catch (error) {
     const reason =
-      error?.name === "TimeoutError" || error?.name === "AbortError"
-        ? `timed out after ${ms} ms`
-        : (error?.message ?? String(error));
+      error.name === "TimeoutError"
+        ? `timed out after ${TIMEOUT_MS} ms`
+        : error.message;
     throw new NbimSourceError(`NBIM request failed (${reason}): ${url}`, {
       cause: error,
     });
@@ -99,15 +92,19 @@ async function fetchJson(url, schema, what) {
   return result.data;
 }
 
+const releaseDates = (init) =>
+  [...new Set(init.data.details.map((detail) => detail.fileName))]
+    .sort()
+    .toReversed();
+
 /**
  * Release dates published by NBIM, newest first (YYYY-MM-DD strings).
  * @returns {Promise<string[]>}
  */
 export async function listReleases() {
-  const init = await fetchJson(`${API}/init.json`, initSchema, "init");
-  return [...new Set(init.data.details.map((detail) => detail.fileName))]
-    .sort()
-    .toReversed();
+  return releaseDates(
+    await fetchJson(`${API}/init.json`, initSchema, "init"),
+  );
 }
 
 /**
@@ -125,10 +122,7 @@ export async function fetchRelease(date) {
       { cause: input.error },
     );
   const index = await fetchJson(`${API}/init.json`, initSchema, "init");
-  const releases = index.data.details
-    .map((d) => d.fileName)
-    .sort()
-    .toReversed();
+  const releases = releaseDates(index);
   const resolved = input.data === "latest" ? releases[0] : input.data;
   if (!releases.includes(resolved))
     throw new NbimSourceError(
@@ -150,7 +144,7 @@ export async function fetchRelease(date) {
   };
 }
 
-export function marketValue(index, date) {
+function marketValue(index, date) {
   // Preserve the reporting day in Norway. Converting midnight to UTC can
   // move it into the previous day. Never substitute the holdings subtotal.
   const rows = index.nav?.filter(

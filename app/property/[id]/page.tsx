@@ -3,7 +3,6 @@ import { Brand } from "@/components/Brand";
 import { Facts, History } from "@/components/History";
 import { records, archive, cityKey } from "@/lib/archive";
 import { nameOf, period, slug } from "@/lib/atlas";
-import { notFound } from "next/navigation";
 export const dynamicParams = false;
 export function generateStaticParams() {
   return Array.from(records.keys(), (id) => ({ id }));
@@ -11,9 +10,7 @@ export function generateStaticParams() {
 type Props = { params: Promise<{ id: string }> };
 export async function generateMetadata({ params }: Props) {
   const { id } = await params;
-  const latest = records.get(id)?.[0];
-  if (!latest) notFound();
-  const { point: p, date } = latest;
+  const { point: p, date } = records.get(id)![0];
   const name = nameOf(p);
   const place =
     name.toLowerCase() === p.city.toLowerCase() ? p.country : p.city;
@@ -25,8 +22,7 @@ export async function generateMetadata({ params }: Props) {
 }
 export default async function Page({ params }: Props) {
   const { id } = await params;
-  const history = records.get(id);
-  if (!history) notFound();
+  const history = records.get(id)!;
   const { date, point: p } = history[0];
   return (
     <main className="document">

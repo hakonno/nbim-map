@@ -32,11 +32,13 @@ export const byAddress = (
   a: Pick<Holding, "address">,
   b: Pick<Holding, "address">,
 ) => addressCollator.compare(a.address, b.address);
-export const slug = (s: string) =>
+export const fold = (s: string) =>
   s
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
+    .toLowerCase();
+export const slug = (s: string) =>
+  fold(s)
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 export const source = (date: string) =>

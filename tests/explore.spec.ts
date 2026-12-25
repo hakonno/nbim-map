@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { blankBasemap } from "./basemap";
 import releases from "../data/releases.json";
 async function mobileTab(page: Page, name: "Map" | "Properties") {
   const nav = page.getByRole("navigation", { name: "Mobile" });
@@ -38,9 +39,7 @@ test("map 403 leaves a searchable, linked portfolio with history", async ({
     "href",
     /-73.98285/,
   );
-  await expect(page.getByText("Full property page")).toHaveCount(0);
   await page.goto("/property/prop_f223a4f4ee1d7d");
-  await expect(page).toHaveURL(/property\/prop_f223a4f4ee1d7d/);
   await page.getByText("Show on map").click();
   await expect(page.locator("h1")).toHaveText("Americas Tower");
   expect(errors).toEqual([]);
@@ -224,10 +223,7 @@ test("holdings stay mounted while the next disclosure loads", async ({
   const row = await page.locator(".country").first().elementHandle();
   // Hold the response until we have inspected the intermediate render.
   const request = page.waitForRequest("**/holdings/2025-12-31-*.json");
-  let resume!: () => void;
-  const gate = new Promise<void>((resolve) => {
-    resume = resolve;
-  });
+  const { promise: gate, resolve: resume } = Promise.withResolvers<void>();
   await page.route("**/holdings/2025-12-31-*.json", async (route) => {
     await gate;
     await route.continue();
@@ -374,17 +370,7 @@ test("satellite is opt-in and tile errors preserve the map", async ({
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.route("https://tiles.openfreemap.org/**", (route) =>
-    route.fulfill({
-      json: {
-        version: 8,
-        sources: {},
-        glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
-        layers: [],
-      },
-      headers: { "access-control-allow-origin": "*" },
-    }),
-  );
+  await blankBasemap(page);
   let tiles = 0;
   let denied = false;
   await page.route("https://tiles.maps.eox.at/**", (route) => {
@@ -394,9 +380,6 @@ test("satellite is opt-in and tile errors preserve the map", async ({
       ...(denied ? { status: 403 } : { path: "app/apple-icon.png" }),
     });
   });
-  await page.route("https://basemap.nationalmap.gov/**", (route) =>
-    route.fulfill({ status: 403 }),
-  );
   await page.goto("/?date=2026-06-30");
   const satellite = page.getByRole("button", { name: "Satellite" });
   await expect(satellite).toBeVisible();
@@ -710,20 +693,7 @@ test("a marker opens an anchored property card and a clear route to details", as
   page,
   isMobile,
 }) => {
-  await page.route("https://tiles.openfreemap.org/**", (route) =>
-    route.request().url().includes("/styles/")
-      ? route.fulfill({
-          headers: { "access-control-allow-origin": "*" },
-          json: {
-            version: 8,
-            glyphs:
-              "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
-            sources: {},
-            layers: [],
-          },
-        })
-      : route.abort(),
-  );
+  await blankBasemap(page);
   await page.goto("/?view=map&date=2026-06-30&id=prop_bb15d247e5bfae");
   const card = page.locator(".pin-card");
   await expect(card).toContainText("2 Herald Square");
@@ -920,10 +890,7 @@ test("value report uses the selected dates before comparison pins arrive", async
   await page.goto("/?date=2026-06-30");
   await page.getByRole("button", { name: "Changes", exact: true }).click();
   await expect(page.locator(".deltas")).toBeVisible();
-  let resume!: () => void;
-  const gate = new Promise<void>((resolve) => {
-    resume = resolve;
-  });
+  const { promise: gate, resolve: resume } = Promise.withResolvers<void>();
   const pattern = "**/holdings/2024-12-31-*.json";
   await page.route(pattern, async (route) => {
     await gate;

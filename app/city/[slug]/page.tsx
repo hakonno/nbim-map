@@ -2,7 +2,6 @@ import { pageMetadata } from "../../siteMetadata";
 import { period } from "@/lib/atlas";
 import { Directory } from "@/components/Directory";
 import { cities } from "@/lib/archive";
-import { notFound } from "next/navigation";
 export const dynamicParams = false;
 export function generateStaticParams() {
   return Array.from(cities.keys(), (slug) => ({ slug }));
@@ -10,8 +9,7 @@ export function generateStaticParams() {
 type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
-  const g = cities.get(slug);
-  if (!g) notFound();
+  const g = cities.get(slug)!;
   const place = g.points[0].city + ", " + g.points[0].country;
   return pageMetadata(
     "/city/" + slug,
@@ -20,8 +18,7 @@ export async function generateMetadata({ params }: Props) {
   );
 }
 export default async function Page({ params }: Props) {
-  const g = cities.get((await params).slug);
-  if (!g) notFound();
+  const g = cities.get((await params).slug)!;
   return (
     <Directory
       date={g.date}
