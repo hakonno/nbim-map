@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import type { AtlasBounds as Bounds } from "./AtlasMap";
 import { type Holding, type SearchPoint, nameOf } from "@/lib/atlas";
 import { stakeOptions, stakeOf, type Stake } from "@/lib/stakes";
+import { rankCountries } from "@/lib/countries";
 
 const normalize = (s: string) =>
   s
@@ -112,14 +113,10 @@ export function useHoldings(
     () => (bounds ? filtered.filter((p) => contains(bounds, p)) : filtered),
     [filtered, bounds],
   );
-  const ranking = useMemo(() => {
-    const totals = new Map<string, number>();
-    for (const { country } of filtered)
-      totals.set(country, (totals.get(country) ?? 0) + 1);
-    return countries
-      .map((name) => ({ name, n: totals.get(name) ?? 0 }))
-      .sort((a, b) => b.n - a.n);
-  }, [countries, filtered]);
+  const ranking = useMemo(
+    () => rankCountries(countries, filtered),
+    [countries, filtered],
+  );
 
   const counts = useMemo(
     () =>

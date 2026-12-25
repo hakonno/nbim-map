@@ -161,6 +161,13 @@ aside {
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
+/* A query string opens another view, which must not flash the server-rendered
+   start view while it loads. The script in app/page.tsx sets data-linked
+   before first paint; data-preview stays until the disclosure has arrived. */
+[data-linked] + [data-preview] .value-row,
+[data-linked] + [data-preview] .scope ~ * {
+  display: none;
+}
 .canvas {
   position: relative;
   isolation: isolate;
