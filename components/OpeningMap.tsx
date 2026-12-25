@@ -49,7 +49,7 @@ function dots(zoom: number, worlds: number[]) {
             } as CSSProperties
           }
         >
-          {label}
+          {label && <span>{label}</span>}
         </i>
       ));
     });

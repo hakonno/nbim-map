@@ -1672,6 +1672,10 @@ p + .value-row {
     700 13px/1 system-ui,
     sans-serif;
 }
+/* MapLibre draws the numbers after all dots, so no dot covers one. */
+.opening-map i span {
+  z-index: 1;
+}
 /* A single property has no number. */
 .opening-map i:empty {
   background: #0d9488f2;
