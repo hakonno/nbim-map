@@ -10,6 +10,7 @@ import maplibregl, {
   type Tile,
   type VectorTileSource,
 } from "maplibre-gl";
+import { worldTile } from "./world";
 
 type TileSource = VectorTileSource | RasterTileSource;
 
@@ -110,7 +111,9 @@ export function skipFlyoverTiles(map: MapLibreMap) {
   };
   maplibregl.addProtocol(PROTOCOL, read);
   const request = (url: string): RequestParameters =>
-    downloads.has(url) ? { url: `${PROTOCOL}://${url}` } : { url };
+    downloads.has(url)
+      ? { url: `${PROTOCOL}://${url}` }
+      : { url: worldTile(url) };
 
   // MapLibre would still download a dropped tile once its request resolves.
   // Leave that promise pending. Nothing refers to it after this.
@@ -198,7 +201,7 @@ export function skipFlyoverTiles(map: MapLibreMap) {
 /** Answers as MapLibre's own request would. A refused tile keeps its status. */
 async function load(url: string, signal: AbortSignal): Promise<TileData> {
   try {
-    const response = await fetch(url, { signal });
+    const response = await fetch(worldTile(url), { signal });
     if (!response.ok)
       throw new AJAXError(
         response.status,

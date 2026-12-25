@@ -41,6 +41,7 @@ npm run verify
 | --- | --- |
 | Check data and importer logic offline | `npm run test:unit` |
 | Rebuild static pages and ownership history | `npm run build` |
+| Remake the [world tiles](docs/data.md#source-attribution) | `node scripts/world-tiles.mjs` |
 | Run a single phone test against the last build | `npm run test:e2e -- --project=mobile -g "stay mounted"` |
 | Run both test suites against the last build | `npm test` |
 

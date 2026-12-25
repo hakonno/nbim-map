@@ -44,6 +44,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@mapbox/vector-tile": "^2.0.5",
+    "@maplibre/maplibre-gl-style-spec": "^24.10.0",
+    "@maplibre/vt-pbf": "^4.3.2",
     "@playwright/test": "^1.59.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^22.20.8",
@@ -51,6 +54,8 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "^16.5.1",
+    "pbf": "^4.0.2",
+    "pmtiles": "^4.5.0",
     "prettier": "^3.10.2",
     "serve": "^14.2.8",
     "tailwindcss": "^4",
