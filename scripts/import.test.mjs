@@ -2,7 +2,7 @@ import { it, expect } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "./lib/join.mjs";
-import { fetchRelease } from "./lib/nbim-source.mjs";
+import { fetchRelease, flatten } from "./lib/nbim-source.mjs";
 import releases from "../data/releases.json";
 const read = (r) => JSON.parse(readFileSync("public" + r.file));
 // Every JSON file under public/ ships with the site, even when no page links
@@ -53,6 +53,41 @@ it("keeps old links and excludes the international fund from pins", () => {
   );
   expect(june.totals["International fund"]).toBeGreaterThan(0);
   expect(june.points.some((p) => p.sector === "Fund")).toBe(false);
+});
+it("reads country totals from both layouts NBIM has published", () => {
+  const data = [
+    { at: 1, id: "bond" },
+    {
+      at: 2,
+      id: "group",
+      cc: "FR",
+      n: "P",
+      re: [
+        { id: "a", n: "A, Paris", s: "Office", o: 50, la: 48, lo: 2 },
+        { id: "b", n: "B, Paris", s: "Retail", o: 25, la: 48, lo: 2 },
+      ],
+    },
+  ];
+  const others = [
+    { at: 1, cc: "FR", n: 900, e: 90 },
+    { at: 2, cc: "GB", n: 700, e: 70 },
+  ];
+  const perCountry = [{ at: 2, cc: "FR", n: 20, e: 2 }];
+  const perSector = [
+    { at: 2, cc: "FR", s: "Office", n: 15, e: 1 },
+    { at: 2, cc: "FR", s: "Retail", n: 5, e: 1 },
+  ];
+  for (const rows of [perCountry, perSector]) {
+    const properties = flatten({ data, sv: [...others, ...rows] }, "test");
+    expect(properties.map((p) => p.id)).toEqual(["a", "b"]);
+    for (const p of properties) expect(p.amounts).toEqual({ n: 20, e: 2 });
+  }
+  expect(() => flatten({ data, sv: others }, "test")).toThrow(
+    /No real-estate value for FR/,
+  );
+  expect(() =>
+    flatten({ data, sv: [{ at: 2, cc: "FR", n: 20 }] }, "test"),
+  ).toThrow(/Unexpected real-estate value/);
 });
 it("rejects invalid dates and invalid joins before writing", async () => {
   await expect(fetchRelease("2026-02-30")).rejects.toThrow(/Invalid date/);

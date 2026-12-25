@@ -44,8 +44,8 @@ The source formats below were checked against the archived dates. Treat the [pub
 | --- | --- | --- |
 | Region | — | Group each country once for the regional breakdown. International stays separate. |
 | Country | Group `cc` | Validate country names, filter the map and aggregate holdings. `IXF` denotes the international fund. |
-| Total country value | Group `a.n` | NOK country total. Check every repetition across partnerships and addresses. |
-| Total country value (USD) | Group `a.e` | USD country total. The CSV header establishes the currency despite the short JSON key. Never convert using today’s exchange rate. |
+| Total country value | Sum of `sv[].n` for the country | NOK country total. Use only rows with `at = 2`. Older dates have one row per country. The December 2025 and June 2026 files split each country by sector (`s`). Check every repetition across partnerships and addresses. |
+| Total country value (USD) | Sum of `sv[].e` for the country | USD country total. The CSV header establishes the currency despite the short JSON key. Never convert using today’s exchange rate. |
 | Partnership | Group `n` | Partner search and property facts. A repeated country amount cannot establish a partner’s value. |
 | Address | Child `re[].n` | Validate the join, display and search. City is derived from the final comma-separated component. |
 | Industry | Child `s` | Property type filters. A fund vehicle has no physical pin. |
@@ -55,7 +55,7 @@ The source formats below were checked against the archived dates. Treat the [pub
 
 ## Calculation and export rules
 
-- [Import](../scripts/lib/join.mjs) checks both currencies against every matched JSON group and rejects inconsistent repeated values. [The manifest](../data/releases.json) keeps the two market values and one pair per allocation. Map snapshots contain NOK totals and the original NBIM ID pair for each dated listing.
+- [Import](../scripts/lib/join.mjs) checks both currencies against the JSON country totals for every matched property and rejects inconsistent repeated values. [The manifest](../data/releases.json) keeps the two market values and one pair per allocation. Map snapshots contain NOK totals and the original NBIM ID pair for each dated listing.
 - [Report calculations](../lib/finance.ts) divide each amount by the sum of the holdings allocations, including the international fund. Concentration uses the largest three actual countries as numerator. The market series includes the separate unallocated difference.
 - Absolute change is the later value minus the earlier value. Percentage change divides that difference by the earlier value when nonzero. No annualisation is applied. Bars have equal widths per disclosure even when elapsed time differs.
 - [The export](../scripts/history.mjs) produces `/portfolio.csv` at build time. One `market` row per date carries `market_NOK` and `market_USD`. Each `holdings` row has its own region, country, `holdings_NOK` and `holdings_USD`. Empty cells are inapplicable. Do not add the scopes together or sum snapshots over time.
