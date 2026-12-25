@@ -70,7 +70,7 @@ Review the CSV, snapshot and manifest together. Restart the dev server after imp
 
 Next.js builds the directory and permanent property URLs as static HTML. The interactive map loads one dated snapshot and fetches a second for comparisons. Opening a property or a results list loads the shared ownership history. “First listed” is the earliest observation in this archive. Search uses the disclosure shown below the input. MapLibre uses a single OpenFreeMap Positron style. The site needs no runtime database or application server.
 
-Serve `out/` from the site root with clean URLs resolving to the corresponding HTML files. Cache content-hashed snapshots under `/holdings/` long term. Revalidate HTML, `/search.json`, `/portfolio.csv` and `/holdings/history.json` on each release.
+Serve `out/` from the site root with clean URLs resolving to the corresponding HTML files. Cache content-hashed snapshots under `/holdings/` long term, as [`vercel.json`](vercel.json) does on Vercel. Revalidate HTML, `/search.json`, `/portfolio.csv` and `/holdings/history.json` on each release.
 
 ## Configuration and privacy
 
