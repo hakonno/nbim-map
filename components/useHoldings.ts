@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { AtlasBounds as Bounds } from "./AtlasMap";
-import { type Holding, type SearchPoint, nameOf } from "@/lib/atlas";
+import { type Holding, type SearchPoint, nameOf, byAddress } from "@/lib/atlas";
 import { stakeOptions, stakeOf, type Stake } from "@/lib/stakes";
 
 const normalize = (s: string) =>
@@ -89,12 +89,7 @@ export function useHoldings(
   }, [searched, country, sector, stake, bounds]);
   const choices = useMemo(() => stakeOptions(matches), [matches]);
   const filtered = useMemo(
-    () =>
-      choices
-        .find((c) => c.value === stake)!
-        .points.toSorted((a, b) =>
-          a.address.localeCompare(b.address, "en", { numeric: true }),
-        ),
+    () => choices.find((c) => c.value === stake)!.points.toSorted(byAddress),
     [choices, stake],
   );
   const points = useMemo(
