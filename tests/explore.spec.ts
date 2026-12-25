@@ -13,6 +13,16 @@ function disclosure(page: Page) {
     )
     .first();
 }
+/**
+ * Opens a list and waits for its data. The text alone does not show that it is
+ * there: the HTML already holds the newest list, which a link keeps hidden.
+ */
+async function openList(page: Page) {
+  await page.goto("/?date=2026-06-30");
+  await mobileTab(page, "Properties");
+  await expect(page.locator(".country").first()).toBeVisible();
+  await expect(page.locator(".stats")).toContainText("1,624");
+}
 
 test("map 403 leaves a searchable, linked portfolio with history", async ({
   page,
@@ -48,9 +58,7 @@ test("inspect a fixed period, compare disclosures and open removed assets", asyn
   page,
 }) => {
   await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
-  await page.goto("/?date=2026-06-30");
-  await mobileTab(page, "Properties");
-  await expect(page.locator(".stats")).toContainText("1,624");
+  await openList(page);
   await page.getByRole("button", { name: "Changes", exact: true }).click();
   await expect(page.locator(".deltas b")).toHaveText(["240", "4", "0"]);
   await page.getByText("No longer listed").click();
@@ -218,8 +226,7 @@ test("holdings stay mounted while the next disclosure loads", async ({
   page,
 }) => {
   await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
-  await page.goto("/?date=2026-06-30");
-  await mobileTab(page, "Properties");
+  await openList(page);
   const row = await page.locator(".country").first().elementHandle();
   // Hold the response until we have inspected the intermediate render.
   const request = page.waitForRequest("**/holdings/2025-12-31-*.json");
@@ -249,9 +256,7 @@ test("one disclosure step reads the next one ahead in the same direction", async
     asked.push(route.request().url());
     await route.continue();
   });
-  await page.goto("/?date=2026-06-30");
-  await mobileTab(page, "Properties");
-  await expect(page.locator(".stats")).toContainText("1,624");
+  await openList(page);
   // A first visit requests only the opening snapshot.
   expect(asked).toHaveLength(1);
   await page.getByRole("button", { name: "Previous disclosure" }).click();
@@ -272,9 +277,7 @@ test("selecting a distant date fetches only that disclosure", async ({
     asked.push(route.request().url());
     await route.continue();
   });
-  await page.goto("/?date=2026-06-30");
-  await mobileTab(page, "Properties");
-  await expect(page.locator(".stats")).toContainText("1,624");
+  await openList(page);
   await disclosure(page).selectOption({ label: "31 Dec 2011" });
   await expect(page.locator(".stats")).toContainText("120");
   expect(
@@ -288,9 +291,7 @@ test("a failed read-ahead stays silent and keeps the next step working", async (
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
-  await page.goto("/?date=2026-06-30");
-  await mobileTab(page, "Properties");
-  await expect(page.locator(".stats")).toContainText("1,624");
+  await openList(page);
   // The read-ahead for 30 Jun 2025 fails once. It must stay silent, and the
   // step there must still fetch the snapshot.
   let failures = 0;
@@ -326,9 +327,7 @@ test("a data saver skips the read-ahead", async ({ page }) => {
     asked.push(route.request().url());
     await route.continue();
   });
-  await page.goto("/?date=2026-06-30");
-  await mobileTab(page, "Properties");
-  await expect(page.locator(".stats")).toContainText("1,624");
+  await openList(page);
   await page.getByRole("button", { name: "Previous disclosure" }).click();
   await expect(page.locator(".stats")).toContainText("1,388");
   // A read-ahead would have been requested together with the panel update.
@@ -347,9 +346,7 @@ test("a retry after a failed step does not read ahead", async ({ page }) => {
     if (failing) await route.abort();
     else await route.continue();
   });
-  await page.goto("/?date=2026-06-30");
-  await mobileTab(page, "Properties");
-  await expect(page.locator(".stats")).toContainText("1,624");
+  await openList(page);
   await page.getByRole("button", { name: "Previous disclosure" }).click();
   await expect(page.locator(".workspace [role='alert']")).toContainText(
     "Could not load 31 Dec 2025.",
