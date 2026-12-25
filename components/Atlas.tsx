@@ -132,7 +132,10 @@ export default function Atlas({
   const [archive, setArchive] = useState<SearchPoint[]>();
   const [directory, setDirectory] = useState(false);
   const [baseline, setBaseline] = useState<number | null>(null);
-  const [version, setVersion] = useState(0);
+  // Raised to ask for the data or the map again. They are apart so that a
+  // failed disclosure does not cost the reader the map and its position.
+  const [version, setVersion] = useState(0),
+    [mapVersion, setMapVersion] = useState(0);
   const initialId = useRef<string | null>(null);
   // Direction of the reader's last single disclosure step: +1 one disclosure
   // back, -1 one forward, 0 for no prediction. changeDate records it, the
@@ -241,7 +244,26 @@ export default function Atlas({
     return () => {
       live = false;
     };
-  }, [dataLoaded, version]);
+  }, [dataLoaded, mapVersion]);
+  function retryData() {
+    setError("");
+    setVersion((v) => v + 1);
+  }
+  function retryMap() {
+    setFailed(false);
+    setReady(false);
+    setMapVersion((v) => v + 1);
+  }
+  // Press Retry for the reader as soon as the connection is back.
+  useEffect(() => {
+    if (!error && !failed) return;
+    const online = () => {
+      if (error) retryData();
+      if (failed) retryMap();
+    };
+    window.addEventListener("online", online);
+    return () => window.removeEventListener("online", online);
+  }, [error, failed]);
   useEffect(() => {
     if (!compare || from >= releases.length || index < 0) return;
     let live = true;
@@ -675,14 +697,7 @@ export default function Atlas({
         {error && (
           <div role="alert">
             {error}
-            <button
-              onClick={() => {
-                setError("");
-                setVersion((v) => v + 1);
-              }}
-            >
-              Retry
-            </button>
+            <button onClick={retryData}>Retry</button>
           </div>
         )}
 
@@ -694,7 +709,7 @@ export default function Atlas({
                   ? ""
                   : [country, sector, stake, query].filter(Boolean).join("|")
               }
-              key={version}
+              key={mapVersion}
               disclosureDate={selectedDate ?? displayDate}
               points={points}
               selection={chosen}
@@ -722,16 +737,7 @@ export default function Atlas({
           {!ready && !failed && <div className="loading">Loading map…</div>}
           {failed && (
             <div className="loading">
-              Map unavailable{" "}
-              <button
-                onClick={() => {
-                  setFailed(false);
-                  setReady(false);
-                  setVersion((v) => v + 1);
-                }}
-              >
-                Retry
-              </button>
+              Map unavailable <button onClick={retryMap}>Retry</button>
             </div>
           )}
           {!failed && (

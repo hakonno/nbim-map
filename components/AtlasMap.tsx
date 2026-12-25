@@ -8,6 +8,7 @@ import { PropertyPopup } from "./PropertyPopup";
 import type { Holding } from "@/lib/atlas";
 import { openingView } from "@/lib/opening";
 import { MapLayers, isImagery } from "./MapLayers";
+import { recoverMap } from "@/lib/recover";
 import maplibregl, {
   type FilterSpecification,
   type GeoJSONSource,
@@ -332,6 +333,8 @@ export default function AtlasMap({
       }
       fail(status ? `style-${status}` : "style-error");
     });
+
+    recoverMap(instance);
 
     instance.on("webglcontextlost", () => {
       fail("webgl-context-lost");
