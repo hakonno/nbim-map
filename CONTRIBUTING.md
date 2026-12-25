@@ -12,7 +12,7 @@ Start with the [local setup](README.md#development). The repository includes dat
 | Disclosure comparisons | [Portfolio changes](components/PortfolioChanges.tsx) |
 | Near me, distance and framing | [Distance rules](lib/proximity.ts), [location marker](components/LocationOverlay.tsx) and [camera](components/AtlasMap.tsx) |
 | Selected marker and mobile map summary | [Property card](components/PropertyPopup.tsx) and [summary](components/MapSummary.tsx) |
-| Map rendering, clustering or camera movement | [AtlasMap](components/AtlasMap.tsx) |
+| Map rendering, clustering or camera movement | [AtlasMap](components/AtlasMap.tsx) and [tiles during flights](lib/flyover.ts) |
 | Satellite imagery, attribution or coverage | [MapLayers](components/MapLayers.tsx) |
 | The disclosure picker and count chart | [Timeline](components/Timeline.tsx) |
 | Property details and ownership history | [Details](components/PropertyDetails.tsx) and [history](components/History.tsx) |
@@ -48,7 +48,7 @@ Playwright serves `out/` and mocks the tile provider. Rebuild after changing the
 
 GitHub Actions runs the same verification command. When a browser test fails, download the `playwright-traces` artifact, extract it and open the relevant trace with `npx playwright show-trace path/to/trace.zip`.
 
-For a camera change, open Americas Tower, pan away from the center and change the disclosure from June 2026 to December 2025. The marker stays selected and the viewport stays in place. Check search with WebGL disabled too.
+For a camera change, open Americas Tower, pan away from the center and change the disclosure from June 2026 to December 2025. The marker stays selected and the viewport stays in place. Check search with WebGL disabled too. When you add an animated move, pass its `destination` as event data like the existing ones. Without it the flight downloads map tiles for every zoom level it passes.
 
 ## Propose a change
 
