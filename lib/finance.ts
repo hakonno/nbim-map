@@ -4,12 +4,16 @@ export type Currency = "NOK" | "USD";
 export type Group = "country" | "region";
 type Release = (typeof releases)[number];
 
+// Building an Intl formatter is expensive, so share one across calls.
+const amountFormat = new Intl.NumberFormat("en-GB", {
+  maximumFractionDigits: 2,
+});
+
 export function amount(value: number) {
   const billions = Math.abs(value) >= 1e9;
   return (
-    (value / (billions ? 1e9 : 1e6)).toLocaleString("en-GB", {
-      maximumFractionDigits: 2,
-    }) + (billions ? "bn" : "m")
+    amountFormat.format(value / (billions ? 1e9 : 1e6)) +
+    (billions ? "bn" : "m")
   );
 }
 

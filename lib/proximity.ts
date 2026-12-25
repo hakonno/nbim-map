@@ -15,14 +15,19 @@ export function distanceMetres(a: Coordinates, b: Coordinates) {
   return 2 * earth * Math.asin(Math.sqrt(Math.min(1, h)));
 }
 
+// Building Intl formatters is expensive, so share one per precision.
+const tenthsFormat = new Intl.NumberFormat("en-GB", {
+  maximumFractionDigits: 1,
+});
+const wholeFormat = new Intl.NumberFormat("en-GB", {
+  maximumFractionDigits: 0,
+});
+
 export function distanceLabel(metres: number) {
   if (metres < 10) return "<10 m";
   if (metres < 995) return Math.round(metres / 10) * 10 + " m";
-  return (
-    (metres / 1000).toLocaleString("en-GB", {
-      maximumFractionDigits: metres < 10000 ? 1 : 0,
-    }) + " km"
-  );
+  const format = metres < 10000 ? tenthsFormat : wholeFormat;
+  return format.format(metres / 1000) + " km";
 }
 
 // Keep the camera and markers on the same copy of the world near the date line.

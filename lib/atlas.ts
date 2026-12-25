@@ -16,14 +16,22 @@ export type Snapshot = {
   totals: Record<string, number>;
 };
 export const nameOf = (p: Holding) => p.address.split(",")[0].trim();
+// Building Intl formatters and collators is expensive, so share them.
+const dateFormat = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+const numberFormat = new Intl.NumberFormat("en-US");
+const addressCollator = new Intl.Collator("en", { numeric: true });
 export const period = (date: string) =>
-  new Date(date + "T00:00:00Z").toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-export const count = (n: number) => n.toLocaleString("en-US");
+  dateFormat.format(new Date(date + "T00:00:00Z"));
+export const count = (n: number) => numberFormat.format(n);
+export const byAddress = (
+  a: Pick<Holding, "address">,
+  b: Pick<Holding, "address">,
+) => addressCollator.compare(a.address, b.address);
 export const slug = (s: string) =>
   s
     .normalize("NFD")
