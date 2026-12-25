@@ -95,3 +95,32 @@ test("the start page preconnects to the origin the map asks for", async ({
   const link = new URL((await preconnect.getAttribute("href")) ?? "").origin;
   expect(new URL((await style).url()).origin).toBe(link);
 });
+
+test("the font of the cluster numbers comes along with the map's code, once", async ({
+  page,
+}) => {
+  const fonts: string[] = [];
+  await page.route("https://tiles.openfreemap.org/fonts/**", (route) => {
+    fonts.push(route.request().url());
+    return route.fulfill({
+      body: "",
+      headers: { "access-control-allow-origin": "*" },
+    });
+  });
+  // Without the map's code only the page itself can ask for the font.
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/_next/static/chunks/*.js", async (route) => {
+    const response = await route.fetch();
+    if (/maplibregl/.test(await response.text())) await held;
+    await route.fulfill({ response });
+  });
+  await page.goto("/?date=2026-06-30");
+  await expect.poll(() => fonts.length).toBe(1);
+  await expect(page.locator("canvas.maplibregl-canvas")).toHaveCount(0);
+  release();
+  await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible();
+  // MapLibre needs that very file and does not download it again.
+  await page.waitForTimeout(1_500);
+  expect(fonts).toHaveLength(1);
+});
