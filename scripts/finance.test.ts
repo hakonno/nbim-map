@@ -45,10 +45,10 @@ it("keeps the market value separate and does not infer a zero for absent funds",
   const june = releases.find((r) => r.date === "2026-06-30")!;
   const before = releases.find((r) => r.date === "2024-12-31")!;
   const result = breakdown(june, before, "NOK", "country");
-  expect(result.total).toBe(371200943411);
-  expect(result.gap).toBe(1604089672);
+  expect(result.total).toBe(371200843411);
+  expect(result.gap).toBe(1604189672);
   expect(
     result.rows.find((r) => r.name === "International fund")?.change,
   ).toBeUndefined();
-  expect(breakdown(june, before, "USD", "country").total).toBe(37512095743);
+  expect(breakdown(june, before, "USD", "country").total).toBe(37512085637);
 });

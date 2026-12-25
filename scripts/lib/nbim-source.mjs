@@ -2,6 +2,7 @@
 // Endpoints:
 //   discovery: <api>/init.json -> data.details[] {fileName,date}
 //   holdings: <api>/<YYYY-MM-DD>.json -> data[] (at===2 entries are real estate; .re[] children)
+//             and sv[] (reported values by asset type and country)
 //   csv:       <api>/report/?assetType=re&date=<YYYY-MM-DD>&fileType=csv (UTF-16, semicolon-separated)
 // Property fields come from flattening at===2 entries: cc->countryCode, n->partner,
 // child n->address, s->sector, o->ownership, la/lo->lat/lng. Fund children
@@ -38,8 +39,10 @@ const initSchema = z.looseObject({
 });
 const releaseSchema = z.looseObject({
   data: z.array(z.looseObject({ at: z.number() })).min(1),
+  sv: z.array(z.looseObject({ at: z.number() })).min(1),
 });
 const amounts = z.object({ n: z.int(), e: z.int() });
+const countryValueSchema = amounts.extend({ cc: z.string().min(1) });
 const childSchema = z.looseObject({
   id: z.string().regex(/^[a-zA-Z0-9_-]+$/),
   n: z.string().min(1),
@@ -50,7 +53,6 @@ const childSchema = z.looseObject({
 });
 const groupSchema = z.looseObject({
   id: z.string().regex(/^[a-zA-Z0-9_-]+$/),
-  a: amounts,
   cc: z.string().min(1),
   n: z.string().min(1),
   re: z.array(childSchema).min(1),
@@ -112,8 +114,8 @@ export async function listReleases() {
  * Download one NBIM release: the holdings JSON (real-estate entries flattened
  * to properties) and the official real-estate CSV report as raw bytes.
  * @param {'latest'|string} date 'latest' or a published release date (strict YYYY-MM-DD).
- * Market value is an asset-class figure. Group amounts are repeated
- * country totals and are checked against the CSV before deduplication.
+ * Market value is an asset-class figure. Each property carries its country's
+ * total, which the join checks against the CSV before deduplication.
  */
 export async function fetchRelease(date) {
   const input = inputSchema.safeParse(date);
@@ -144,7 +146,7 @@ export async function fetchRelease(date) {
     date: resolved,
     csv,
     market,
-    properties: flatten(release.data, resolved),
+    properties: flatten(release, resolved),
   };
 }
 
@@ -162,9 +164,29 @@ export function marketValue(index, date) {
   return { NOK: n, USD: e };
 }
 
-export function flatten(entries, resolved) {
+// Older disclosures have one row per country. Newer ones split a country by
+// sector, so add up the rows. The join rejects sums that differ from the CSV.
+function countryTotals(values, resolved) {
+  const totals = new Map();
+  for (const value of values) {
+    if (value.at !== 2) continue;
+    const row = countryValueSchema.safeParse(value);
+    if (!row.success)
+      throw new NbimSourceError(
+        `Unexpected real-estate value in ${resolved}.json: ${z.prettifyError(row.error)}`,
+        { cause: row.error },
+      );
+    const { cc, n, e } = row.data;
+    const sum = totals.get(cc) ?? { n: 0, e: 0 };
+    totals.set(cc, { n: sum.n + n, e: sum.e + e });
+  }
+  return totals;
+}
+
+export function flatten({ data, sv }, resolved) {
+  const totals = countryTotals(sv, resolved);
   const properties = [];
-  for (const entry of entries) {
+  for (const entry of data) {
     if (entry.at !== 2) continue;
     const group = groupSchema.safeParse(entry);
     if (!group.success)
@@ -172,12 +194,18 @@ export function flatten(entries, resolved) {
         `Unexpected real-estate group in ${resolved}.json: ${z.prettifyError(group.error)}`,
         { cause: group.error },
       );
+    const { cc } = group.data;
+    const total = totals.get(cc);
+    if (!total)
+      throw new NbimSourceError(
+        `No real-estate value for ${cc} in ${resolved}.json`,
+      );
     for (const child of group.data.re)
       properties.push({
         id: child.id,
         groupId: group.data.id,
-        amounts: group.data.a,
-        countryCode: group.data.cc,
+        amounts: total,
+        countryCode: cc,
         partner: group.data.n,
         address: child.n,
         sector: child.s,
