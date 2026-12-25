@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useMemo, useState, useRef } from "react";
-import { preconnect } from "react-dom";
+import { preconnect, preload } from "react-dom";
 import {
   ArrowLeft,
   ChevronRight,
@@ -68,6 +68,9 @@ function load(index: number) {
     );
   return cache.get(r.file)!;
 }
+// The file with the font of the cluster numbers, as MapLibre asks for it.
+const NUMBERS_FONT =
+  "https://tiles.openfreemap.org/fonts/Noto%20Sans%20Bold/0-255.pbf";
 // The Network Information API is not part of TypeScript's DOM types yet.
 function saveDataRequested() {
   return (
@@ -198,6 +201,9 @@ export default function Atlas({
         setSnapshot(s);
         const initial = s.points.find((p) => p.id === initialId.current);
         if (initial) setFocus({ lat: initial.lat, lng: initial.lng, zoom: 15 });
+        // Every other view has clusters. MapLibre draws none of them before it
+        // has the font of the numbers, and it asks for that file last.
+        else preload(NUMBERS_FONT, { as: "fetch", crossOrigin: "anonymous" });
         initialId.current = null;
         // A date switch may remove the marker. Retain the inspected ID so
         // the user can read its history and step back to an observed date.
