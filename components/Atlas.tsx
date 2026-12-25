@@ -46,8 +46,13 @@ import type {
   AtlasBounds as Bounds,
   AtlasFocus as Camera,
   AtlasMapProps,
+  AtlasStart,
 } from "./AtlasMap";
 import { useHoldings, contains } from "./useHoldings";
+// A new map that loses its memory this soon would probably lose the next one
+// too. Long enough for a slow phone to draw the map, short enough that two
+// unrelated losses seldom fall within it.
+const LOSS_LOOP_MS = 10_000;
 // Share in-flight requests across comparison and map views. Evict failures
 // so a retry can fetch the same content-hashed URL again.
 const cache = new Map<string, Promise<Snapshot>>();
@@ -139,6 +144,11 @@ export default function Atlas({
   // failed disclosure does not cost the reader the map and its position.
   const [version, setVersion] = useState(0),
     [mapVersion, setMapVersion] = useState(0);
+  // Set when the map loses its graphics memory, for the map that replaces it.
+  const resume = useRef<AtlasStart | null>(null);
+  const restarted = useRef(-Infinity);
+  // A hidden page waits with its new map until the reader is back.
+  const [lost, setLost] = useState(false);
   const initialId = useRef<string | null>(null);
   // Direction of the reader's last single disclosure step: +1 one disclosure
   // back, -1 one forward, 0 for no prediction. changeDate records it, the
@@ -257,6 +267,28 @@ export default function Atlas({
     setReady(false);
     setMapVersion((v) => v + 1);
   }
+  function failMap() {
+    setFailed(true);
+    metric("map_error");
+  }
+  function restartMap() {
+    if (document.hidden) return;
+    restarted.current = performance.now();
+    setLost(false);
+    setMapVersion((v) => v + 1);
+  }
+  function recoverLostMap() {
+    setReady(false);
+    // The browser would take the memory of a hidden page again.
+    if (document.hidden) setLost(true);
+    else if (performance.now() - restarted.current > LOSS_LOOP_MS) restartMap();
+    else failMap();
+  }
+  useEffect(() => {
+    if (!lost) return;
+    document.addEventListener("visibilitychange", restartMap);
+    return () => document.removeEventListener("visibilitychange", restartMap);
+  }, [lost]);
   // Press Retry for the reader as soon as the connection is back.
   useEffect(() => {
     if (!error && !failed) return;
@@ -705,7 +737,7 @@ export default function Atlas({
 
         <section className="canvas" aria-label="Property map">
           {start && !settled && openingMap}
-          {!failed && snapshot && (
+          {!failed && !lost && snapshot && (
             <AtlasMap
               filterKey={
                 local
@@ -729,10 +761,9 @@ export default function Atlas({
                 setReady(true);
                 metric("map_ready");
               }}
-              onError={() => {
-                setFailed(true);
-                metric("map_error");
-              }}
+              onError={failMap}
+              onLost={recoverLostMap}
+              resume={resume}
               onSettled={() => setSettled(true)}
               vicinity={vicinity}
               focus={focus}

@@ -15,13 +15,20 @@ import {
 import { MapLayers, isImagery } from "./MapLayers";
 import { recoverMap } from "@/lib/recover";
 import maplibregl, {
+  type CameraOptions,
   type FilterSpecification,
   type GeoJSONSource,
   type LayerSpecification,
   type Map as MaplibreMap,
   type MapLayerMouseEvent,
 } from "maplibre-gl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 
 /**
  * Self-contained world map for the atlas: every host-supplied point is one
@@ -49,6 +56,15 @@ export type AtlasFocus = {
   zoom: number;
 };
 
+/** Where a new map starts, instead of the opening view. */
+export type AtlasStart = {
+  camera: CameraOptions;
+  /** Commands an earlier map has carried out. They are not repeated. */
+  focus?: AtlasFocus | null;
+  filterKey?: string;
+  origin?: Proximity["origin"] | null;
+};
+
 /** [west, south, east, north] — `LngLatBounds#toArray()` flattened. */
 export type AtlasBounds = [number, number, number, number];
 
@@ -68,6 +84,10 @@ export type AtlasMapProps = {
   onBounds: (bounds: AtlasBounds, zoom: number) => void;
   /** Persistent basemap failure (style unreachable, WebGL gone) — no retries. */
   onError: () => void;
+  /** The browser took the graphics memory. This map is dead; start another. */
+  onLost: () => void;
+  /** Read when the map is created, written when its memory is lost. */
+  resume: RefObject<AtlasStart | null>;
   /** Style loaded; the map is ready for data and camera commands. */
   onReady: () => void;
   /** The opening view is complete, or the reader has moved on from it. */
@@ -179,6 +199,8 @@ export default function AtlasMap({
   onSelect,
   onBounds,
   onError,
+  onLost,
+  resume,
   onReady,
   onSettled,
   focus,
@@ -194,18 +216,23 @@ export default function AtlasMap({
   // Fit only in response to a new search or filter. Time travel replaces
   // the feature data without moving a camera positioned by the reader.
   const lastFilter = useRef("");
+  // The other camera commands this map, or the one before it, has carried out.
+  const flown = useRef<AtlasFocus | null>(null);
+  const framedOrigin = useRef<Proximity["origin"] | null>(null);
   const onSelectRef = useRef(onSelect);
   const onBoundsRef = useRef(onBounds);
   const onErrorRef = useRef(onError);
+  const onLostRef = useRef(onLost);
   const onReadyRef = useRef(onReady);
   const onSettledRef = useRef(onSettled);
   useEffect(() => {
     onSelectRef.current = onSelect;
     onBoundsRef.current = onBounds;
     onErrorRef.current = onError;
+    onLostRef.current = onLost;
     onReadyRef.current = onReady;
     onSettledRef.current = onSettled;
-  }, [onSelect, onBounds, onError, onReady, onSettled]);
+  }, [onSelect, onBounds, onError, onLost, onReady, onSettled]);
 
   // --- Create the map exactly once per mount: one style, one camera.
   useEffect(() => {
@@ -215,6 +242,15 @@ export default function AtlasMap({
     let styleLoaded = false;
     let failed = false;
     let loadTimeout = 0;
+    // Where the running flight ends, if a camera command started it.
+    let heading: CameraOptions | undefined;
+
+    const start = resume.current;
+    if (start) {
+      flown.current = start.focus ?? null;
+      lastFilter.current = start.filterKey ?? "";
+      framedOrigin.current = start.origin ?? null;
+    }
 
     // Surface a persistent failure exactly once, then leave the map alone.
     const fail = (reason: string) => {
@@ -236,7 +272,7 @@ export default function AtlasMap({
         // loading, and it means the first tile requests are already for the
         // opening view. Pass no key: OpenFreeMap is open and keyless.
         style: STYLE_URL,
-        ...openingView(container.clientWidth),
+        ...(start?.camera ?? openingView(container.clientWidth)),
         minZoom: MIN_ZOOM,
         // The lowest zooms keep reading as a globe, not as a cropped strip.
         renderWorldCopies: true,
@@ -266,6 +302,8 @@ export default function AtlasMap({
         instance.setPaintProperty("water", "fill-color", "#c9dfe9");
       keepLatinLabels(instance);
       window.clearTimeout(loadTimeout);
+      // This map has taken over. A later failure starts from the opening view.
+      resume.current = null;
       setStyleReady(true);
       onReadyRef.current();
       // Hand the host the opening viewport without waiting for a first pan —
@@ -274,11 +312,15 @@ export default function AtlasMap({
     };
 
     const onMoveEnd = () => {
+      heading = undefined;
       onBoundsRef.current(viewportBounds(instance), instance.getZoom());
     };
 
     instance.on("style.load", onStyleLoad);
     instance.on("moveend", onMoveEnd);
+    instance.on("movestart", (event) => {
+      heading = (event as { destination?: CameraOptions }).destination;
+    });
 
     whenSettled(instance, () => onSettledRef.current());
 
@@ -304,8 +346,28 @@ export default function AtlasMap({
 
     recoverMap(instance);
 
+    // MapLibre can restore a map, but drops its style until then, and every
+    // effect below would have to guard against that. Hand over to a new map.
+    // It starts with the street map, which needs less memory than satellite.
     instance.on("webglcontextlost", () => {
-      fail("webgl-context-lost");
+      if (failed) return;
+      failed = true;
+      window.clearTimeout(loadTimeout);
+      console.warn("[atlas-map] graphics memory lost.");
+      resume.current = {
+        camera: {
+          center: instance.getCenter(),
+          zoom: instance.getZoom(),
+          bearing: instance.getBearing(),
+          pitch: instance.getPitch(),
+          // A flight cut short ends where it was going.
+          ...heading,
+        },
+        focus: flown.current,
+        filterKey: lastFilter.current,
+        origin: framedOrigin.current,
+      };
+      onLostRef.current();
     });
 
     // A style request that neither loaded nor errored is hung — give the
@@ -320,7 +382,7 @@ export default function AtlasMap({
       setMap(null);
       setStyleReady(false);
     };
-  }, []);
+  }, [resume]);
 
   // --- Sources, layers and interactions, added once after `styleReady`.
   useEffect(() => {
@@ -531,7 +593,6 @@ export default function AtlasMap({
 
   // Refit only on an explicit location request. A new disclosure can
   // change the nearest point, but should never override a manual pan.
-  const framedOrigin = useRef<Proximity["origin"] | null>(null);
   useEffect(() => {
     if (!vicinity) {
       framedOrigin.current = null;
@@ -571,7 +632,8 @@ export default function AtlasMap({
   // means "no request", never a move back. The camera is independent of the
   // stylesheet, so a command that lands before the style is honored anyway.
   useEffect(() => {
-    if (!map || !focus) return;
+    if (!map || !focus || focus === flown.current) return;
+    flown.current = focus;
     const destination = {
       center: [focus.lng, focus.lat] as [number, number],
       zoom: focus.zoom,

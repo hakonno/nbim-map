@@ -72,7 +72,7 @@ Next.js builds the directory and permanent property URLs as static HTML. The sta
 
 Serve `out/` from the site root with clean URLs resolving to the corresponding HTML files. Cache content-hashed snapshots under `/holdings/` long term, as [`vercel.json`](vercel.json) does on Vercel. Revalidate HTML, `/search.json`, `/portfolio.csv` and `/holdings/history.json` on each release.
 
-After a lost connection, the map, the timeline and the ownership history ask again for whatever got no answer.
+After a lost connection, the map, the timeline and the ownership history ask again for whatever got no answer. When the browser takes back the map's graphics memory, as phones do to pages in the background, a new map starts at the same place once the page is visible. It shows the street map, also if satellite was selected.
 
 ## Configuration and privacy
 
