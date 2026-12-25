@@ -17,3 +17,6 @@ jobs:
       - run: npm ci --omit=dev --ignore-scripts --no-audit
       - name: Check for new disclosures
         run: npm run check:releases
+      - name: Dry-run latest disclosure import
+        if: ${{ !cancelled() }}
+        run: npm run import -- --dry-run
