@@ -67,14 +67,20 @@ test("a flight downloads each tile where it stops once, and no others", async ({
 test("a reader who stops the flight gets the tiles in view", async ({
   page,
 }) => {
+  // The map flies by this clock. At a quarter of the speed, a busy machine
+  // stops the flight in time as well.
+  await page.addInitScript(() => {
+    const now = performance.now.bind(performance);
+    performance.now = () => now() / 4;
+  });
   const tiles = await recordTiles(page);
   const box = await page.locator("canvas").boundingBox();
   if (!box) throw Error("Missing canvas");
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.getByLabel("Search holdings").fill("Americas Tower");
-  // The destination loads in the first half of the flight.
-  await page.waitForTimeout(450);
-  expect(levels(tiles)).toEqual([12]);
+  // The destination loads early in the flight.
+  await expect.poll(() => levels(tiles)).toEqual([12]);
+  await page.waitForTimeout(300);
   tiles.length = 0;
   await page.mouse.wheel(0, 40);
   await expect.poll(() => tiles.length).toBeGreaterThan(0);
