@@ -244,6 +244,131 @@ test("holdings stay mounted while the next disclosure loads", async ({
   await expect(page.locator(".country").first()).toBeVisible();
 });
 
+test("one disclosure step reads the next one ahead in the same direction", async ({
+  page,
+}) => {
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  const asked: string[] = [];
+  await page.route(/\/holdings\/2\d{3}-.*\.json$/, async (route) => {
+    asked.push(route.request().url());
+    await route.continue();
+  });
+  await page.goto("/?date=2026-06-30");
+  await mobileTab(page, "Properties");
+  await expect(page.locator(".stats")).toContainText("1,624");
+  // A first visit requests only the opening snapshot.
+  expect(asked).toHaveLength(1);
+  await page.getByRole("button", { name: "Previous disclosure" }).click();
+  await expect(page.locator(".stats")).toContainText("1,388");
+  // The step fetched 31 Dec 2025, then read ahead to 30 Jun 2025.
+  await expect.poll(() => asked.length).toBe(3);
+  expect(
+    asked.map((url) => url.match(/holdings\/(\d{4}-\d{2}-\d{2})-/)?.[1]),
+  ).toEqual(["2026-06-30", "2025-12-31", "2025-06-30"]);
+});
+
+test("selecting a distant date fetches only that disclosure", async ({
+  page,
+}) => {
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  const asked: string[] = [];
+  await page.route(/\/holdings\/2\d{3}-.*\.json$/, async (route) => {
+    asked.push(route.request().url());
+    await route.continue();
+  });
+  await page.goto("/?date=2026-06-30");
+  await mobileTab(page, "Properties");
+  await expect(page.locator(".stats")).toContainText("1,624");
+  await disclosure(page).selectOption({ label: "31 Dec 2011" });
+  await expect(page.locator(".stats")).toContainText("120");
+  expect(
+    asked.map((url) => url.match(/holdings\/(\d{4}-\d{2}-\d{2})-/)?.[1]),
+  ).toEqual(["2026-06-30", "2011-12-31"]);
+});
+
+test("a failed read-ahead stays silent and keeps the next step working", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  await page.goto("/?date=2026-06-30");
+  await mobileTab(page, "Properties");
+  await expect(page.locator(".stats")).toContainText("1,624");
+  // The read-ahead for 30 Jun 2025 fails once. It must stay silent, and the
+  // step there must still fetch the snapshot.
+  let failures = 0;
+  await page.route(/2025-06-30/, async (route) => {
+    if (failures++) await route.continue();
+    else await route.abort();
+  });
+  const ahead = page.waitForEvent("requestfailed", {
+    predicate: (request) => request.url().includes("2025-06-30"),
+  });
+  await page.getByRole("button", { name: "Previous disclosure" }).click();
+  await expect(page.locator(".stats")).toContainText("1,388");
+  await ahead;
+  // Only the app's own messages count. Next.js keeps a hidden route
+  // announcer with role=alert outside the workspace.
+  await expect(page.locator(".workspace [role='alert']")).toHaveCount(0);
+  await page.getByRole("button", { name: "Previous disclosure" }).click();
+  await expect(page.locator(".stats")).toContainText("1,340");
+  await expect(page.locator(".workspace [role='alert']")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("a data saver skips the read-ahead", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "connection", {
+      value: { saveData: true },
+      configurable: true,
+    });
+  });
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  const asked: string[] = [];
+  await page.route(/\/holdings\/2\d{3}-.*\.json$/, async (route) => {
+    asked.push(route.request().url());
+    await route.continue();
+  });
+  await page.goto("/?date=2026-06-30");
+  await mobileTab(page, "Properties");
+  await expect(page.locator(".stats")).toContainText("1,624");
+  await page.getByRole("button", { name: "Previous disclosure" }).click();
+  await expect(page.locator(".stats")).toContainText("1,388");
+  // A read-ahead would have been requested together with the panel update.
+  await page.waitForTimeout(300);
+  expect(
+    asked.map((url) => url.match(/holdings\/(\d{4}-\d{2}-\d{2})-/)?.[1]),
+  ).toEqual(["2026-06-30", "2025-12-31"]);
+});
+
+test("a retry after a failed step does not read ahead", async ({ page }) => {
+  await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
+  const asked: string[] = [];
+  let failing = true;
+  await page.route(/2025-12-31/, async (route) => {
+    asked.push(route.request().url());
+    if (failing) await route.abort();
+    else await route.continue();
+  });
+  await page.goto("/?date=2026-06-30");
+  await mobileTab(page, "Properties");
+  await expect(page.locator(".stats")).toContainText("1,624");
+  await page.getByRole("button", { name: "Previous disclosure" }).click();
+  await expect(page.locator(".workspace [role='alert']")).toContainText(
+    "Could not load 31 Dec 2025.",
+  );
+  failing = false;
+  await page
+    .locator(".workspace [role='alert']")
+    .getByRole("button", { name: "Retry" })
+    .click();
+  await expect(page.locator(".stats")).toContainText("1,388");
+  // The failed step consumed the prediction; the retry starts fresh.
+  await page.waitForTimeout(300);
+  expect(asked.filter((url) => url.includes("2025-06-30"))).toEqual([]);
+});
+
 test("satellite is opt-in and tile errors preserve the map", async ({
   page,
 }) => {
