@@ -60,7 +60,7 @@ async function holdStyle(page: Page, { tiles = false } = {}) {
   return open;
 }
 
-/** The number of pixels of a dot that have no dot nearby in the other shot. */
+/** The number of dark or light pixels that have none of their kind nearby in the other shot. */
 const difference = (page: Page, ...shots: Buffer[]) =>
   page.evaluate(
     async (shots) => {
@@ -76,7 +76,8 @@ const difference = (page: Page, ...shots: Buffer[]) =>
         }),
       );
       // Red alone tells the dark dots from their rings and the sea. MapLibre
-      // softens the edges, so a dot may end a pixel sooner.
+      // softens the edges, so a dot may end a pixel sooner. The light pixels
+      // show which of two dots is on top: its ring is whole.
       const near = [-1, 0, 1].flatMap((y) =>
         [-1, 0, 1].map((x) => 4 * (y * a.width + x)),
       );
@@ -84,8 +85,7 @@ const difference = (page: Page, ...shots: Buffer[]) =>
         one.data.filter(
           (red, i) =>
             i % 4 === 0 &&
-            red < 128 &&
-            near.every((step) => !(other.data[i + step] < 128)),
+            near.every((step) => other.data[i + step] < 128 !== red < 128),
         ).length;
       return alone(a, b) + alone(b, a);
     },
@@ -122,7 +122,9 @@ for (const [width, height] of [
     await expect(picture(page)).toBeHidden();
     const wrong = async () =>
       difference(page, before, await canvas.screenshot());
-    await expect.poll(wrong).toBe(0);
+    // Browsers put the picture's dots on whole pixels, MapLibre also between
+    // them. So a few pixels at an edge may differ. The smallest dot has 50.
+    await expect.poll(wrong).toBeLessThan(10);
   });
 
 test("the picture counts every property and needs no script", async ({
@@ -146,7 +148,7 @@ test("the picture counts every property and needs no script", async ({
           .map((dot) => dot.textContent || "1"),
       ),
     );
-  expect(levels).toHaveLength(2);
+  expect(levels).toHaveLength(3);
   for (const numbers of levels) {
     // Like the map, the picture rounds from 1,000 properties: 1.2k.
     const rounded = numbers.filter((n) => n.endsWith("k")).length;
@@ -169,7 +171,7 @@ test("a map that is taller than the world has no picture", async ({
   await holdStyle(page);
   for (const [width, height] of [
     [600, 1500],
-    [3840, 2160],
+    [3840, 3000],
   ]) {
     await page.setViewportSize({ width, height });
     await page.goto("/");

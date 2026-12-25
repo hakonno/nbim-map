@@ -1676,22 +1676,29 @@ p + .value-row {
 .opening-map i:empty {
   background: #0d9488f2;
 }
-/* MapLibre clusters by whole zoom levels. A map below 490 px opens below
-   zoom 1. */
-.opening-map [data-level="0"] {
+/* MapLibre clusters by whole zoom levels. A map opens below zoom 1 up to 490 px
+   and from zoom 2 at 980 px. */
+.opening-map [data-level] {
   display: none;
 }
 @container (max-width: 489px) {
   .opening-map [data-level="0"] {
     display: block;
   }
+}
+@container (min-width: 490px) and (max-width: 979px) {
   .opening-map [data-level="1"] {
-    display: none;
+    display: block;
+  }
+}
+@container (min-width: 980px) {
+  .opening-map [data-level="2"] {
+    display: block;
   }
 }
 /* Where the map is taller than the world, MapLibre zooms in and shows another
    view. No picture there, nor in browsers without container queries. */
-@container (min-aspect-ratio: 245 / 512) and (max-height: 2033px) {
+@container (min-aspect-ratio: 245 / 512) and (max-height: 2895px) {
   .opening-map > div {
     display: block;
   }

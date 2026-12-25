@@ -1,8 +1,7 @@
 import type { Map as MaplibreMap, Tile, VectorTileSource } from "maplibre-gl";
 
-// From zoom 2 the provider needs nine tiles of about 500 KB each for a wide
-// window. One level down, four tiles of about 100 KB hold the same world.
-const WIDEST = 1.99;
+// From here on, a wider window shows more of the world instead of a larger one.
+const WIDEST = 2.5;
 // A phone needs most of the world in frame to see both continents at once.
 const NARROWEST = 0.5;
 // Between them the zoom follows the width of the map: this many pixels at zoom 0.
