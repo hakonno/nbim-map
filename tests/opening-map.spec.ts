@@ -125,6 +125,37 @@ for (const [width, height] of [
     await expect.poll(wrong).toBe(0);
   });
 
+test("no dot of the picture covers a number", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The sizes include a phone.");
+  await holdStyle(page);
+  for (const width of [393, 600, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await expect(picture(page)).toBeVisible();
+    // Clicks pass through the picture. Without that, a point can be looked up.
+    await page.addStyleTag({
+      content: ".opening-map { pointer-events: auto !important }",
+    });
+    const covered = await page
+      .locator(".opening-map i")
+      .filter({ visible: true, hasText: /\d/ })
+      .evaluateAll((dots) =>
+        dots
+          .filter((dot) => {
+            const number = document.createRange();
+            number.selectNodeContents(dot);
+            const { left, right, top, height } = number.getBoundingClientRect();
+            return [left + 1, right - 1].some((x) => {
+              const found = document.elementFromPoint(x, top + height / 2);
+              return found?.closest(".opening-map") && !dot.contains(found);
+            });
+          })
+          .map((dot) => dot.textContent),
+      );
+    expect(covered, `covered numbers at ${width} px`).toEqual([]);
+  }
+});
+
 test("the picture counts every property and needs no script", async ({
   browser,
 }) => {
