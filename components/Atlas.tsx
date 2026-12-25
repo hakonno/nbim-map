@@ -86,7 +86,11 @@ function params() {
     sector: u.get("type") ?? "",
   };
 }
-export default function Atlas() {
+export default function Atlas({
+  opening,
+}: {
+  opening: { name: string; n: number }[];
+}) {
   const [index, setIndex] = useState(-1),
     [snapshot, setSnapshot] = useState<Snapshot>(),
     [previous, setPrevious] = useState<Snapshot>(),
@@ -564,8 +568,14 @@ export default function Atlas() {
     }
   }, [compare]);
   const displayDate = snapshot?.date ?? releases[0].date;
+  // The start view is server-rendered, so it can be read before the script
+  // and the newest disclosure arrive (index is -1 until the URL is read,
+  // then 0). Query links open other views; the script in app/page.tsx keeps
+  // this preview off them while they load.
+  const preview =
+    !snapshot && index < 1 && !listActive && !compare && !selection;
   return (
-    <main ref={atlas} className="atlas">
+    <main ref={atlas} className="atlas" data-preview={preview || undefined}>
       <a className="skip-map" href="/properties">
         Skip map and browse all properties
       </a>
@@ -853,18 +863,19 @@ export default function Atlas() {
                       Properties
                     </div>
                     <div>
-                      <b>{countries.length || "–"}</b> Countries
+                      <b>{(preview ? opening : countries).length || "–"}</b>{" "}
+                      Countries
                     </div>
                   </div>
                 )}
                 {/* Financial totals come from the manifest. The selected
                     dates are valid even while their map pins are loading. */}
-                {snapshot && !allDates && (
+                {(snapshot || preview) && !allDates && (
                   <PortfolioValue
                     currency={currency}
                     setCurrency={setCurrency}
                     country={country}
-                    date={compare ? releases[index].date : snapshot.date}
+                    date={compare ? releases[index].date : displayDate}
                     baseline={compare ? releases[from]?.date : undefined}
                   />
                 )}
@@ -899,16 +910,16 @@ export default function Atlas() {
                 />
                 {/* Keep rows mounted during a date change. Removing them even
                     briefly collapses the panel and resets its scroll position. */}
-                {snapshot && (
+                {(snapshot || preview) && (
                   <PropertyList
                     lastViewed={lastViewed}
                     listActive={listActive}
                     visible={ordered}
                     distances={vicinity?.distances}
                     country={country}
-                    ranking={ranking}
+                    ranking={preview ? opening : ranking}
                     currency={currency}
-                    date={compare ? releases[index].date : snapshot.date}
+                    date={compare ? releases[index].date : displayDate}
                     allDates={allDates}
                     loading={allDates && !archive}
                     series={series}
