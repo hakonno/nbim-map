@@ -1,3 +1,5 @@
 # Preserve the original CSV bytes and the hashes of imported snapshots on Windows.
 data/raw/**/*.csv binary
 public/holdings/*.json -text
+# A checkout on Windows must not rewrite line endings inside a map tile.
+public/world/**/*.pbf binary

@@ -17,3 +17,17 @@ it("caches hashed snapshots for good and lets other files revalidate", () => {
   ])
     expect(path).not.toMatch(cached);
 });
+
+it("lets browsers keep the world tiles for 30 days", () => {
+  const rule = vercel.headers.find(({ source }) =>
+    source.startsWith("/world/"),
+  );
+  expect(rule?.headers).toEqual([
+    { key: "Cache-Control", value: "public, max-age=2592000" },
+  ]);
+  const cached = new RegExp(`^${rule?.source}$`);
+  expect("/world/0/0/0.pbf").toMatch(cached);
+  expect("/world/3/7/7.pbf").toMatch(cached);
+  for (const path of ["/", "/search.json", "/world.svg"])
+    expect(path).not.toMatch(cached);
+});

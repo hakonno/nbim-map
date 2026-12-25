@@ -87,4 +87,4 @@ Production builds on Vercel keep [Web Analytics](https://vercel.com/docs/analyti
 
 When event counts are enabled at build time, About explains what the browser sends. The separate optional [event sender](lib/atlas.ts) posts a fixed event name as plain text without credentials or a referrer. It sends no search terms, property IDs or coordinates. Counts describe actions, not unique people. A filter counts when selected, a search when typing begins and Near me when a location is returned. For a cross-origin endpoint, allow the site origin and accept plain-text POST bodies from the [fixed event list](lib/atlas.ts). The repository includes no collector. Review server logging and retention before enabling it. The tile provider receives requests for the viewed area.
 
-The [MIT license](LICENSE) covers the software. See [source attribution](docs/data.md#source-attribution) for the holdings and basemap.
+The [MIT license](LICENSE) covers the code, not the map tiles in `public/world/`. See [source attribution](docs/data.md#source-attribution) for the holdings, the basemap and those tiles.

@@ -51,6 +51,10 @@ For a failed import, inspect the error and `git status`. The manifest is written
 
 [Norges Bank Investment Management](https://www.nbim.no/en/investments/all-investments/) supplies the underlying holdings. [OpenFreeMap](https://openfreemap.org/) serves the basemap using OpenStreetMap data. Keep map attribution visible. The land in the picture of the opening map comes from [Natural Earth](https://www.naturalearthdata.com/), which is in the public domain ([how it is drawn](../scripts/world.mjs)). The repository’s software license does not grant additional rights to third-party data, map tiles or branding.
 
+The street map tiles at zoom 0 to 3 in `public/world/` are OpenFreeMap’s, reduced to what the style draws there. More than nine tenths of the originals are place names in about a hundred languages that never appear. [The script](../scripts/world-tiles.mjs) makes them from the provider’s weekly planet file. Run `node scripts/world-tiles.mjs` and commit the result when the provider has changed what its style draws on these levels.
+
+These files are an extract of OpenStreetMap data, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Their [OpenMapTiles](https://openmaptiles.org/) schema is © OpenMapTiles, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Land and borders at low zoom come from Natural Earth. The map credits OpenStreetMap and OpenMapTiles as before.
+
 ## Satellite and aerial imagery
 
 The **Satellite** control adds imagery below labels and holdings in the existing map style. It requests no imagery until selected. By default, changing a disclosure leaves the background fixed. Choose **Follow year** to load the [EOX annual mosaic](https://tiles.maps.eox.at/wmts/1.0.0/WMTSCapabilities.xml) for the displayed holdings year and turn off all regional aerial imagery. In the “No longer listed” view this is the earlier disclosure.
