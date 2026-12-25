@@ -322,7 +322,10 @@ export default function AtlasMap({
       heading = (event as { destination?: CameraOptions }).destination;
     });
 
-    whenSettled(instance, () => onSettledRef.current());
+    whenSettled(instance, () => onSettledRef.current(), [
+      CLUSTER_LAYER_ID,
+      POINT_LAYER_ID,
+    ]);
 
     let rejectedTiles: number[] = [];
     instance.on("error", (event) => {
@@ -489,6 +492,7 @@ export default function AtlasMap({
 
     // Cluster click: expand to the zoom that breaks the cluster apart.
     const onClusterClick = (event: MapLayerMouseEvent) => {
+      event.originalEvent?.preventDefault();
       const feature = event.features?.[0];
       const clusterId = feature?.properties?.cluster_id;
       const source = map.getSource(SOURCE_ID) as GeoJSONSource;
@@ -512,6 +516,7 @@ export default function AtlasMap({
 
     // Point click: hand the id to the host.
     const onPointClick = (event: MapLayerMouseEvent) => {
+      event.originalEvent?.preventDefault();
       const id = event.features?.[0]?.properties?.id;
       if (typeof id === "string") {
         onSelectRef.current(id);
