@@ -72,6 +72,8 @@ Next.js builds the directory and permanent property URLs as static HTML. The sta
 
 Serve `out/` from the site root with clean URLs resolving to the corresponding HTML files. Cache content-hashed snapshots under `/holdings/` long term, as [`vercel.json`](vercel.json) does on Vercel. Revalidate HTML, `/search.json`, `/portfolio.csv` and `/holdings/history.json` on each release.
 
+After a lost connection, the map, the timeline and the ownership history ask again for whatever got no answer.
+
 ## Configuration and privacy
 
 Both settings in [the example environment file](.env.example) are optional and public. Set them before building. Never put secrets in either value.
