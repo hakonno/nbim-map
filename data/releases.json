@@ -104,7 +104,7 @@
   },
   {
     "date": "2025-12-31",
-    "file": "/holdings/2025-12-31-e8dd4c06a7331a08.json",
+    "file": "/holdings/2025-12-31-e1eb3fec0a24c778.json",
     "count": 1388,
     "finance": {
       "market": {
@@ -115,62 +115,62 @@
         {
           "country": "Japan",
           "region": "Asia",
-          "NOK": 7523981797,
+          "NOK": 7523981796,
           "USD": 745919866
         },
         {
           "country": "Belgium",
           "region": "Europe",
-          "NOK": 427048755,
+          "NOK": 427048754,
           "USD": 42337177
         },
         {
           "country": "Czech Republic",
           "region": "Europe",
-          "NOK": 2607467793,
+          "NOK": 2607467790,
           "USD": 258501692
         },
         {
           "country": "France",
           "region": "Europe",
-          "NOK": 64878324737,
-          "USD": 6431970807
+          "NOK": 64878324732,
+          "USD": 6431970806
         },
         {
           "country": "Germany",
           "region": "Europe",
-          "NOK": 19421700519,
+          "NOK": 19421700514,
           "USD": 1925447540
         },
         {
           "country": "Hungary",
           "region": "Europe",
-          "NOK": 855448059,
+          "NOK": 855448058,
           "USD": 84808246
         },
         {
           "country": "Italy",
           "region": "Europe",
-          "NOK": 3593452866,
-          "USD": 356251245
+          "NOK": 3593452864,
+          "USD": 356251244
         },
         {
           "country": "Netherlands",
           "region": "Europe",
-          "NOK": 4144362677,
+          "NOK": 4144362673,
           "USD": 410867880
         },
         {
           "country": "Poland",
           "region": "Europe",
-          "NOK": 2152683020,
+          "NOK": 2152683016,
           "USD": 213414794
         },
         {
           "country": "Spain",
           "region": "Europe",
-          "NOK": 4279645631,
-          "USD": 424279694
+          "NOK": 4279645626,
+          "USD": 424279693
         },
         {
           "country": "Sweden",
@@ -187,8 +187,8 @@
         {
           "country": "United Kingdom",
           "region": "Europe",
-          "NOK": 87303820015,
-          "USD": 8655211490
+          "NOK": 87303820009,
+          "USD": 8655211489
         },
         {
           "country": "International fund",
@@ -199,7 +199,7 @@
         {
           "country": "United States",
           "region": "North America",
-          "NOK": 159263646182,
+          "NOK": 159263646184,
           "USD": 15789235111
         }
       ]
@@ -207,7 +207,7 @@
   },
   {
     "date": "2025-06-30",
-    "file": "/holdings/2025-06-30-fa030933dd92f9b4.json",
+    "file": "/holdings/2025-06-30-c07c2c83152f12e8.json",
     "count": 1340,
     "finance": {
       "market": {
@@ -310,7 +310,7 @@
   },
   {
     "date": "2024-12-31",
-    "file": "/holdings/2024-12-31-54e7ab3e64d53807.json",
+    "file": "/holdings/2024-12-31-6c926c131f323c48.json",
     "count": 910,
     "finance": {
       "market": {
@@ -407,7 +407,7 @@
   },
   {
     "date": "2024-06-30",
-    "file": "/holdings/2024-06-30-3b9066d5f23c5e4d.json",
+    "file": "/holdings/2024-06-30-89e76e7b2158cf2a.json",
     "count": 899,
     "finance": {
       "market": {
@@ -504,7 +504,7 @@
   },
   {
     "date": "2023-12-31",
-    "file": "/holdings/2023-12-31-571cace22598ccbf.json",
+    "file": "/holdings/2023-12-31-7e6554a41353389e.json",
     "count": 897,
     "finance": {
       "market": {
@@ -601,7 +601,7 @@
   },
   {
     "date": "2022-12-31",
-    "file": "/holdings/2022-12-31-835a419c33ac61de.json",
+    "file": "/holdings/2022-12-31-39551ccffabf4023.json",
     "count": 890,
     "finance": {
       "market": {
@@ -698,7 +698,7 @@
   },
   {
     "date": "2021-12-31",
-    "file": "/holdings/2021-12-31-98d11e965656e1cf.json",
+    "file": "/holdings/2021-12-31-d94b53e756e2a64f.json",
     "count": 885,
     "finance": {
       "market": {
@@ -795,7 +795,7 @@
   },
   {
     "date": "2020-12-31",
-    "file": "/holdings/2020-12-31-9dfb6d42b3a81e68.json",
+    "file": "/holdings/2020-12-31-4c2a943929d9cf41.json",
     "count": 866,
     "finance": {
       "market": {
@@ -892,7 +892,7 @@
   },
   {
     "date": "2019-12-31",
-    "file": "/holdings/2019-12-31-8ffae44ae2f00aa1.json",
+    "file": "/holdings/2019-12-31-c19e4ae73a34ead6.json",
     "count": 737,
     "finance": {
       "market": {
@@ -989,7 +989,7 @@
   },
   {
     "date": "2018-12-31",
-    "file": "/holdings/2018-12-31-4360fb037d2ae4b7.json",
+    "file": "/holdings/2018-12-31-f088c17182c6bda5.json",
     "count": 738,
     "finance": {
       "market": {
@@ -1086,7 +1086,7 @@
   },
   {
     "date": "2017-12-31",
-    "file": "/holdings/2017-12-31-35e8203fed5a05fd.json",
+    "file": "/holdings/2017-12-31-c1b47db9b5649cbd.json",
     "count": 742,
     "finance": {
       "market": {
@@ -1183,7 +1183,7 @@
   },
   {
     "date": "2016-12-31",
-    "file": "/holdings/2016-12-31-3dcfa0f9e8e48f38.json",
+    "file": "/holdings/2016-12-31-281bbc766e38e2ff.json",
     "count": 743,
     "finance": {
       "market": {
@@ -1274,7 +1274,7 @@
   },
   {
     "date": "2015-12-31",
-    "file": "/holdings/2015-12-31-318070ae09649fd9.json",
+    "file": "/holdings/2015-12-31-d5b5ee4cefe8ae24.json",
     "count": 769,
     "finance": {
       "market": {
@@ -1365,7 +1365,7 @@
   },
   {
     "date": "2014-12-31",
-    "file": "/holdings/2014-12-31-352d0dcba1dd0de3.json",
+    "file": "/holdings/2014-12-31-bb651e065e17f31b.json",
     "count": 466,
     "finance": {
       "market": {
@@ -1456,7 +1456,7 @@
   },
   {
     "date": "2013-12-31",
-    "file": "/holdings/2013-12-31-2e32b0a944fa3fc3.json",
+    "file": "/holdings/2013-12-31-890a81d85c9fbe76.json",
     "count": 329,
     "finance": {
       "market": {
@@ -1547,7 +1547,7 @@
   },
   {
     "date": "2012-12-31",
-    "file": "/holdings/2012-12-31-984bf3e9f50cdf1f.json",
+    "file": "/holdings/2012-12-31-e24966260595ca94.json",
     "count": 127,
     "finance": {
       "market": {
@@ -1578,7 +1578,7 @@
   },
   {
     "date": "2011-12-31",
-    "file": "/holdings/2011-12-31-c8ab749dc91eb8a3.json",
+    "file": "/holdings/2011-12-31-8b77cd12fe408956.json",
     "count": 120,
     "finance": {
       "market": {
