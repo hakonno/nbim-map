@@ -1455,6 +1455,7 @@ p + .value-row {
 }
 .near-distance {
   position: absolute;
+  z-index: 1;
   top: 72px;
   right: 20px;
   padding: 6px 10px;
@@ -1569,6 +1570,7 @@ p + .value-row {
 }
 .map-edge {
   position: absolute;
+  z-index: 1;
   background: #fffffff5;
   color: var(--blue);
   font-size: 12px;
@@ -1645,4 +1647,70 @@ p + .value-row {
   margin-left: 14px;
   color: var(--sea);
   font-size: 13px;
+}
+
+/* The picture of the opening map (components/OpeningMap.tsx). It covers the map,
+   but not the controls, until MapLibre has drawn the same view. --world is the
+   width of the world. Like MapLibre, it never shows the space north of it. */
+.opening-map {
+  container-type: size;
+  z-index: 1;
+  pointer-events: none;
+}
+.opening-map,
+.opening-map > div {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.opening-map > div {
+  display: none;
+  --left: calc(50cqw - var(--x) * var(--world));
+  --top: min(0px, calc(50cqh - var(--y) * var(--world)));
+  background: #c9dfe9 url("./world.svg") var(--left) var(--top) / var(--world)
+    var(--world) repeat-x;
+}
+.opening-map i {
+  position: absolute;
+  left: calc(var(--left) + var(--dx) * var(--world) - var(--r));
+  top: calc(var(--top) + var(--dy) * var(--world) - var(--r));
+  width: calc(2 * var(--r));
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #174568f2;
+  box-shadow: 0 0 0 2px white;
+  color: white;
+  font:
+    700 13px/1 system-ui,
+    sans-serif;
+}
+/* A single property has no number. */
+.opening-map i:empty {
+  background: #0d9488f2;
+}
+/* MapLibre clusters by whole zoom levels. A map below 490 px opens below
+   zoom 1. */
+.opening-map [data-level="0"] {
+  display: none;
+}
+@container (max-width: 489px) {
+  .opening-map [data-level="0"] {
+    display: block;
+  }
+  .opening-map [data-level="1"] {
+    display: none;
+  }
+}
+/* Where the map is taller than the world, MapLibre zooms in and shows another
+   view. No picture there, nor in browsers without container queries. */
+@container (min-aspect-ratio: 245 / 512) and (max-height: 2033px) {
+  .opening-map > div {
+    display: block;
+  }
+}
+/* A query string opens another view. */
+[data-linked] + .atlas .opening-map {
+  display: none;
 }

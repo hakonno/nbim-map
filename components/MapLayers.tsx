@@ -50,10 +50,12 @@ export function MapLayers({
   map,
   before,
   year,
+  onSatellite,
 }: {
   year: number;
   map: MapLibreMap;
   before: string;
+  onSatellite: () => void;
 }) {
   const [regional, setRegional] = useState<ReturnType<typeof aerialAt>>();
   const [closeUp, setCloseUp] = useState<string>();
@@ -208,6 +210,7 @@ export function MapLayers({
           onClick={() => {
             setUnavailable(false);
             setSatellite(true);
+            onSatellite();
           }}
         >
           Satellite

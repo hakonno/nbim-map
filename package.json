@@ -33,6 +33,7 @@
     "verify": "npm run lint && npm run build && npm test"
   },
   "dependencies": {
+    "@maplibre/geojson-vt": "^6.1.0",
     "@vercel/analytics": "^2.0.1",
     "csv-parse": "^7.0.3",
     "lucide-react": "^1.91.0",

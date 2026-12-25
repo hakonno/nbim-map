@@ -5,7 +5,12 @@ import { LocationOverlay } from "./LocationOverlay";
 import type { Proximity } from "@/lib/proximity";
 import { PropertyPopup } from "./PropertyPopup";
 import type { Holding } from "@/lib/atlas";
-import { openingView } from "@/lib/opening";
+import {
+  CLUSTERS,
+  CLUSTER_SIZES,
+  openingView,
+  whenSettled,
+} from "@/lib/opening";
 import { MapLayers, isImagery } from "./MapLayers";
 import maplibregl, {
   type FilterSpecification,
@@ -64,6 +69,8 @@ export type AtlasMapProps = {
   onError: () => void;
   /** Style loaded; the map is ready for data and camera commands. */
   onReady: () => void;
+  /** The opening view is complete, or the reader has moved on from it. */
+  onSettled: () => void;
   /** Camera command; null means "no request", never a move back. */
   focus: AtlasFocus | null;
 };
@@ -96,9 +103,6 @@ const MARKER_RING_COLOR = "#ffffff";
 // positron style itself labels with them, so this stack always resolves.
 const CLUSTER_COUNT_FONT = ["Noto Sans Bold"];
 
-// Dots decluster past this zoom — well before street level, so a city's
-// points sit side by side while continents still merge into clusters.
-const CLUSTER_MAX_ZOOM = 11;
 // Never let a refit slam the camera to street level (single tight cluster).
 const FIT_MAX_ZOOM = 12;
 const FIT_PADDING_PX = 64;
@@ -201,6 +205,7 @@ export default function AtlasMap({
   onBounds,
   onError,
   onReady,
+  onSettled,
   focus,
 }: AtlasMapProps) {
   const selected = selection?.id;
@@ -220,12 +225,14 @@ export default function AtlasMap({
   const onBoundsRef = useRef(onBounds);
   const onErrorRef = useRef(onError);
   const onReadyRef = useRef(onReady);
+  const onSettledRef = useRef(onSettled);
   useEffect(() => {
     onSelectRef.current = onSelect;
     onBoundsRef.current = onBounds;
     onErrorRef.current = onError;
     onReadyRef.current = onReady;
-  }, [onSelect, onBounds, onError, onReady]);
+    onSettledRef.current = onSettled;
+  }, [onSelect, onBounds, onError, onReady, onSettled]);
 
   // --- Create the map exactly once per mount: one style, one camera.
   useEffect(() => {
@@ -309,6 +316,8 @@ export default function AtlasMap({
     instance.on("style.load", onStyleLoad);
     instance.on("moveend", onMoveEnd);
 
+    whenSettled(instance, () => onSettledRef.current());
+
     let rejectedTiles: number[] = [];
     instance.on("error", (event) => {
       // After the style is up, a failed tile is a transient hole, not a dead
@@ -358,8 +367,8 @@ export default function AtlasMap({
       type: "geojson",
       data: EMPTY_COLLECTION,
       cluster: true,
-      clusterRadius: 28,
-      clusterMaxZoom: CLUSTER_MAX_ZOOM,
+      clusterRadius: CLUSTERS.radius,
+      clusterMaxZoom: CLUSTERS.maxZoom,
     });
 
     map.addLayer({
@@ -369,17 +378,7 @@ export default function AtlasMap({
       filter: ["has", "point_count"],
       paint: {
         "circle-color": CLUSTER_FILL_COLOR,
-        "circle-radius": [
-          "step",
-          ["get", "point_count"],
-          14,
-          10,
-          18,
-          25,
-          22,
-          100,
-          28,
-        ],
+        "circle-radius": ["step", ["get", "point_count"], ...CLUSTER_SIZES],
         "circle-stroke-color": MARKER_RING_COLOR,
         "circle-stroke-width": 2,
         "circle-opacity": 0.95,
@@ -698,6 +697,7 @@ export default function AtlasMap({
           map={map}
           before={CLUSTER_LAYER_ID}
           year={Number(disclosureDate.slice(0, 4))}
+          onSatellite={onSettled}
         />
       )}
     </>
