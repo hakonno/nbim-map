@@ -947,3 +947,96 @@ test("value report uses the selected dates before comparison pins arrive", async
     resume();
   }
 });
+
+test("place labels fetch Latin glyphs only, not the local script", async ({
+  page,
+}) => {
+  const fontRanges: string[] = [];
+  await page.route("https://tiles.openfreemap.org/**", async (route) => {
+    const url = route.request().url();
+    if (!url.includes("/styles/")) {
+      const range = url.match(/\/fonts\/[^/]+\/(\d+-\d+)\.pbf$/);
+      if (range) fontRanges.push(range[1]);
+      await route.fulfill({
+        status: 403,
+        headers: { "access-control-allow-origin": "*" },
+      });
+      return;
+    }
+    // A provider-like style: places whose labels print the Latin name above
+    // the local script. MapLibre asks the glyph endpoint for every code-point
+    // range a label needs, so each non-Latin line costs extra font downloads.
+    // Greek is downloaded as a glyph range, while CJK is rendered locally by
+    // MapLibre's ideograph fallback, so the Greek point is what fails without
+    // the fix.
+    await route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: {
+        version: 8,
+        glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+        sources: {
+          places: {
+            type: "geojson",
+            data: {
+              type: "FeatureCollection",
+              features: [
+                {
+                  type: "Feature",
+                  properties: {
+                    name: "日本",
+                    name_en: "Japan",
+                    "name:latin": "Japan",
+                    "name:nonlatin": "日本",
+                  },
+                  geometry: { type: "Point", coordinates: [-60, 43] },
+                },
+                {
+                  type: "Feature",
+                  properties: {
+                    name: "Αθήνα",
+                    name_en: "Athens",
+                    "name:latin": "Athens",
+                    "name:nonlatin": "Αθήνα",
+                  },
+                  // The opening center, so both labels are in view at any
+                  // window size.
+                  geometry: { type: "Point", coordinates: [-47, 43] },
+                },
+              ],
+            },
+          },
+        },
+        layers: [
+          {
+            id: "place",
+            type: "symbol",
+            source: "places",
+            layout: {
+              "text-font": ["Noto Sans Regular"],
+              "text-size": 16,
+              "text-allow-overlap": true,
+              "text-field": [
+                "case",
+                ["has", "name:nonlatin"],
+                [
+                  "concat",
+                  ["get", "name:latin"],
+                  "\n",
+                  ["get", "name:nonlatin"],
+                ],
+                ["coalesce", ["get", "name_en"], ["get", "name"]],
+              ],
+            },
+          },
+        ],
+      },
+    });
+  });
+  const latinRange = page.waitForRequest(/\/fonts\/.+\/0-255\.pbf/);
+  await page.goto("/?view=map&date=2026-06-30");
+  await expect(page.locator("canvas")).toBeVisible();
+  await latinRange;
+  await page.waitForTimeout(1500);
+  expect(fontRanges).toContain("0-255");
+  expect(fontRanges.filter((range) => range !== "0-255")).toEqual([]);
+});

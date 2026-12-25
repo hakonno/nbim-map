@@ -9,6 +9,7 @@ import { MapLayers, isImagery } from "./MapLayers";
 import maplibregl, {
   type FilterSpecification,
   type GeoJSONSource,
+  type LayerSpecification,
   type Map as MaplibreMap,
   type MapLayerMouseEvent,
 } from "maplibre-gl";
@@ -170,6 +171,30 @@ function viewportBounds(map: MaplibreMap): AtlasBounds {
   return [west, south, east, north];
 }
 
+// The provider prints the local-script name under the Latin one ("Japan" /
+// "日本"), so one view can download glyph fonts for up to twenty writing
+// systems. The app is in English, so place labels keep only the Latin name;
+// other text layers (road shields, this app's own) keep the provider's text.
+type SymbolLayerSpecification = Extract<LayerSpecification, { type: "symbol" }>;
+const LATIN_ONLY_TEXT_FIELD: NonNullable<
+  SymbolLayerSpecification["layout"]
+>["text-field"] = [
+  "case",
+  ["has", "name:nonlatin"],
+  ["coalesce", ["get", "name:latin"], ["get", "name_en"], ["get", "name"]],
+  ["coalesce", ["get", "name_en"], ["get", "name"]],
+];
+
+function keepLatinLabels(map: MaplibreMap): void {
+  for (const layer of map.getStyle().layers) {
+    if (layer.type !== "symbol") continue;
+    const field = layer.layout?.["text-field"];
+    if (field === undefined || !JSON.stringify(field).includes("name:nonlatin"))
+      continue;
+    map.setLayoutProperty(layer.id, "text-field", LATIN_ONLY_TEXT_FIELD);
+  }
+}
+
 export default function AtlasMap({
   disclosureDate,
   vicinity,
@@ -279,6 +304,7 @@ export default function AtlasMap({
       styleLoaded = true;
       if (instance.getLayer("water")?.type === "fill")
         instance.setPaintProperty("water", "fill-color", "#c9dfe9");
+      keepLatinLabels(instance);
       window.clearTimeout(loadTimeout);
       setStyleReady(true);
       onReadyRef.current();
