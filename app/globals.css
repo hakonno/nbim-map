@@ -1700,3 +1700,21 @@ p + .value-row {
 [data-linked] + .atlas .opening-map {
   display: none;
 }
+/* Tapped before the map could answer. The ring pulses for eleven seconds. */
+.opening-map [data-tapped] {
+  box-shadow:
+    0 0 0 2px white,
+    0 0 0 6px #ff7f50;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .opening-map [data-tapped] {
+    animation: tapped 0.7s ease-in-out 16 alternate;
+  }
+}
+@keyframes tapped {
+  from {
+    box-shadow:
+      0 0 0 2px white,
+      0 0 0 2px #ff7f50;
+  }
+}

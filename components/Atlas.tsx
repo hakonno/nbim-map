@@ -27,7 +27,7 @@ import {
   changes,
   count,
 } from "@/lib/atlas";
-import { openingView } from "@/lib/opening";
+import { markTap, openingView } from "@/lib/opening";
 import { proximity, distanceLabel, type UserPosition } from "@/lib/proximity";
 import { AboutMap } from "./AboutMap";
 import { MapSummary } from "./MapSummary";
@@ -703,7 +703,11 @@ export default function Atlas({
           </div>
         )}
 
-        <section className="canvas" aria-label="Property map">
+        <section
+          className="canvas"
+          aria-label="Property map"
+          onClick={markTap}
+        >
           {start && !settled && openingMap}
           {!failed && snapshot && (
             <AtlasMap

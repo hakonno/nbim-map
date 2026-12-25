@@ -39,10 +39,58 @@ export const openingCamera = () => {
 };
 
 /**
- * Call back once, when the picture has to leave: the map is complete, or its
- * camera or size is no longer the one in the picture.
+ * The picture shows every circle seconds before the map can answer a tap on
+ * one. Mark the tapped circle: the reader sees that the tap counts, and
+ * `whenSettled` repeats it on the map.
  */
-export function whenSettled(map: MaplibreMap, callback: () => void) {
+export function markTap(event: {
+  target: EventTarget;
+  clientX: number;
+  clientY: number;
+  defaultPrevented: boolean;
+}) {
+  // The map has answered this one itself, or it was a button on the map.
+  if (event.defaultPrevented) return;
+  if (!(event.target as Element).matches(".canvas, .canvas canvas")) return;
+  const circles = [...document.querySelectorAll(".opening-map i")];
+  const tapped = circles.findLast((circle) => {
+    const { x, y, width } = circle.getBoundingClientRect();
+    const r = width / 2;
+    // Like the map, count the white ring of 2 px.
+    return (
+      r && Math.hypot(event.clientX - x - r, event.clientY - y - r) < r + 2
+    );
+  });
+  if (!tapped) return;
+  document.querySelector("[data-tapped]")?.removeAttribute("data-tapped");
+  tapped.setAttribute("data-tapped", "");
+}
+
+/** Repeat a marked tap once the map has drawn the same circle. */
+function repeatTap(map: MaplibreMap, layers: string[]) {
+  const circle = document.querySelector("[data-tapped]");
+  if (!circle || !layers.every((layer) => map.getLayer(layer))) return;
+  const { x, y, width } = circle.getBoundingClientRect();
+  const canvas = map.getCanvas().getBoundingClientRect();
+  const point: [number, number] = [
+    x + width / 2 - canvas.x,
+    y + width / 2 - canvas.y,
+  ];
+  if (!map.queryRenderedFeatures(point, { layers }).length) return;
+  circle.removeAttribute("data-tapped");
+  map.fire("click", { point });
+}
+
+/**
+ * Call back once, when the picture has to leave: the map is complete, or its
+ * camera or size is no longer the one in the picture. Until then, a tap on a
+ * circle of the picture goes to `layers`.
+ */
+export function whenSettled(
+  map: MaplibreMap,
+  callback: () => void,
+  layers: string[] = [],
+) {
   const container = map.getContainer();
   // Rounded, because a flight to the same view ends very slightly off.
   const view = () => {
@@ -61,6 +109,7 @@ export function whenSettled(map: MaplibreMap, callback: () => void) {
       ? tile.state === "errored"
       : sourceId && !map.getSource<VectorTileSource>(sourceId)?.tiles;
   const listeners = [
+    map.on("render", () => repeatTap(map, layers)),
     map.on("error", (event) => {
       failures.push(event as (typeof failures)[number]);
     }),
