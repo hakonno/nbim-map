@@ -21,7 +21,7 @@ import maplibregl, {
   type Map as MaplibreMap,
   type MapLayerMouseEvent,
 } from "maplibre-gl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
  * Self-contained world map for the atlas: every host-supplied point is one
@@ -40,7 +40,6 @@ export type AtlasPoint = {
   id: string;
   lat: number;
   lng: number;
-  name: string;
 };
 
 /** Camera command: the map flies to this center/zoom on every new object. */
@@ -118,7 +117,7 @@ const NO_SELECTION_FILTER: FilterSpecification = [
 
 type AtlasFeatureCollection = GeoJSON.FeatureCollection<
   GeoJSON.Point,
-  { id: string; name: string }
+  { id: string }
 >;
 
 const EMPTY_COLLECTION: AtlasFeatureCollection = {
@@ -135,35 +134,9 @@ function toFeatureCollection(points: AtlasPoint[]): AtlasFeatureCollection {
         type: "Point" as const,
         coordinates: [point.lng, point.lat],
       },
-      properties: { id: point.id, name: point.name },
+      properties: { id: point.id },
     })),
   };
-}
-
-/** Camera work honours the OS "reduce motion" preference — moves become snaps. */
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
-
-/** WebGL is required by MapLibre; without it there is no map to be had. */
-function isWebglSupported(): boolean {
-  if (typeof window === "undefined" || typeof document === "undefined") {
-    return false;
-  }
-  try {
-    const canvas = document.createElement("canvas");
-    const gl =
-      canvas.getContext("webgl2") ||
-      canvas.getContext("webgl") ||
-      canvas.getContext("experimental-webgl");
-    return Boolean(gl);
-  } catch {
-    return false;
-  }
 }
 
 function viewportBounds(map: MaplibreMap): AtlasBounds {
@@ -213,9 +186,7 @@ export default function AtlasMap({
   const selected = selection?.id;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [map, setMap] = useState<MaplibreMap | null>(null);
-  // Flips once, from the style's own load callback — the single gate every
-  // source/layer/data effect waits behind. The style is never swapped, so it
-  // never flips back while mounted (only on teardown).
+  // Set by the style's load callback. Every source/layer/data effect waits for it.
   const [styleReady, setStyleReady] = useState(false);
 
   // The map is created once, but host callbacks can change identity every
@@ -241,23 +212,13 @@ export default function AtlasMap({
     const container = containerRef.current;
     if (!container) return;
 
-    // No WebGL, no map: hand the failure to the host instead of throwing
-    // inside MapLibre's constructor.
-    if (!isWebglSupported()) {
-      console.warn("[atlas-map] WebGL is unavailable; not creating a map.");
-      onErrorRef.current();
-      return;
-    }
-
-    let disposed = false;
     let styleLoaded = false;
     let failed = false;
     let loadTimeout = 0;
 
-    // Surface a persistent failure exactly once, then leave the map alone:
-    // there is no second style to try and no swap will ever happen.
+    // Surface a persistent failure exactly once, then leave the map alone.
     const fail = (reason: string) => {
-      if (disposed || failed) return;
+      if (failed) return;
       failed = true;
       window.clearTimeout(loadTimeout);
       console.warn(`[atlas-map] basemap unavailable (${reason}).`);
@@ -298,10 +259,8 @@ export default function AtlasMap({
       "bottom-right",
     );
 
-    // Fires once per stylesheet load; with a never-swapped single style that
-    // is exactly once per mount. Everything touching sources waits for it.
     const onStyleLoad = () => {
-      if (disposed || styleLoaded) return;
+      if (styleLoaded) return;
       styleLoaded = true;
       if (instance.getLayer("water")?.type === "fill")
         instance.setPaintProperty("water", "fill-color", "#c9dfe9");
@@ -328,7 +287,7 @@ export default function AtlasMap({
       // After the style is up, a failed tile is a transient hole, not a dead
       // map. Before it is up, the stylesheet itself never arrived (offline,
       // blocked, CORS) — that is persistent, so surface it.
-      const status = (event?.error as { status?: number } | undefined)?.status;
+      const status = (event.error as { status?: number }).status;
       // Imagery is optional. Never count its errors against the street map.
       if ("sourceId" in event && isImagery(event.sourceId)) return;
       if (styleLoaded) {
@@ -356,7 +315,6 @@ export default function AtlasMap({
     }, STYLE_LOAD_TIMEOUT_MS);
 
     return () => {
-      disposed = true;
       window.clearTimeout(loadTimeout);
       instance.remove();
       setMap(null);
@@ -364,9 +322,7 @@ export default function AtlasMap({
     };
   }, []);
 
-  // --- Sources, layers and interactions, added exactly once: only after the
-  // style's load callback flipped `styleReady`, and never re-added because
-  // the style is never swapped (nothing ever wipes them).
+  // --- Sources, layers and interactions, added once after `styleReady`.
   useEffect(() => {
     if (!map || !styleReady) return;
 
@@ -473,20 +429,19 @@ export default function AtlasMap({
     const onClusterClick = (event: MapLayerMouseEvent) => {
       const feature = event.features?.[0];
       const clusterId = feature?.properties?.cluster_id;
-      const source = map.getSource(SOURCE_ID) as GeoJSONSource | undefined;
-      if (feature == null || clusterId == null || !source) return;
+      const source = map.getSource(SOURCE_ID) as GeoJSONSource;
+      if (feature == null || clusterId == null) return;
       void source
         .getClusterExpansionZoom(clusterId)
         .then((zoom) => {
-          if (feature.geometry.type !== "Point") return;
           const destination = {
-            center: feature.geometry.coordinates as [number, number],
+            center: (feature.geometry as GeoJSON.Point).coordinates as [
+              number,
+              number,
+            ],
             zoom,
           };
-          map.easeTo(
-            { ...destination, duration: prefersReducedMotion() ? 0 : 500 },
-            { destination },
-          );
+          map.easeTo(destination, { destination });
         })
         // The data may have been replaced between click and reply; there is
         // no cluster left to zoom to, and nothing useful to report.
@@ -514,57 +469,13 @@ export default function AtlasMap({
 
     map.on("mouseenter", SELECTED_LAYER_ID, setPointer);
     map.on("mouseleave", SELECTED_LAYER_ID, clearPointer);
-
-    return () => {
-      lastFilter.current = "";
-      map.off("click", CLUSTER_LAYER_ID, onClusterClick);
-      map.off("mouseenter", CLUSTER_LAYER_ID, setPointer);
-      map.off("mouseleave", CLUSTER_LAYER_ID, clearPointer);
-      map.off("click", pointLayers, onPointClick);
-      map.off("mouseenter", POINT_LAYER_ID, setPointer);
-      map.off("mouseleave", POINT_LAYER_ID, clearPointer);
-
-      map.off("mouseenter", SELECTED_LAYER_ID, setPointer);
-      map.off("mouseleave", SELECTED_LAYER_ID, clearPointer);
-
-      // On unmount the map instance is removed first (its effect is declared
-      // earlier and cleanups run in declaration order), which clears its
-      // style — removeLayer/removeSource would throw, and remove() has
-      // already disposed of them. Reading `style` directly is the cheap
-      // "still has a style?" check.
-      if (!(map as { style?: unknown }).style) return;
-      for (const layer of [
-        SELECTED_LAYER_ID,
-        POINT_LAYER_ID,
-        CLUSTER_COUNT_LAYER_ID,
-        CLUSTER_LAYER_ID,
-      ]) {
-        if (map.getLayer(layer)) {
-          map.removeLayer(layer);
-        }
-      }
-      if (map.getSource(SOURCE_ID)) {
-        map.removeSource(SOURCE_ID);
-      }
-    };
   }, [map, styleReady]);
-
-  const features = useMemo(() => toFeatureCollection(points), [points]);
 
   // Frame the currently visible set. A single point settles at a city zoom;
   // multi-point refits never go past FIT_MAX_ZOOM.
   const framePoints = useCallback(
     (visible: AtlasPoint[], maxZoom = FIT_MAX_ZOOM) => {
       if (!map || visible.length === 0) return;
-      const duration = prefersReducedMotion() ? 0 : 800;
-      if (visible.length === 1) {
-        const destination = {
-          center: [visible[0].lng, visible[0].lat] as [number, number],
-          zoom: maxZoom,
-        };
-        map.flyTo({ ...destination, duration }, { destination });
-        return;
-      }
       const bounds = new maplibregl.LngLatBounds();
       for (const point of visible) {
         bounds.extend([point.lng, point.lat]);
@@ -572,7 +483,7 @@ export default function AtlasMap({
       const fit = { padding: FIT_PADDING_PX, maxZoom };
       map.fitBounds(
         bounds,
-        { ...fit, duration },
+        { ...fit, duration: 800 },
         { destination: map.cameraForBounds(bounds, fit) },
       );
     },
@@ -581,12 +492,14 @@ export default function AtlasMap({
 
   useEffect(() => {
     if (!map || !styleReady) return;
-    (map.getSource(SOURCE_ID) as GeoJSONSource | undefined)?.setData(features);
+    (map.getSource(SOURCE_ID) as GeoJSONSource).setData(
+      toFeatureCollection(points),
+    );
     if (lastFilter.current !== filterKey) {
       lastFilter.current = filterKey;
       if (filterKey) framePoints(points);
     }
-  }, [map, styleReady, features, points, framePoints, filterKey]);
+  }, [map, styleReady, points, framePoints, filterKey]);
 
   // Selection paints through a layer filter — cheap, no data rebuild, and
   // it survives whatever the host does to `points`.
@@ -649,7 +562,7 @@ export default function AtlasMap({
     };
     map.fitBounds(
       bounds,
-      { ...fit, duration: prefersReducedMotion() ? 0 : 850, linear: true },
+      { ...fit, duration: 850, linear: true },
       { destination: map.cameraForBounds(bounds, fit) },
     );
   }, [map, styleReady, vicinity]);
@@ -663,26 +576,8 @@ export default function AtlasMap({
       center: [focus.lng, focus.lat] as [number, number],
       zoom: focus.zoom,
     };
-    map.flyTo(
-      { ...destination, duration: prefersReducedMotion() ? 0 : 900 },
-      { destination },
-    );
+    map.flyTo({ ...destination, duration: 900 }, { destination });
   }, [map, focus]);
-
-  // MapLibre measures its container once, at creation — when the pane
-  // resizes (layout toggles, device rotation) the canvas must be told to
-  // re-measure or it keeps rendering at a stale width.
-  useEffect(() => {
-    if (!map) return;
-    const container = containerRef.current;
-    if (!container || typeof ResizeObserver === "undefined") {
-      map.resize();
-      return;
-    }
-    const observer = new ResizeObserver(() => map.resize());
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, [map, containerRef]);
 
   // The host mounts this inside a positioned parent; the map claims the full
   // pane, and the host owns the maplibre-gl stylesheet import.

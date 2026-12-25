@@ -12,17 +12,15 @@ const { values } = parseArgs({
   },
 });
 const manifest = "data/releases.json";
-const releases = fs.existsSync(manifest)
-  ? JSON.parse(fs.readFileSync(manifest))
-  : [];
+const releases = JSON.parse(fs.readFileSync(manifest));
 if (values.check) {
   const dates = await listReleases();
-  const newer = dates.filter((d) => d > (releases[0]?.date ?? ""));
+  const newer = dates.filter((d) => d > releases[0].date);
   console.log(
     "Latest published:",
     dates[0],
     "Active:",
-    releases[0]?.date,
+    releases[0].date,
     "New releases:",
     newer.join(", ") || "none",
   );
@@ -60,7 +58,6 @@ if (values.check) {
       fs.renameSync(path + ".tmp", path);
     };
     fs.mkdirSync("data/raw/" + date, { recursive: true });
-    fs.mkdirSync("public/holdings", { recursive: true });
     write(
       "data/raw/" + date + "/re_" + date.replaceAll("-", "") + ".csv",
       source.csv,

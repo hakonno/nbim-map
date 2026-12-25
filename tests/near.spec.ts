@@ -1,21 +1,7 @@
 import { test, expect } from "@playwright/test";
+import { blankBasemap } from "./basemap";
 
-test.beforeEach(async ({ page }) => {
-  await page.route("https://tiles.openfreemap.org/**", (route) =>
-    route.request().url().includes("/styles/")
-      ? route.fulfill({
-          json: {
-            version: 8,
-            sources: {},
-            layers: [],
-            glyphs:
-              "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
-          },
-          headers: { "access-control-allow-origin": "*" },
-        })
-      : route.abort(),
-  );
-});
+test.beforeEach(({ page }) => blankBasemap(page));
 
 test("Near me fits Oslo with Swedish neighbours and recentres at street level", async ({
   page,

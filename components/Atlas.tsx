@@ -285,14 +285,14 @@ export default function Atlas({
     () => changes(snapshot?.points ?? [], previous?.points ?? []),
     [snapshot, previous],
   );
+  const active = index >= 0 && snapshot?.date === releases[index].date;
   // Older bookmarks can refer to a property absent at the requested date.
   // Only fetch the archive for these links or an explicit all-date search.
   const lookupMissing =
     selection &&
     !lastTitle &&
     !allDates &&
-    snapshot?.date === releases[index]?.date &&
-    snapshot &&
+    active &&
     !snapshot.points.some((p) => p.id === selection);
   const needsArchive = allDates || !!lookupMissing;
   useEffect(() => {
@@ -324,7 +324,6 @@ export default function Atlas({
     sectors,
     filtered,
     visible,
-    points,
     ranking,
     counts,
     facets,
@@ -335,8 +334,8 @@ export default function Atlas({
     local && !failed ? bounds : null,
   );
   const vicinity = useMemo(
-    () => (position && local && !failed ? proximity(position, filtered) : null),
-    [position, local, failed, filtered],
+    () => (position && !failed ? proximity(position, filtered) : null),
+    [position, failed, filtered],
   );
   const ordered = useMemo(
     () =>
@@ -352,11 +351,10 @@ export default function Atlas({
   const listActive = allDates || directory || hasFilters || mode !== "all";
   // At city zoom, offer a list of the buildings on screen. The regular
   // Properties tab stays global until the reader explicitly opens this list.
-  const nearby = useMemo(() => {
-    if (!bounds || failed || zoom < 7 || hasFilters || compare || allDates)
-      return null;
-    return filtered.filter((p) => contains(bounds, p)).length;
-  }, [bounds, failed, zoom, hasFilters, compare, allDates, filtered]);
+  const nearby =
+    !bounds || failed || zoom < 7 || hasFilters || compare || allDates
+      ? null
+      : filtered.filter((p) => contains(bounds, p)).length;
   const chosen: SearchPoint | undefined =
     filtered.find((p) => p.id === selection) ??
     (lastTitle && !allDates
@@ -369,7 +367,6 @@ export default function Atlas({
   const selectedDate =
     chosen?.reported ?? (mode === "removed" ? previous : snapshot)?.date;
   const needsHistory = !!detailId || listActive;
-  const active = index >= 0 && snapshot?.date === releases[index].date;
   useEffect(() => {
     // Fetch once when a property list or detail needs dates. Keystrokes and
     // changes in selection must not trigger a new request.
@@ -512,9 +509,6 @@ export default function Atlas({
   }
   function searchDates(value: string) {
     clearDetail();
-    setCompare(false);
-    setMode("all");
-
     if (value === "all") setAllDates(true);
     else changeDate(Number(value));
   }
@@ -720,7 +714,7 @@ export default function Atlas({
               }
               key={mapVersion}
               disclosureDate={selectedDate ?? displayDate}
-              points={points}
+              points={filtered}
               selection={chosen}
               onDetails={() => setShowMap(false)}
               onDismiss={backToList}
@@ -799,11 +793,7 @@ export default function Atlas({
           <Timeline allDates={allDates} index={index} changeDate={changeDate} />
         </section>
         <MapSummary
-          index={
-            active
-              ? index
-              : releases.findIndex((r) => r.date === snapshot?.date)
-          }
+          index={releases.findIndex((r) => r.date === snapshot?.date)}
           allDates={allDates}
           chosen={chosen}
           missingTitle={missing ? title : undefined}

@@ -16,8 +16,7 @@ export function History({
   active: string;
 }) {
   const events = ownershipEvents(values);
-  const first = events.at(-1)?.i;
-  if (first == null) return null;
+  const first = events.at(-1)!.i;
   const unchanged = events.length === 1 && first > 0;
   const labels = new Map(events.map(({ i, label }) => [i, label]));
   const gap = values.slice(0, first + 1).includes(null);

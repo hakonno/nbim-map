@@ -2,6 +2,16 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import releases from "@/data/releases.json";
 import { count, period } from "@/lib/atlas";
 
+// Pass an index to list only the disclosures before it.
+export const releaseOptions = (after = -1) =>
+  releases.map(
+    (r, i) =>
+      i > after && (
+        <option key={r.date} value={i}>
+          {period(r.date)}
+        </option>
+      ),
+  );
 const maxCount = Math.max(...releases.map((r) => r.count));
 
 export function DisclosureStep({
@@ -119,11 +129,7 @@ export function DisclosureSelect({
           All dates
         </option>
       )}
-      {releases.map((r, i) => (
-        <option value={i} key={r.date}>
-          {period(r.date)}
-        </option>
-      ))}
+      {releaseOptions()}
     </select>
   );
 }

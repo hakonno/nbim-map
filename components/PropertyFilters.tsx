@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
-import releases from "@/data/releases.json";
+import { releaseOptions } from "./Timeline";
 import { metric, count, flag, period } from "@/lib/atlas";
 import type { Stake } from "@/lib/stakes";
 export function PropertyFilters({
@@ -89,11 +89,7 @@ export function PropertyFilters({
               onChange={(e) => searchDates(e.target.value)}
             >
               <option value="all">All disclosures</option>
-              {releases.map((r, i) => (
-                <option value={i} key={r.date}>
-                  {period(r.date)}
-                </option>
-              ))}
+              {releaseOptions()}
             </select>
             {!allDates && (
               <button

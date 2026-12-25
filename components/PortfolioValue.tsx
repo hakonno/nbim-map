@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronRight, Download, X } from "lucide-react";
 import releases from "@/data/releases.json";
+import { releaseOptions } from "./Timeline";
 import { count, period } from "@/lib/atlas";
 import { amount, breakdown, type Currency, type Group } from "@/lib/finance";
 
@@ -124,11 +125,7 @@ function ValueReport({
           value={end}
           onChange={(e) => choose(Number(e.target.value))}
         >
-          {releases.map((r, i) => (
-            <option key={r.date} value={i}>
-              {period(r.date)}
-            </option>
-          ))}
+          {releaseOptions()}
         </select>
         <select
           aria-label="Currency"
@@ -155,14 +152,7 @@ function ValueReport({
             value={start}
             onChange={(e) => setStart(Number(e.target.value))}
           >
-            {releases.map(
-              (r, i) =>
-                i > end && (
-                  <option key={r.date} value={i}>
-                    {period(r.date)}
-                  </option>
-                ),
-            )}
+            {releaseOptions(end)}
           </select>
         </div>
       )}

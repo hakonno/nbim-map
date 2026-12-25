@@ -72,7 +72,6 @@ svg {
   stroke-width: 1.8;
 }
 .atlas {
-  height: 100vh;
   height: 100dvh;
   display: grid;
   grid-template-rows: 66px minmax(0, 1fr);
@@ -137,6 +136,7 @@ nav button.active {
   display: grid;
   grid-template-columns: clamp(360px, 29vw, 435px) 1fr;
   min-height: 0;
+  position: relative;
 }
 aside {
   grid-row: 1;
@@ -408,11 +408,7 @@ footer a {
 .row b {
   font-weight: 550;
 }
-.country b {
-  flex: 1;
-}
 .country > span {
-  width: 28%;
   height: 5px;
   background: #edf3f5;
   border-radius: 8px;
@@ -832,7 +828,6 @@ dialog::backdrop {
   }
   .mobile-date .disclosure-step:disabled {
     color: var(--muted);
-    opacity: 0.4;
   }
   .mobile-date select {
     height: 44px;
@@ -1060,17 +1055,6 @@ dialog::backdrop {
   margin: -14px 0 18px;
 }
 
-@media (max-width: 820px), (any-pointer: coarse) and (max-width: 980px) {
-  .value-row {
-    margin: -6px 0 8px;
-  }
-  .stats {
-    font-size: 12px;
-  }
-  .stats b {
-    font-size: 15px;
-  }
-}
 .country b {
   display: flex;
   align-items: center;
@@ -1116,16 +1100,6 @@ footer button {
   border-radius: 6px;
   background: #ffffffed;
   font-size: 11px;
-}
-@media (max-width: 820px), (any-pointer: coarse) and (max-width: 980px) {
-  .basemap {
-    top: 12px;
-    left: 12px;
-  }
-  .basemap button {
-    padding: 6px 9px;
-    font-size: 12px;
-  }
 }
 .imagery-options {
   margin-top: 6px;
@@ -1182,11 +1156,6 @@ footer button {
   font-size: 10px;
   font-weight: 500;
   white-space: nowrap;
-}
-@media (max-width: 820px), (any-pointer: coarse) and (max-width: 980px) {
-  .scope {
-    margin-top: -3px;
-  }
 }
 .imagery-options a {
   font-size: 12px;
@@ -1387,9 +1356,6 @@ p + .value-row {
     justify-content: center;
   }
 }
-.workspace {
-  position: relative;
-}
 .workspace > [role="alert"] {
   position: absolute;
   inset: auto 12px 12px;
@@ -1492,6 +1458,26 @@ p + .value-row {
   font-weight: 600;
 }
 @media (max-width: 820px), (any-pointer: coarse) and (max-width: 980px) {
+  .value-row {
+    margin: -6px 0 8px;
+  }
+  .stats {
+    font-size: 12px;
+  }
+  .stats b {
+    font-size: 15px;
+  }
+  .basemap {
+    top: 12px;
+    left: 12px;
+  }
+  .basemap button {
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+  .scope {
+    margin-top: -3px;
+  }
   .near-distance {
     right: 12px;
     top: 58px;
