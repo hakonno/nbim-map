@@ -5,6 +5,7 @@ import { LocationOverlay } from "./LocationOverlay";
 import type { Proximity } from "@/lib/proximity";
 import { PropertyPopup } from "./PropertyPopup";
 import type { Holding } from "@/lib/atlas";
+import { openingView } from "@/lib/opening";
 import { MapLayers, isImagery } from "./MapLayers";
 import maplibregl, {
   type FilterSpecification,
@@ -73,13 +74,6 @@ export type AtlasMapProps = {
 // stays out of the way.
 const STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 
-// Open mid-Atlantic so the portfolio's two cores (US, Europe) share the
-// first frame, with the surrounding world as context. World copies stay on so
-// the lowest zooms keep reading as a globe rather than a cropped strip.
-const INITIAL_CENTER: [number, number] = [-47, 43];
-const INITIAL_ZOOM_WIDE = 2.5;
-// A phone needs most of the world in frame to see both continents at once.
-const INITIAL_ZOOM_NARROW = 0.5;
 const MIN_ZOOM = 0.4;
 
 // A stylesheet that has neither loaded nor errored in this window is hung.
@@ -272,14 +266,9 @@ export default function AtlasMap({
         // loading, and it means the first tile requests are already for the
         // opening view. Pass no key: OpenFreeMap is open and keyless.
         style: STYLE_URL,
-        center: INITIAL_CENTER,
-        // Desktop frames both continents large; a phone needs most of the
-        // world to keep US and Europe in frame at once.
-        zoom: Math.max(
-          INITIAL_ZOOM_NARROW,
-          Math.min(INITIAL_ZOOM_WIDE, Math.log2(container.clientWidth / 245)),
-        ),
+        ...openingView(container.clientWidth),
         minZoom: MIN_ZOOM,
+        // The lowest zooms keep reading as a globe, not as a cropped strip.
         renderWorldCopies: true,
         attributionControl: { compact: true },
       });
