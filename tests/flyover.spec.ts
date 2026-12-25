@@ -4,9 +4,9 @@ import { test, expect, type Page } from "@playwright/test";
 test.use({ contextOptions: { reducedMotion: "no-preference" } });
 test.skip(({ isMobile }) => isMobile, "Phones hide the map behind the list");
 
-/** Serves an empty street map and records the zoom level of each tile request. */
-async function recordLevels(page: Page) {
-  const levels: number[] = [];
+/** Serves an empty street map and records every tile request. */
+async function recordTiles(page: Page) {
+  const tiles: string[] = [];
   await page.route("https://tiles.openfreemap.org/**", (route) => {
     const url = route.request().url();
     const headers = { "access-control-allow-origin": "*" };
@@ -33,43 +33,51 @@ async function recordLevels(page: Page) {
           ],
         },
       });
-    const level = /\/planet\/(\d+)\//.exec(url)?.[1];
-    if (level) levels.push(Number(level));
+    if (url.includes("/planet/")) tiles.push(url);
     return route.fulfill({ headers, body: "" });
   });
   await page.goto("/?date=2026-06-30");
   await expect(page.locator(".loading")).toHaveCount(0);
-  await expect.poll(() => levels.length).toBeGreaterThan(0);
+  await expect.poll(() => tiles.length).toBeGreaterThan(0);
   await page.waitForTimeout(500);
-  levels.length = 0;
-  return levels;
+  tiles.length = 0;
+  return tiles;
 }
 
-test("a flight only downloads tiles for the view where it stops", async ({
+/** The zoom levels that the recorded tiles belong to. */
+const levels = (tiles: string[]) =>
+  [...new Set(tiles.map((url) => Number(url.split("/").at(-3))))].sort(
+    (a, b) => a - b,
+  );
+
+test("a flight downloads each tile where it stops once, and no others", async ({
   page,
 }) => {
-  const levels = await recordLevels(page);
+  const tiles = await recordTiles(page);
   await page.getByLabel("Search holdings").fill("Americas Tower");
-  await expect.poll(() => levels).toContain(12);
+  await expect.poll(() => levels(tiles)).toContain(12);
   await page.waitForTimeout(1200);
   await page.locator(".property").first().click();
-  await expect.poll(() => levels).toContain(14);
+  await expect.poll(() => levels(tiles)).toContain(14);
   await page.waitForTimeout(1200);
-  expect([...new Set(levels)].sort()).toEqual([12, 14]);
+  expect(levels(tiles)).toEqual([12, 14]);
+  expect(new Set(tiles).size).toBe(tiles.length);
 });
 
 test("a reader who stops the flight gets the tiles in view", async ({
   page,
 }) => {
-  const levels = await recordLevels(page);
+  const tiles = await recordTiles(page);
   const box = await page.locator("canvas").boundingBox();
   if (!box) throw Error("Missing canvas");
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.getByLabel("Search holdings").fill("Americas Tower");
+  // The destination loads in the first half of the flight.
   await page.waitForTimeout(450);
-  expect(levels).toEqual([]);
+  expect(levels(tiles)).toEqual([12]);
+  tiles.length = 0;
   await page.mouse.wheel(0, 40);
-  await expect.poll(() => levels.length).toBeGreaterThan(0);
+  await expect.poll(() => tiles.length).toBeGreaterThan(0);
   await page.waitForTimeout(500);
-  expect(Math.max(...levels)).toBeLessThan(12);
+  expect(Math.max(...levels(tiles))).toBeLessThan(12);
 });
