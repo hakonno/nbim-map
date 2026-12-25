@@ -29,6 +29,7 @@ import {
 } from "@/lib/atlas";
 import { openingView } from "@/lib/opening";
 import { proximity, distanceLabel, type UserPosition } from "@/lib/proximity";
+import { getJson } from "@/lib/json";
 import { AboutMap } from "./AboutMap";
 import { MapSummary } from "./MapSummary";
 import { PropertyDetails } from "./PropertyDetails";
@@ -56,15 +57,10 @@ function load(index: number) {
   if (!cache.has(r.file))
     cache.set(
       r.file,
-      fetch(r.file)
-        .then(async (res) => {
-          if (!res.ok) throw Error();
-          return res.json();
-        })
-        .catch((error) => {
-          cache.delete(r.file);
-          throw error;
-        }),
+      getJson(r.file).catch((error) => {
+        cache.delete(r.file);
+        throw error;
+      }),
     );
   return cache.get(r.file)!;
 }
@@ -298,11 +294,7 @@ export default function Atlas({
   useEffect(() => {
     if (!needsArchive || archive) return;
     const controller = new AbortController();
-    fetch("/search.json", { signal: controller.signal })
-      .then((r) => {
-        if (!r.ok) throw Error();
-        return r.json();
-      })
+    getJson("/search.json", controller.signal)
       .then(setArchive)
       .catch(() => {
         if (!controller.signal.aborted) setError("Could not load all dates.");
@@ -372,11 +364,7 @@ export default function Atlas({
     // changes in selection must not trigger a new request.
     if (!needsHistory || series) return;
     let live = true;
-    fetch("/holdings/history.json")
-      .then((r) => {
-        if (!r.ok) throw Error();
-        return r.json();
-      })
+    getJson("/holdings/history.json")
       .then((data) => {
         if (live) setSeries(data);
       })

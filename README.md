@@ -74,6 +74,8 @@ Serve `out/` from the site root with clean URLs resolving to the corresponding H
 
 After a lost connection, the map, the timeline and the ownership history ask again for whatever got no answer.
 
+If the connection breaks while a page loads, the page loads again once its missing scripts and stylesheets can be fetched. Data files are asked for a second time before a message appears.
+
 ## Configuration and privacy
 
 Both settings in [the example environment file](.env.example) are optional and public. Set them before building. Never put secrets in either value.

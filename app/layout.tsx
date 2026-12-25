@@ -1,4 +1,5 @@
 import { PageAnalytics } from "@/components/PageAnalytics";
+import { repairPage } from "@/lib/repair";
 import type { Metadata } from "next";
 import { SITE_URL, SITE_NAME, SITE_DESCRIPTION } from "./siteMetadata";
 import "./globals.css";
@@ -12,6 +13,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>
+        <script dangerouslySetInnerHTML={{ __html: `(${repairPage})()` }} />
         {children}
         {process.env.VERCEL_ENV === "production" && <PageAnalytics />}
       </body>
