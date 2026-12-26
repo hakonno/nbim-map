@@ -1,6 +1,6 @@
-# NBIM Real Estate Map
+# NBIM Portfolio
 
-Explore the unlisted real estate holdings of Norway’s sovereign wealth fund. Search for a building, check the fund’s stake over time or compare two [NBIM disclosures](https://www.nbim.no/en/investments/all-investments/). This unofficial project is independent of NBIM.
+Explore Norway’s sovereign wealth fund by country, company, borrower and property. The site connects [NBIM’s published holdings](https://www.nbim.no/en/investments/all-investments/) with reports, announcements and a live estimate of the fund’s value. This unofficial project is independent of NBIM.
 
 [Contributing](CONTRIBUTING.md) · [Data guide](docs/data.md) · [NBIM fields and financial measures](docs/nbim-fields.md) · [Software license](LICENSE)
 
@@ -15,11 +15,29 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000). The repository includes the holdings. You need no account, API key or local configuration. The basemap requires internet access. Choose **Satellite** for [imagery and coverage](docs/data.md#satellite-and-aerial-imagery). Enable **Follow year** to see annual mosaics where available. The default satellite imagery is licensed for noncommercial use. Search and the list still work if the map fails.
 
-Property cards on the map and in the list show the property type under its icon. The stake is the fund’s reported ownership share in that property.
+## Explore the portfolio
 
-On a phone, tap a marker and choose **View details** on its card. Use the arrows beside the date to step through reports or tap the date to jump. On desktop the chart shows the worldwide property count by disclosure.
+- **Overview** shows the latest estimate, the reporting date for the allocation and the countries where the fund invests. Scroll past the allocation and the asset tabs pick up the percentages. These are worldwide weights for the selected disclosure, even while viewing one country.
+- **Equities** groups listed companies by sector or country. Open a holding to see its history and peers. Selected profiles link to the company and to NBIM’s votes. Map points represent known head offices, often at town level.
+- **Bonds** groups investments by borrower and type. Open Japan in Overview and choose Bonds to see Japanese borrowers. Clear the country to return to the full list.
+- **Real estate** opens the property map and directory. **Renewables** in Overview opens unlisted wind and solar projects. Shares in listed energy companies stay under Equities.
 
-Select the NBIM wordmark in the upper left to return to the map. The browser-tab logo appears beside the site name, with a note that the project is unofficial. On narrow phones the disclosure picker sits beneath the wordmark.
+The selection line follows tab changes. The map and treemap move between disclosures, and long holding names can use a second line. On a phone, open a sector to follow names from the summary into their own tiles. A fixed four-square symbol marks company, borrower and country headings. A rule under the chart follows the selected disclosure. The currency menu uses the same arrow on phones and desktops and keeps the system picker. Enable reduced motion in your device settings for immediate changes.
+
+### Where the numbers come from
+
+| Display | Source and timing |
+| --- | --- |
+| Live estimate | The browser reads [NBIM’s counter](https://www.nbim.no/en/) while it is visible. It follows the supplied values. A paused feed shows its latest timestamp. If unavailable, the page uses the dated report. |
+| USD estimate | The last available [Norges Bank exchange rate](https://www.norges-bank.no/en/topics/Statistics/exchange_rates/) carries its own date. |
+| Allocation, companies, borrowers and maps | Dated holdings. Changing the estimate does not revalue any position. Allocation uses gross investments. Reported capital is net of liabilities. |
+| Returns and events | Reports, quarterly announcements and individual press releases. Publication, agreement and completion dates can differ. |
+
+Open **Data sources** to see the sources for the current view. Each confirmed historical correction links to the relevant report page. Where the evidence is inconclusive, the details show what NBIM published and why the site omits that percentage from comparisons.
+
+### Explore real estate
+
+On a phone, tap a marker and choose **View details**. Use the date arrows to step through disclosures or tap the date to jump. The property card shows the reported ownership share. The wordmark returns to Overview.
 
 Open **Nearby properties** in a property's single-disclosure view to explore up to five other holdings within 10 km. Distances use the reported coordinates and ignore list filters. Back returns to the starting building, then to the list. No location permission is needed.
 
@@ -31,11 +49,11 @@ The mobile map summary shows the global count and its net change since the prece
 
 **Properties** lets you search, narrow the results and inspect ownership history. **Back** returns to your place in the list and marks the last property you viewed. Closing a map preview without opening the details leaves the marker in place. Reloading the page clears it. **Changes** compares two disclosures. The date at the top applies across tabs.
 
-Try searching for **Americas Tower**. Select the building and switch between June 2026 and December 2025. The map keeps its position and the panel stays visible while new data loads. Open **Changes** to compare the whole portfolio. A missing record does not prove a sale, and a disclosure date is not a transaction date.
+Try searching for **Americas Tower**. Select the building and switch between June 2026 and December 2025. The map keeps its position and the panel stays visible while new data loads. Open **Changes** to compare the property portfolio. A missing record does not prove a sale, and a disclosure date is not a transaction date.
 
-Use the currency selector beside the amount for NBIM’s own NOK or USD figures. Select the amount below the counts to explore unlisted real estate market value over time. Switch between NOK and USD, compare country or regional allocations and download the full series as CSV. [The worked example](docs/nbim-fields.md#worked-example-for-30-june-2026) explains why the holdings subtotal differs from market value.
+Use the currency selector in the header for NBIM’s own NOK or USD figures. Select the amount below the counts to explore unlisted real estate market value over time. Switch between NOK and USD, compare country or regional allocations and download the full series as CSV. [The worked example](docs/nbim-fields.md#worked-example-for-30-june-2026) explains why the holdings subtotal differs from market value.
 
-Use **Search in** to choose a disclosure. Select **×** next to the date to search every disclosure. Results show the latest matching observation for each ID. Open a result for its dated NBIM listing, ownership changes and complete list of observations. [How to read the history](docs/data.md#reading-a-property).
+Use **Search in** to choose a disclosure. Select **All dates** to search every disclosure. Results show the latest matching observation for each ID. Open a result for its dated NBIM listing, ownership changes and complete list of observations. [How to read the history](docs/data.md#reading-a-property).
 
 ## Verify a build
 
@@ -49,7 +67,7 @@ Verification runs lint, builds the static site, validates the data and runs desk
 
 ## Updating data
 
-Check for new dates whenever you expect a release. NBIM’s publication schedule can change.
+The site builds from the reviewed files in [public/portfolio](public/portfolio/) and [public/holdings](public/holdings/). The commands below check and import **property disclosures only**. See [portfolio snapshots](docs/portfolio.md) for data sources, release checks and limits. A clean checkout contains the files required for development, builds and tests.
 
 ```sh
 npm run check:releases
@@ -68,9 +86,9 @@ Review the CSV, snapshot and manifest together. Restart the dev server after imp
 
 ## How it works
 
-Next.js builds the directory and permanent property URLs as static HTML. The start page ships the newest country list and market value in that HTML, so a first visitor can read them before any script or data request finishes. It also ships [a picture of the opening map](components/OpeningMap.tsx), which stays until MapLibre has drawn the same view. A tap on one of its circles is marked, and repeated as soon as the map can answer. The interactive map loads one dated snapshot and fetches a second for comparisons. Opening a property or a results list loads the shared ownership history. “First listed” is the earliest observation in this archive. Search uses the disclosure shown below the input. MapLibre uses a single OpenFreeMap Positron style. The site needs no runtime database or application server.
+Next.js exports the overview, property directory and permanent property URLs as static HTML. The first page includes the reported capital and date before JavaScript runs. Loading the latest portfolio enables the estimate and charts. Earlier lists and company history shards load on demand. The property view uses [an opening map](components/OpeningMap.tsx) while MapLibre starts. A tap on an opening circle is replayed once the map is ready. The interactive map loads one dated snapshot and fetches a second for comparisons. Opening a property or a results list loads the shared ownership history. “First listed” is the earliest observation in this archive. Search uses the disclosure shown below the input. MapLibre uses a single OpenFreeMap Positron style. The site needs no runtime database or application server.
 
-Serve `out/` from the site root with clean URLs resolving to the corresponding HTML files. Cache content-hashed snapshots under `/holdings/` long term, as [`vercel.json`](vercel.json) does on Vercel. Revalidate HTML, `/search.json`, `/portfolio.csv` and `/holdings/history.json` on each release.
+Serve `out/` from the site root with clean URLs resolving to the corresponding HTML files. Cache content-hashed snapshots under `/holdings/` long term, as [`vercel.json`](vercel.json) does on Vercel. Revalidate HTML, the unversioned files under `/portfolio/`, `/search.json`, `/portfolio.csv` and `/holdings/history.json` on each release.
 
 After a lost connection, the map, the timeline and the ownership history ask again for whatever got no answer. When the browser takes back the map's graphics memory, as phones do to pages in the background, a new map starts at the same place once the page is visible. It shows the street map, also if satellite was selected.
 

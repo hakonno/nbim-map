@@ -1,8 +1,8 @@
 export const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || "https://nbim-map.vercel.app";
-export const SITE_NAME = "NBIM Real Estate Map";
+export const SITE_NAME = "NBIM Portfolio";
 export const SITE_DESCRIPTION =
-  "Explore the real estate holdings of Norway’s sovereign wealth fund by location, property type and disclosure date.";
+  "Look up what Norway’s oil fund owns around the world. Explore shares, bonds, properties and renewable energy investments from 1998 onwards.";
 
 export function pageMetadata(path: string, title: string, description: string) {
   return {

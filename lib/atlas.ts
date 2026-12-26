@@ -41,10 +41,20 @@ export const slug = (s: string) =>
   fold(s)
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
-export const source = (date: string) =>
+const assetPath = {
+  overview: "",
+  equities: "/0-equity",
+  bonds: "/1-fixed_income",
+  property: "/2-real_estate",
+  renewables: "/3-renewable_energy_infrastructure",
+};
+export const source = (
+  date: string,
+  asset: keyof typeof assetPath = "property",
+) =>
   "https://www.nbim.no/en/investments/all-investments/#/" +
   date +
-  "/2-real_estate";
+  assetPath[asset];
 export function changes(now: Holding[], before: Holding[]) {
   const old = new Map(before.map((p) => [p.id, p]));
   const ids = new Set(now.map((p) => p.id));

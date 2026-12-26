@@ -414,16 +414,16 @@ test("search shows its disclosure, first listing and portfolio scope", async ({
   await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
   await page.goto("/?date=2026-06-30");
   await mobileTab(page, "Properties");
-  await expect(page.locator(".value")).toContainText("372.81bn");
+  await expect(page.locator(".value")).toContainText("372,81 mrd. kr");
   await page.locator(".value").click();
   const report = page.getByRole("dialog");
   await expect(report.locator("dd")).toHaveText([
-    "366.48bn",
-    "4.72bn",
-    /NOK 371,200,843,411/,
-    "+1.6bn",
+    "366,48 mrd.",
+    "4,72 mrd.",
+    /371\s200\s843\s411\skr/,
+    "+1,6 mrd.",
   ]);
-  await expect(report.locator(".change")).toContainText("+428.34m");
+  await expect(report.locator(".change")).toContainText("+428,34 mill.");
   await expect(report).toContainText("84.1%");
   await expect(report).toContainText(
     "1,624 mapped properties compared with 1,388",
@@ -502,7 +502,7 @@ test("search past disclosures without duplicating properties or implying a sale"
   await expect(page.locator(".value")).toContainText("37.67bn");
   await page.getByLabel("Search holdings").fill("Nuneaton Bermuda Park DC1");
   await expect(page.getByText(/No properties match/)).toBeVisible();
-  await page.getByLabel("Search all disclosures").click();
+  await page.getByRole("button", { name: "All dates", exact: true }).click();
   await expect(page.locator(".property")).toHaveCount(1);
   await expect(page.locator(".property")).toContainText("31 Dec 2025");
   await page.locator(".property").click();
@@ -542,7 +542,7 @@ test("country values follow currency and sort independently of counts", async ({
   await page.goto("/?date=2026-06-30");
   await mobileTab(page, "Properties");
   const rows = page.locator(".country.row");
-  await expect(rows.first()).toContainText("162.88bn");
+  await expect(rows.first()).toContainText("162,88 mrd.");
   const value = page.locator(".country-sort button").first();
   await value.click();
   await expect(rows.nth(4)).toContainText("Switzerland");
@@ -566,7 +566,7 @@ test("filter totals count unique properties across disclosures", async ({
 }) => {
   await page.goto("/?date=2026-06-30");
   await mobileTab(page, "Properties");
-  await page.getByLabel("Search all disclosures").click();
+  await page.getByRole("button", { name: "All dates", exact: true }).click();
   await page.getByRole("button", { name: "Filters", exact: true }).click();
   for (const label of ["Country", "Property type", "Ownership"]) {
     await expect(
@@ -678,7 +678,9 @@ test("phone tabs keep the full history reachable by touch", async ({
       await last.evaluate(
         (el) =>
           el.getBoundingClientRect().bottom <=
-          document.querySelector(".mobile-nav")!.getBoundingClientRect().top,
+            document.querySelector(".main-nav")!.getBoundingClientRect().top &&
+          el.getBoundingClientRect().top >=
+            document.querySelector(".mobile-nav")!.getBoundingClientRect().bottom,
       ),
     ).toBe(true);
   }
@@ -769,9 +771,9 @@ test("About describes the disclosure controls visible at this width", async ({
   isMobile,
 }) => {
   await page.route("https://tiles.openfreemap.org/**", (r) => r.abort());
-  await page.goto("/");
+  await page.goto("/?tab=property");
   await expect(
-    page.getByText("Disclosure", { exact: true }).filter({ visible: true }),
+    page.getByText("As of", { exact: true }).filter({ visible: true }),
   ).toHaveCount(1);
   await page.getByRole("button", { name: "About" }).click();
   const help = page.getByRole("dialog");
@@ -782,7 +784,7 @@ test("About describes the disclosure controls visible at this width", async ({
     visible: !isMobile,
   });
   await expect(help).toContainText("We don’t save your location");
-  await expect(help.getByRole("link", { name: /GitHub/ })).toHaveAttribute(
+  await expect(help.getByRole("link", { name: /Open source on GitHub/ })).toHaveAttribute(
     "href",
     "https://github.com/hakonno/nbim-map",
   );
@@ -845,6 +847,7 @@ test("a Rome deep link keeps the bottom tabs on screen through rotation and brow
   await page.setViewportSize({ width: 956, height: 460 });
   await page.goto("/?date=2026-06-30&id=prop_be52815df202cf");
   const nav = page.getByRole("navigation", { name: "Mobile" });
+  const bottom = page.getByRole("navigation", { name: "Main" });
   const properties = nav.getByRole("button", { name: "Properties" });
   await expect(page.locator("h1")).toHaveText("Rome La Rustica DC6 (Office)");
   for (const [width, height] of [
@@ -855,9 +858,11 @@ test("a Rome deep link keeps the bottom tabs on screen through rotation and brow
   ]) {
     await page.setViewportSize({ width, height });
     await expect(nav).toBeInViewport({ ratio: 1 });
+    await expect(bottom).toBeInViewport({ ratio: 1 });
+    await expect(bottom.getByRole("button", { name: "Real estate" })).toHaveAttribute("aria-current", "page");
     await expect(properties).toHaveAttribute("aria-current", "page");
     await expect
-      .poll(async () => nav.evaluate((el) => el.getBoundingClientRect().bottom))
+      .poll(async () => bottom.evaluate((el) => el.getBoundingClientRect().bottom))
       .toBe(height);
   }
   // Model a browser toolbar covering part of an unchanged layout viewport.
@@ -870,8 +875,9 @@ test("a Rome deep link keeps the bottom tabs on screen through rotation and brow
     viewport.dispatchEvent(new Event("resize"));
   });
   await expect
-    .poll(async () => nav.evaluate((el) => el.getBoundingClientRect().bottom))
+    .poll(async () => bottom.evaluate((el) => el.getBoundingClientRect().bottom))
     .toBe(654);
+  await expect(nav).toBeInViewport({ ratio: 1 });
   await page.locator(".history a").last().scrollIntoViewIfNeeded();
   await nav.getByRole("button", { name: "Map", exact: true }).tap();
   await expect(page.locator(".map-preview")).toContainText("Rome La Rustica");

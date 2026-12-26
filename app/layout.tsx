@@ -3,6 +3,7 @@ import { repairPage } from "@/lib/repair";
 import type { Metadata } from "next";
 import { SITE_URL, SITE_NAME, SITE_DESCRIPTION } from "./siteMetadata";
 import "./globals.css";
+import "./fund.css";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: SITE_NAME, template: "%s | " + SITE_NAME },

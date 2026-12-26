@@ -1,17 +1,29 @@
 "use client";
-import { useEffect, useLayoutEffect, useMemo, useState, useRef } from "react";
+import {
+  type ReactNode,
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  useRef,
+} from "react";
 import { preconnect, preload } from "react-dom";
 import {
   ArrowLeft,
   ChevronRight,
+  ChevronDown,
   Check,
-  Compass,
   Info,
   LocateFixed,
   Share2,
   X,
   Globe2,
-  ChartNoAxesColumn,
+  ChartNoAxesCombined,
+  Building2,
+  Landmark,
 } from "lucide-react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import releases from "@/data/releases.json";
@@ -27,6 +39,8 @@ import {
   changes,
   count,
 } from "@/lib/atlas";
+import { markLink, propertyKeys } from "@/lib/link";
+import { SITE_NAME } from "@/app/siteMetadata";
 import { markTap, openingView } from "@/lib/opening";
 import { proximity, distanceLabel, type UserPosition } from "@/lib/proximity";
 import { getJson } from "@/lib/json";
@@ -43,6 +57,37 @@ import type { Currency } from "@/lib/finance";
 import { PortfolioValue } from "./PortfolioValue";
 import { Timeline, DisclosureSelect, DisclosureStep } from "./Timeline";
 import { Brand } from "./Brand";
+import {
+  type Fund,
+  type Hit,
+  type Part,
+  allocation,
+  countryCode,
+  inThe,
+  indexOf,
+  loadLists,
+  moneyIn,
+  place as nameOfCountry,
+  propertyCountry,
+} from "@/lib/fund";
+import { Explorer, type Shown, layersOn, onlyPower, usesMap } from "./fund/Explorer";
+import { Front } from "./fund/Front";
+import { FundSearch } from "./fund/Search";
+import { useBuildings } from "./fund/useBuildings";
+import {
+  type Place,
+  type Run,
+  type Tab,
+  home,
+  readPlace,
+  stepNow,
+  titleOf,
+  useFund,
+  useLists,
+  usePast,
+  usePlace,
+  useTop,
+} from "./fund/usePlace";
 import type {
   AtlasBounds as Bounds,
   AtlasFocus as Camera,
@@ -93,12 +138,122 @@ function params() {
     sector: u.get("type") ?? "",
   };
 }
+const tabs: { tab: Tab; name: string; part?: Part; Icon: typeof Globe2 }[] = [
+  { tab: "overview", name: "Overview", Icon: Globe2 },
+  { tab: "equities", name: "Equities", part: "eq", Icon: ChartNoAxesCombined },
+  { tab: "bonds", name: "Bonds", part: "fi", Icon: Landmark },
+  { tab: "property", name: "Real estate", part: "re", Icon: Building2 },
+];
+
+// Measure the moving line rather than the previous button so a second tap
+// can redirect it mid-flight. Each line stays attached to its own button
+// on resize and the inactive navigation has no layout to measure.
+function useTabLine<T extends HTMLElement>(tab: Tab, placed: boolean) {
+  const root = useRef<T>(null);
+  const previous = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const line = root.current?.querySelector<HTMLElement>(
+      "[aria-current] .tab-line",
+    );
+    const last = previous.current;
+    previous.current = placed && line ? line : null;
+    if (!last || !line || last === line) return;
+    const from = last.getBoundingClientRect();
+    last.getAnimations().forEach((motion) => motion.cancel());
+    if (!from.width || matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return;
+    const to = line.getBoundingClientRect();
+    if (!to.width) return;
+    const dx = from.left - to.left;
+    line.animate(
+      [
+        { transform: `translateX(${dx}px) scaleX(${from.width / to.width})` },
+        { transform: "none" },
+      ],
+      {
+        duration: Math.min(340, 190 + Math.abs(dx) * 0.45),
+        easing: "cubic-bezier(.2,.8,.2,1)",
+      },
+    );
+  }, [tab, placed]);
+  return root;
+}
+
+// The same observer drives both navigation bars. Scrolling past the last
+// weight should not re-render the dashboard or the hidden property map.
+function mixStore() {
+  let passed = false;
+  const listeners = new Set<() => void>();
+  return {
+    read: () => passed,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    update(value: boolean) {
+      if (passed === value) return;
+      passed = value;
+      listeners.forEach((notify) => notify());
+    },
+  };
+}
+
+function TabButtons({
+  visibility,
+  fund,
+  navAt,
+  front,
+  active,
+  showTab,
+}: {
+  visibility: ReturnType<typeof mixStore>;
+  fund?: Fund;
+  navAt: number;
+  front: boolean;
+  active: Tab;
+  showTab: (tab: Tab) => void;
+}) {
+  const pastMix = useSyncExternalStore(
+    visibility.subscribe,
+    visibility.read,
+    visibility.read,
+  );
+  return tabs.map(({ tab: t, name, part, Icon }) => {
+    const mix =
+      fund && part && (!front || pastMix) && navAt >= 0
+        ? allocation(fund, navAt, part)
+        : null;
+    const description =
+      mix && fund
+        ? `${mix === "–" ? "No allocation" : mix + " of all investments"} on ${period(fund.points[navAt])}`
+        : undefined;
+    return (
+      <button
+        key={t}
+        className={active === t ? "active" : ""}
+        aria-current={active === t ? "page" : undefined}
+        title={description}
+        onClick={() => showTab(t)}
+      >
+        <Icon aria-hidden />
+        <span className="tab-name">{name}</span>
+        {mix && <small className="tab-weight" aria-hidden>{mix}</small>}
+        <span className="tab-line" aria-hidden />
+      </button>
+    );
+  });
+}
+
+const NOTHING: never[] = [];
 export default function Atlas({
   opening,
   openingMap,
+  value,
 }: {
   opening: { name: string; n: number }[];
   openingMap: React.ReactNode;
+  /** What the fund was worth, for the first paint. */
+  value: string;
 }) {
   const [index, setIndex] = useState(-1),
     [snapshot, setSnapshot] = useState<Snapshot>(),
@@ -112,7 +267,7 @@ export default function Atlas({
   const [mode, setMode] = useState<Mode>("all"),
     [compare, setCompare] = useState(false),
     [filters, setFilters] = useState(false),
-    [info, setInfo] = useState(false);
+    [info, setInfo] = useState<"about" | "sources" | null>(null);
   const [lastViewed, setLastViewed] = useState<string | null>(null);
   const [lastTitle, setLastTitle] = useState("");
   const [selection, select] = useState<string | null>(null),
@@ -134,7 +289,122 @@ export default function Atlas({
   const [position, setPosition] = useState<UserPosition | null>(null);
   const [locationError, setLocationError] = useState("");
   const locationRequest = useRef(0);
-  const [currency, setCurrency] = useState<Currency>("NOK");
+  const [lastCompany, setLastCompany] = useState("");
+  const [currency, setCurrency] = useState<Currency>("NOK"),
+    [foreign, setForeign] = useState(false);
+  // Which part of the fund is on screen, and where in it the reader is.
+  const { place, ready: placed, step, go, move, note, back } = usePlace(arrive);
+  const { fund, failed: fundFailed, retry: retryFund } = useFund();
+  const property = place.tab === "property";
+  const front = place.tab === "overview" && !place.cc && !place.open && place.by !== "map";
+  const fundMap = usesMap(place);
+  const powerMap = onlyPower(place);
+  // All tabs share full disclosure dates. A year alone selects its last list.
+  const at = fund
+    ? place.date
+      ? Math.max(0, fund.points.findLastIndex((p) => p <= place.date || p.startsWith(place.date)))
+      : fund.last
+    : -1;
+  // The front page only has sums, so it waits for no list. The one the reader
+  // will need next is fetched once they stay on a date.
+  const { lists, waiting: listsWait, failed: listsFailed, retry: retryLists } =
+    useLists(front || property || !placed ? undefined : fund, at);
+  useEffect(() => {
+    if (!fund || !front || at === fund.last || saveDataRequested()) return;
+    const soon = setTimeout(() => loadLists(fund, at).catch(() => {}), 1500);
+    return () => clearTimeout(soon);
+  }, [fund, front, at]);
+  const refused = place.open?.type === "refused" ? fund?.refused.get(place.open.id) : undefined;
+  const history = usePast(
+    fund,
+    place.open?.type === "borrower" ? "fi" : (refused?.owned?.[0] ?? "eq"),
+    place.open?.type === "company" || place.open?.type === "borrower"
+      ? place.open.id
+      : refused?.owned?.[1],
+  );
+  const name = titleOf(place, fund, history.past?.name);
+  useEffect(() => {
+    if (!placed) return;
+    const title = name ? `${name} | ${SITE_NAME}` : SITE_NAME;
+    const set = () => {
+      if (document.title !== title) document.title = title;
+    };
+    set();
+    // Next writes the title of the front page once more while the page starts.
+    const watch = new MutationObserver(set);
+    watch.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => watch.disconnect();
+  }, [placed, name]);
+  // Once seen, the front page stays in place behind the other views, so that
+  // Back finds the reader where they were.
+  const [toured, setToured] = useState(false);
+  const [mixVisibility] = useState(mixStore);
+  if (placed && front && !toured) setToured(true);
+  // What the reader chose is often gone from the next view. Its heading takes
+  // the focus then, so that a screen reader reads it out, and Back returns the
+  // focus to where it was on the front page.
+  const left = useRef<HTMLElement | null>(null);
+  const seen = useRef("");
+  const view = [
+    place.tab,
+    place.cc,
+    place.list,
+    place.group,
+    place.open?.id,
+    place.by === "map",
+  ].join();
+  useEffect(() => {
+    if (!placed) return;
+    const first = !seen.current;
+    seen.current = view;
+    if (first) return;
+    const init = requestAnimationFrame(() => {
+      const on = document.activeElement;
+      if (on && on !== document.body && !on.closest("[inert]")) return;
+      if (front) return left.current?.focus({ preventScroll: true });
+      const heading = document.querySelector<HTMLElement>(
+        property ? ".workspace h1" : ".explorer h1",
+      );
+      heading?.setAttribute("tabindex", "-1");
+      heading?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(init);
+  }, [placed, view, front, property]);
+  const [shown, setShown] = useState<Shown>({
+    companies: true,
+    buildings: true,
+    power: true,
+  });
+  const money = useMemo(
+    () => (fund ? moneyIn(fund, currency) : undefined),
+    [fund, currency],
+  );
+  const setAt = useCallback(
+    (i: number) =>
+      go({ date: fund && i !== fund.last ? fund.points[i] : "" }, "date"),
+    [fund, go],
+  );
+  // Kroner for readers in Norway, dollars for everyone else, until they choose.
+  useEffect(() => {
+    const init = requestAnimationFrame(() => {
+      const chosen = localStorage.getItem("currency");
+      const norwegian =
+        Intl.DateTimeFormat().resolvedOptions().timeZone === "Europe/Oslo" ||
+        /^(nb|nn|no)\b/.test(navigator.language);
+      setCurrency(chosen === "NOK" || chosen === "USD" ? chosen : norwegian ? "NOK" : "USD");
+      setForeign(!/^(nb|nn|no|da|sv)\b/.test(navigator.language));
+      setLastCompany(localStorage.getItem("company") ?? "");
+    });
+    return () => cancelAnimationFrame(init);
+  }, []);
+  const chooseCurrency = (next: Currency) => {
+    setCurrency(next);
+    localStorage.setItem("currency", next);
+  };
+  const company = place.open?.type === "company" ? place.open.id : "";
+  useEffect(() => {
+    if (company) localStorage.setItem("company", company);
+  }, [company]);
   const [allDates, setAllDates] = useState(false);
   const [archive, setArchive] = useState<SearchPoint[]>();
   const [directory, setDirectory] = useState(false);
@@ -181,22 +451,65 @@ export default function Atlas({
   }, []);
 
   const scroll = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const init = requestAnimationFrame(() => {
-      const p = params();
-      setIndex(p.index);
-      initialId.current = p.id;
-      select(p.id);
-      setCountry(p.country);
-      setSector(p.sector);
-      setQuery(p.query);
-      setAllDates(p.allDates);
-      setShowMap(
-        p.map || !(p.id || p.country || p.query || p.sector || p.allDates),
-      );
-    });
-    return () => cancelAnimationFrame(init);
-  }, []);
+  // Everything the reader does in the property part is a page of its own for
+  // Back, or a part of the same one while it is the same kind of change.
+  const [turn, setTurn] = useState<{ run?: Run }>({});
+  const taken = useRef(turn);
+  const act = (run?: Run) => setTurn({ run });
+  /** For what has no say in it. A building or a date said so on the way here. */
+  const acted = () => setTurn((now) => (now === turn ? {} : now));
+  const phone = useMedia(PHONE);
+  /** What is on screen beside what the address holds. */
+  const extra = { compare, mode, baseline, stake, directory, local };
+  const shows = JSON.stringify({ ...extra, map: phone ? showMap : undefined });
+  /** Shows what the address asks the property map for. */
+  function arrive() {
+    const { search } = window.location;
+    if (index >= 0 && readPlace(search).tab !== "property") return;
+    taken.current = turn;
+    const p = params();
+    const { view, rows = 30 } = stepNow();
+    const { map, ...rest } = JSON.parse(view ?? "{}");
+    const same =
+      index === p.index &&
+      (p.id
+        ? (neighbourhoodOrigin.current?.id ?? selection) === p.id
+        : country === p.country &&
+          sector === p.sector &&
+          query === p.query &&
+          allDates === p.allDates &&
+          (!view || JSON.stringify(rest) === JSON.stringify(extra)));
+    // The map and its list are often still as the reader left them. That is
+    // more than the address holds. A building that was opened there closes.
+    if (same) {
+      if (selection !== p.id) backToList();
+      setShowMap(map ?? showMap);
+      return;
+    }
+    // From date to date a building keeps its name, also where it is not listed.
+    const known = p.id && p.id === detailId && (chosen ? nameOf(chosen) : title);
+    clearFilters();
+    setShare("");
+    setPrevious(undefined);
+    setIndex(p.index);
+    choose(p.id, p.index);
+    if (known) setLastTitle(known);
+    setCountry(p.country);
+    setSector(p.sector);
+    setQuery(p.query);
+    setAllDates(p.allDates);
+    setLimit(rows);
+    setCompare(rest.compare ?? false);
+    setMode(rest.mode ?? "all");
+    setBaseline(rest.baseline ?? null);
+    setStake(rest.stake ?? "");
+    setDirectory(rest.directory ?? false);
+    setLocal(rest.local ?? false);
+    setShowMap(
+      map ??
+        (p.map || !(p.id || p.country || p.query || p.sector || p.allDates)),
+    );
+  }
   useEffect(() => {
     if (index < 0) return;
     let live = true;
@@ -414,6 +727,7 @@ export default function Atlas({
     };
   }, [needsHistory, series, version]);
   useEffect(() => {
+    if (!placed || !property) return;
     if (!active || (lookupMissing && !archive)) return;
     const search = new URLSearchParams();
     if (index > 0 || detailId)
@@ -425,10 +739,24 @@ export default function Atlas({
       if (country) search.set("country", country);
       if (sector) search.set("type", sector);
     }
-    const encoded = search.toString();
-    window.history.replaceState(null, "", encoded ? "/?" + encoded : "/");
+    if (!search.size) search.set("tab", "property");
+    const address = "/?" + search;
+    const now = window.location.pathname + window.location.search;
+    const { view } = stepNow();
+    const chose = turn !== taken.current && view;
+    taken.current = turn;
+    const more = { view: shows, rows: limit };
+    if (chose && (address !== now || view !== shows)) move(address, turn.run, more);
+    else note(more, address);
   }, [
+    placed,
+    property,
     active,
+    turn,
+    shows,
+    limit,
+    move,
+    note,
     chosen,
     index,
     selectedDate,
@@ -440,6 +768,7 @@ export default function Atlas({
     lookupMissing,
     archive,
   ]);
+  useTop(() => (property ? scroll.current : null), step.depth);
   // Restore after the list has its real height, including any “Show more”
   // rows. Resetting the scroll offset on the shorter detail view loses it.
   useLayoutEffect(() => {
@@ -461,7 +790,17 @@ export default function Atlas({
   const neighbourhoodOrigin = useRef<Holding | null>(null);
   function visitNeighbour(point: Holding) {
     neighbourhoodOrigin.current ??= chosen ?? null;
+    act("near");
     open(point.id, false, point);
+  }
+  function choosePlace(id: string, fromMap = false) {
+    act("building");
+    open(id, fromMap);
+  }
+  /** Takes the card off the map, or the neighbour, to see what was there before. */
+  function closePlace() {
+    act(neighbourhoodOrigin.current ? "near" : "building");
+    backToList();
   }
   function backToList() {
     const origin = neighbourhoodOrigin.current;
@@ -507,6 +846,7 @@ export default function Atlas({
     setFilters(false);
   }
   function reset() {
+    act();
     clearFilters();
     const { center, zoom } = openingView(
       document.querySelector(".canvas")?.clientWidth ?? 900,
@@ -524,6 +864,7 @@ export default function Atlas({
     // at either end of the list from leaving a direction behind.
     direction.current = Math.abs(i - index) === 1 ? i - index : 0;
     if (chosen) setLastTitle(nameOf(chosen));
+    act("date");
     setAllDates(false);
     if (i === index && mode === "all") return;
     setShare("");
@@ -565,6 +906,7 @@ export default function Atlas({
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         if (locationRequest.current !== request) return;
+        act();
         clearFilters();
         metric("near_me_used");
         setPosition({
@@ -606,8 +948,135 @@ export default function Atlas({
     limit: number;
     archive: boolean;
   } | null>(null);
+  /** Leads to the property map, which writes its whole address once its list is
+   *  here. Until then the address has what the reader asked for. */
+  function toProperties(asked: Record<string, string>) {
+    if (property) return act();
+    go({ tab: "property" });
+    const u = new URLSearchParams(asked);
+    if (u.size) note({}, "/?" + u);
+  }
+  /** Opens the property map, in one country or as the reader left it. */
+  function showProperties(name?: string) {
+    // The newest list on or before the date in the address, which may be a year.
+    const requested = place.date
+      ? releases.findIndex((r) => r.date <= place.date || r.date.startsWith(place.date))
+      : 0;
+    const release = requested < 0 ? releases.length - 1 : requested;
+    if (!property && release !== index) changeDate(release);
+    // The rest is as the reader left it, for as long as the country is the same.
+    if ((name ?? "") !== country) {
+      clearFilters();
+      setCountry(name ?? "");
+      setShowMap(true);
+    } else if (selection) clearDetail();
+    toProperties({
+      ...(release > 0 && { date: releases[release].date }),
+      ...(name && { country: name }),
+    });
+    if (requested < 0 || (!name && place.cc)) {
+      note({
+        beforeProperties: requested < 0,
+        without: name ? undefined : place.cc,
+      });
+    }
+  }
+  /** The country and the date on screen, also on the property map. */
+  const hereCc = property ? (countryCode.get(country) ?? "") : place.cc;
+  const hereDate = property ? (index > 0 ? releases[index].date : "") : place.date;
+  /** Opens another part of the fund, on the country and date in view. The part
+   *  on screen leads from a page to its list, and from there to its start. */
+  function showTab(next: Tab) {
+    if (next === "property") {
+      if (!property) return showProperties(propertyCountry[place.cc]);
+      if (detailId) return act(), clearDetail();
+      reset();
+      return setShowMap(true);
+    }
+    if (next === place.tab && place.open) return go({ open: null });
+    go({
+      tab: next,
+      cc: next === place.tab ? "" : hereCc,
+      open: null,
+      by: "",
+      date: hereDate,
+    });
+  }
+  /** Chooses a building on one of the lists, or none. */
+  function choose(id: string | null, release: number) {
+    const here = snapshot?.date === releases[release].date;
+    const p = here && snapshot.points.find((p) => p.id === id);
+    if (p) setFocus({ lat: p.lat, lng: p.lng, zoom: 15 });
+    // A list that is still on its way finds the building when it arrives.
+    initialId.current = here ? null : id;
+    select(id);
+  }
+  /** Opens one building, on the list it was chosen from. */
+  function showBuilding(id: string, date = releases[0].date) {
+    const release = Math.max(0, releases.findIndex((r) => r.date === date));
+    if (release !== index) changeDate(release);
+    clearFilters();
+    choose(id, release);
+    setShowMap(false);
+    toProperties({ ...(release > 0 && { date: releases[release].date }), id });
+    metric("property_opened");
+  }
+  /** The property map with the buildings in one town or street. */
+  function showWhere(name: string, within: string) {
+    if (index) changeDate(0);
+    clearFilters();
+    setCountry(within);
+    setQuery(name);
+    setShowMap(true);
+    toProperties({ q: name, country: within });
+  }
+  function openHit(hit: Hit) {
+    metric("search_used");
+    if (hit.type === "company" || hit.type === "borrower")
+      go({
+        tab: hit.type === "company" ? "equities" : "bonds",
+        cc: "",
+        open: { type: hit.type, id: hit.id },
+        by: "",
+        date: hereDate,
+      });
+    else if (hit.type === "refused" || hit.type === "reason")
+      go({
+        tab: "equities",
+        cc: "",
+        list: "out",
+        group: hit.type === "reason" ? hit.id : "",
+        open: hit.type === "refused" ? { type: "refused", id: hit.id } : null,
+        by: "",
+        date: "",
+      });
+    else if (hit.type === "country")
+      go({ tab: "overview", cc: hit.id, open: null, by: "", date: hereDate });
+    else if (hit.type === "where") showWhere(hit.name, hit.country);
+    else showBuilding(hit.id);
+  }
+  const openCompany = useCallback(
+    (id: string) => go({ open: { type: "company", id } }),
+    [go],
+  );
+  const openPlant = useCallback(
+    (i: number) => go({ open: { type: "plant", id: String(i) } }),
+    [go],
+  );
+  const narrow = useMedia(NARROW);
+  const layers = fund ? layersOn(fund, place.cc, shown) : shown;
+  // Shown beside the head offices, on the date the reader has chosen.
+  const houses = useBuildings(
+    fundMap && place.tab === "overview" && layers.buildings && !powerMap
+      ? fund?.points[at]
+      : undefined,
+    propertyCountry[place.cc] ?? (place.cc && "none"),
+    index < 1 ? snapshot : undefined,
+    load,
+  );
   const tab: MobileTab = showMap ? "Map" : compare ? "Changes" : "Properties";
   function navigate(next: MobileTab) {
+    act();
     cancelLocationRequest();
     setShowMap(next === "Map");
     if (next === "Map" || (next === "Changes") === compare) return;
@@ -643,6 +1112,22 @@ export default function Atlas({
     }
   }, [compare]);
   const displayDate = snapshot?.date ?? releases[0].date;
+  // The property timeline has its own selection, including detail links to older lists.
+  const navAt = property
+    ? (fund?.points.indexOf(selectedDate ?? snapshot?.date ?? releases[index]?.date) ?? -1)
+    : at;
+  const desktopNav = useTabLine<HTMLElement>(place.tab, placed);
+  const phoneNav = useTabLine<HTMLDivElement>(place.tab, placed);
+  const navigation = (
+    <TabButtons
+      visibility={mixVisibility}
+      fund={fund}
+      navAt={navAt}
+      front={front}
+      active={place.tab}
+      showTab={showTab}
+    />
+  );
   // The start view is server-rendered, so it can be read before the script
   // and the newest disclosure arrive (index is -1 until the URL is read,
   // then 0). Query links open other views; the script in app/page.tsx keeps
@@ -654,63 +1139,199 @@ export default function Atlas({
     !compare &&
     !selection;
   const preview = start && !snapshot;
+  // Says so until the lists have arrived, and when they did not.
+  const waiting = fundFailed || listsFailed ? (
+    <>
+      Could not load the lists.{" "}
+      <button className="retry" onClick={fundFailed ? retryFund : retryLists}>
+        Try again
+      </button>
+    </>
+  ) : (
+    "Loading the lists…"
+  );
+  // The page on screen has the one main heading.
+  const Heading = property ? "h1" : "h2";
   return (
-    <main ref={atlas} className="atlas" data-preview={preview || undefined}>
-      <a className="skip-map" href="/properties">
-        Skip map and browse all properties
-      </a>
+    <main
+      ref={atlas}
+      className="atlas"
+      data-tab={place.tab}
+      data-placed={placed || undefined}
+      data-preview={preview || undefined}
+      suppressHydrationWarning
+    >
+      <div
+        hidden
+        dangerouslySetInnerHTML={{
+          __html: `<script>(${markLink})(${JSON.stringify(propertyKeys)})</script>`,
+        }}
+      />
+      {/* The property map is there until the browser has read the address. */}
+      {property || !placed ? (
+        <a className="skip-map" href="/properties">
+          Skip map and browse all properties
+        </a>
+      ) : (
+        <button
+          className="skip-map"
+          onClick={() => {
+            const heading = document.querySelector<HTMLElement>(
+              front ? ".where h2" : ".explorer h1",
+            );
+            heading?.setAttribute("tabindex", "-1");
+            heading?.focus();
+          }}
+        >
+          Skip to the content
+        </button>
+      )}
       <header>
-        <Brand />
-        <div className="mobile-date">
-          {!allDates && (
-            <DisclosureStep index={index} changeDate={changeDate} step={1} />
-          )}
-          <label>
-            <span>Disclosure</span>
-            <DisclosureSelect
-              label="Active disclosure"
-              index={index}
-              allDates={allDates}
-              changeDate={changeDate}
-            />
-          </label>
-          {!allDates && (
-            <DisclosureStep index={index} changeDate={changeDate} step={-1} />
-          )}
-        </div>
-        <nav>
-          <button
-            className={!compare ? "active" : ""}
-            onClick={() => {
-              reset();
-              setShowMap(true);
-            }}
-          >
-            <Compass />
-            Explore
-          </button>
-          <button
-            className={compare ? "active" : ""}
-            onClick={() => {
-              reset();
-              setCompare(true);
-              metric("history_opened");
-            }}
-          >
-            <ChartNoAxesColumn />
-            Changes
-          </button>
+        <Brand
+          onNavigate={(e) => {
+            // This is the same page for the router, so it would only change the
+            // address.
+            e.preventDefault();
+            go(home);
+            document.querySelector(".front")?.scrollTo(0, 0);
+          }}
+        />
+        <nav ref={desktopNav} aria-label="Parts of the fund">
+          {navigation}
         </nav>
+        <FundSearch
+          fund={fund}
+          money={money}
+          waiting={waiting}
+          onOpen={openHit}
+        />
+        <div className="currency-control">
+          <select
+            className="currency"
+            aria-label="Display currency"
+            value={currency}
+            onChange={(e) => chooseCurrency(e.target.value as Currency)}
+          >
+            <option>NOK</option>
+            <option>USD</option>
+          </select>
+          <ChevronDown aria-hidden />
+        </div>
         <button
           aria-label="About"
           className="about"
-          onClick={() => setInfo(true)}
+          onClick={() => setInfo("about")}
         >
           <Info />
           <span>About</span>
         </button>
       </header>
-      <div className="workspace" data-map={showMap}>
+      {(!property || toured) && (
+        <div className="fund" data-front={front || undefined}>
+          <div
+            className="front"
+            inert={!front}
+            data-hidden={!front || undefined}
+            onFocus={(e) => {
+              left.current = e.target;
+            }}
+          >
+            {fund && money ? (
+              <Still still={!front}>
+                <Front
+                  fund={fund}
+                  at={at}
+                  setAt={setAt}
+                  money={money}
+                  go={go}
+                  showProperties={showProperties}
+                  showBuilding={showBuilding}
+                  showWhere={showWhere}
+                  resume={fund.company.get(lastCompany)}
+                  explain={foreign}
+                  showSources={() => setInfo("sources")}
+                  onMixPassed={mixVisibility.update}
+                />
+              </Still>
+            ) : (
+              <section className="band">
+                <div>
+                  <span className="kicker">Norway’s oil fund · {period(releases[0].date)}</span>
+                  <h1 className="exact">{value}</h1>
+                  <noscript>
+                    The interactive portfolio needs JavaScript. You can still{" "}
+                    <a href="/properties">browse properties</a> or see{" "}
+                    <a href="https://www.nbim.no/en/investments/all-investments/">NBIM’s holdings</a>.
+                  </noscript>
+                  <p role="status">{waiting}</p>
+                </div>
+              </section>
+            )}
+          </div>
+          {!front &&
+            !property &&
+            (fund && money && lists ? (
+              <Explorer
+                key={place.tab}
+                fund={fund}
+                place={place}
+                go={go}
+                step={step}
+                note={note}
+                back={() => back(upFrom(place))}
+                up={step.depth ? undefined : upName(place)}
+                lists={lists}
+                history={history}
+                asked={at}
+                waiting={listsWait && waiting}
+                setAt={setAt}
+                money={money}
+                shown={shown}
+                setShown={setShown}
+                showProperties={showProperties}
+                phone={phone}
+                narrow={narrow}
+              />
+            ) : (
+              <div className="fund-wait">
+                <span className="kicker">Norway’s oil fund</span>
+                <h1>{name || tabs.find((t) => t.tab === place.tab)?.name}</h1>
+                <p role="status">{waiting}</p>
+              </div>
+            ))}
+        </div>
+      )}
+      {(property || !placed) && (
+        <div className="property-bar">
+          <MobileNavigation tab={tab} navigate={navigate} />
+          <div className="mobile-date">
+            {!allDates && (
+              <DisclosureStep index={index} changeDate={changeDate} step={1} />
+            )}
+            <label>
+              <span>As of</span>
+              <DisclosureSelect
+                label="Active disclosure"
+                index={index}
+                allDates={allDates}
+                changeDate={changeDate}
+              />
+            </label>
+            {!allDates && (
+              <DisclosureStep index={index} changeDate={changeDate} step={-1} />
+            )}
+          </div>
+        </div>
+      )}
+      <div
+        className="workspace"
+        data-map={showMap || !property}
+        // A wind farm has no year control below the map.
+        data-fund-map={fundMap ? (place.open?.type === "plant" ? "whole" : "") : undefined}
+        inert={placed && !property && !fundMap}
+        onClick={acted}
+        onChange={acted}
+      >
         {locationError && !error && (
           <div role="alert">
             {locationError}
@@ -726,6 +1347,22 @@ export default function Atlas({
           <div role="alert">
             {error}
             <button onClick={retryData}>Retry</button>
+          </div>
+        )}
+        {property && (step.without || step.beforeProperties) && (
+          <div role="status">
+            <span>
+              {step.beforeProperties &&
+                `Showing the first property list, dated ${period(releases[releases.length - 1].date)}. `}
+              {step.without &&
+                `No properties are listed in ${inThe(step.without)}. Showing worldwide holdings.`}
+            </span>
+            <button
+              aria-label="Dismiss"
+              onClick={() => note({ without: undefined, beforeProperties: undefined })}
+            >
+              <X />
+            </button>
           </div>
         )}
 
@@ -744,12 +1381,12 @@ export default function Atlas({
               }
               key={mapVersion}
               disclosureDate={selectedDate ?? displayDate}
-              points={filtered}
-              selection={chosen}
+              points={property ? filtered : NOTHING}
+              selection={property ? chosen : undefined}
               onDetails={() => setShowMap(false)}
-              onDismiss={backToList}
+              onDismiss={closePlace}
               onSelect={(id) =>
-                id === chosen?.id ? setShowMap(false) : open(id, true)
+                id === chosen?.id ? setShowMap(false) : choosePlace(id, true)
               }
               onBounds={(area, level) => {
                 setBounds(area);
@@ -763,8 +1400,38 @@ export default function Atlas({
               onLost={recoverLostMap}
               resume={resume}
               onSettled={() => setSettled(true)}
-              vicinity={vicinity}
-              focus={focus}
+              vicinity={property ? vicinity : null}
+              // The map is shared. Behind another part it waits with the flight.
+              focus={property ? focus : null}
+              layers={
+                fundMap && fund && money && lists
+                  ? {
+                      fund,
+                      // The pages about wind and solar have the newest list only.
+                      at: powerMap ? fund.last : lists.at,
+                      cc: place.cc,
+                      sector: place.tab === "equities" ? indexOf(fund.sectors, place.group) : -1,
+                      companies:
+                        place.tab === "equities" || (layers.companies && !powerMap)
+                          ? lists.companies
+                          : NOTHING,
+                      power: powerMap || (place.tab === "overview" && layers.power),
+                      buildings: houses,
+                      money,
+                      selected: company,
+                      plant:
+                        place.open?.type !== "plant"
+                          ? -1
+                          : place.open.id === "all"
+                            ? -2
+                            : +place.open.id,
+                      phone,
+                      onCompany: openCompany,
+                      onPlant: openPlant,
+                      onBuilding: (p) => showBuilding(p.id, fund.points[lists.at]),
+                    }
+                  : undefined
+              }
             />
           )}
           {!ready && !failed && <div className="loading">Loading map…</div>}
@@ -797,7 +1464,7 @@ export default function Atlas({
           {vicinity && !chosen && (
             <button
               className="near-distance"
-              onClick={() => open(vicinity.nearest.id)}
+              onClick={() => choosePlace(vicinity.nearest.id)}
               title="Open nearest property"
               aria-label={
                 "Open nearest property, " +
@@ -819,7 +1486,9 @@ export default function Atlas({
               <ChevronRight />
             </button>
           )}
-          <Timeline allDates={allDates} index={index} changeDate={changeDate} />
+          <Still still={!property}>
+            <Timeline allDates={allDates} index={index} changeDate={changeDate} />
+          </Still>
         </section>
         <MapSummary
           index={releases.findIndex((r) => r.date === snapshot?.date)}
@@ -846,12 +1515,16 @@ export default function Atlas({
               scroll.current?.scrollTo(0, 0);
             }
           }}
-          onDismiss={backToList}
+          onDismiss={closePlace}
         />
         <aside className={detailId ? "detail" : ""}>
           <div className="sheet-nav">
             {detailId && (
-              <button onClick={backToList}>
+              <button
+                onClick={() =>
+                  step.depth ? window.history.back() : backToList()
+                }
+              >
                 <ArrowLeft /> Back
               </button>
             )}
@@ -892,9 +1565,25 @@ export default function Atlas({
                 <div className="kicker">
                   {compare
                     ? "Portfolio changes"
-                    : "Norway’s sovereign wealth fund"}
+                    : "Norway’s oil fund"}
                 </div>
-                <h1>{compare ? "What changed?" : "Real estate holdings"}</h1>
+                <Heading className="title">
+                  {compare ? "What changed?" : "Real estate holdings"}
+                </Heading>
+                <div className="orders property-mode" role="group" aria-label="Show">
+                  <button
+                    aria-pressed={!compare}
+                    onClick={() => compare && navigate("Properties")}
+                  >
+                    Holdings
+                  </button>
+                  <button
+                    aria-pressed={compare}
+                    onClick={() => !compare && navigate("Changes")}
+                  >
+                    Changes
+                  </button>
+                </div>
                 {compare ? (
                   <PortfolioChanges
                     index={index}
@@ -938,7 +1627,7 @@ export default function Atlas({
                 {(snapshot || preview) && !allDates && (
                   <PortfolioValue
                     currency={currency}
-                    setCurrency={setCurrency}
+                    setCurrency={chooseCurrency}
                     country={country}
                     date={compare ? releases[index].date : displayDate}
                     baseline={compare ? releases[from]?.date : undefined}
@@ -948,6 +1637,7 @@ export default function Atlas({
                   compare={compare}
                   query={query}
                   onQuery={(value) => {
+                    act("words");
                     clearDetail();
                     setQuery(value);
                     setPosition(null);
@@ -975,44 +1665,118 @@ export default function Atlas({
                 />
                 {/* Keep rows mounted during a date change. Removing them even
                     briefly collapses the panel and resets its scroll position. */}
+                {countryCode.has(country) && (
+                  <button
+                    className="crosslink"
+                    onClick={() =>
+                      go({
+                        tab: "overview",
+                        cc: countryCode.get(country),
+                        open: null,
+                        by: "",
+                        date: index > 0 ? releases[index].date : "",
+                      })
+                    }
+                  >
+                    <Globe2 />
+                    <span>
+                      <b>Everything</b> in {inThe(countryCode.get(country)!)}
+                      <small>Shares, bonds and real estate together</small>
+                    </span>
+                    <ChevronRight />
+                  </button>
+                )}
                 {(snapshot || preview) && (
-                  <PropertyList
-                    lastViewed={lastViewed}
-                    listActive={listActive}
-                    visible={ordered}
-                    distances={vicinity?.distances}
-                    country={country}
-                    ranking={preview ? opening : ranking}
-                    currency={currency}
-                    date={compare ? releases[index].date : displayDate}
-                    allDates={allDates}
-                    loading={allDates && !archive}
-                    series={series}
-                    mode={mode}
-                    previous={previous}
-                    limit={limit}
-                    displayDate={displayDate}
-                    onClear={() => {
-                      reset();
-                      setCompare(compare);
-                    }}
-                    onLocal={() => setLocal(true)}
-                    setCountry={setCountry}
-                    open={open}
-                    onMore={() => setLimit(limit + 40)}
-                    onDirectory={() => {
-                      setDirectory(true);
-                      scroll.current?.scrollTo(0, 0);
-                    }}
-                  />
+                  <Still still={!property}>
+                    <PropertyList
+                      lastViewed={lastViewed}
+                      listActive={listActive}
+                      visible={ordered}
+                      distances={vicinity?.distances}
+                      country={country}
+                      ranking={preview ? opening : ranking}
+                      currency={currency}
+                      date={compare ? releases[index].date : displayDate}
+                      allDates={allDates}
+                      loading={allDates && !archive}
+                      series={series}
+                      mode={mode}
+                      previous={previous}
+                      limit={limit}
+                      displayDate={displayDate}
+                      onClear={() => {
+                        reset();
+                        setCompare(compare);
+                      }}
+                      onLocal={() => setLocal(true)}
+                      setCountry={(name) => {
+                        setCountry(name);
+                        scroll.current?.scrollTo(0, 0);
+                      }}
+                      open={choosePlace}
+                      onMore={() => setLimit(limit + 40)}
+                      onDirectory={() => {
+                        setDirectory(true);
+                        scroll.current?.scrollTo(0, 0);
+                      }}
+                    />
+                  </Still>
                 )}
               </>
             )}
           </div>
         </aside>
       </div>
-      <MobileNavigation tab={tab} navigate={navigate} />
-      {info && <AboutMap date={displayDate} onClose={() => setInfo(false)} />}
+      <div ref={phoneNav} role="navigation" aria-label="Main" className="main-nav">
+        {navigation}
+      </div>
+      {info && (
+        <AboutMap
+          date={property ? selectedDate ?? displayDate : fund?.points[at] ?? releases[0].date}
+          section={place.open?.type === "plant" ? "renewables" : place.tab}
+          start={info}
+          excludedOn={fund?.excludedOn}
+          onClose={() => setInfo(null)}
+        />
+      )}
     </main>
   );
+}
+
+/** Keeps what it last drew for as long as it is out of sight. */
+const Still = memo(
+  ({ children }: { still: boolean; children: ReactNode }) => children,
+  (_, next) => next.still,
+);
+Still.displayName = "Still";
+
+/** One level up, for a reader who came straight to a page. */
+function upFrom(p: Place): Partial<Place> {
+  if (p.open && (p.cc || p.by || p.tab !== "overview")) return { open: null };
+  return { open: null, cc: "", by: "", group: "" };
+}
+
+/** The name of that level. */
+function upName(p: Place) {
+  if (p.open && p.cc) return nameOfCountry(p.cc);
+  if (p.open && p.tab !== "overview") return tabs.find((t) => t.tab === p.tab)?.name;
+  return p.open && p.by === "map" ? "All countries" : "Overview";
+}
+
+// The same breakpoints as the styles.
+const PHONE = "(max-width: 820px), (any-pointer: coarse) and (max-width: 980px)";
+const NARROW = "(max-width: 1120px)";
+function useMedia(rule: string) {
+  const [matches, setMatches] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia(rule);
+    const read = () => setMatches(query.matches);
+    const init = requestAnimationFrame(read);
+    query.addEventListener("change", read);
+    return () => {
+      cancelAnimationFrame(init);
+      query.removeEventListener("change", read);
+    };
+  }, [rule]);
+  return matches;
 }

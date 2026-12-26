@@ -52,6 +52,8 @@ export function PropertyFilters({
           <Search />
           <input
             aria-label="Search holdings"
+            name="property-search"
+            autoComplete="off"
             aria-describedby={compare ? "search-scope" : undefined}
             placeholder="City, property or partner"
             value={query}
@@ -88,16 +90,15 @@ export function PropertyFilters({
               value={allDates ? "all" : Math.max(index, 0)}
               onChange={(e) => searchDates(e.target.value)}
             >
-              <option value="all">All disclosures</option>
+              <option value="all">All dates</option>
               {releaseOptions()}
             </select>
             {!allDates && (
               <button
-                aria-label="Search all disclosures"
                 title="Search all disclosures"
                 onClick={() => searchDates("all")}
               >
-                <X />
+                All dates
               </button>
             )}
           </>
