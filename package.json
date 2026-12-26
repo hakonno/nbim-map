@@ -4,7 +4,13 @@
   "private": true,
   "description": "Interactive atlas of Norway’s sovereign wealth fund across equities, bonds, real estate and renewable energy infrastructure",
   "keywords": [
+    "nbim",
+    "sovereign-wealth-fund",
+    "portfolio",
     "map",
+    "equities",
+    "bonds",
+    "renewable-infrastructure",
     "real-estate",
     "investment",
     "visualization",

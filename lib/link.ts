@@ -22,6 +22,27 @@ export function markLink(keys: string[]) {
   const u = new URLSearchParams(location.search);
   const tab =
     u.get("tab") ?? (keys.some((key) => u.has(key)) ? "property" : "");
-  if (["equities", "bonds", "property"].includes(tab))
-    document.currentScript!.closest("main")!.dataset.tab = tab;
+  const main = document.currentScript!.closest("main")!;
+  if (["equities", "bonds", "property"].includes(tab)) main.dataset.tab = tab;
+  if (tab !== "property") return;
+
+  // The property tabs are visible in the initial HTML. Keep the last choice
+  // until the address is applied, before which it would be ignored or reset.
+  let pending: HTMLButtonElement | null = null;
+  const remember = (event: MouseEvent) => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest<HTMLButtonElement>(
+      ".property-mode button, .mobile-nav button",
+    );
+    if (!button) return;
+    event.stopPropagation();
+    pending = button;
+  };
+  const ready = new MutationObserver(() => {
+    ready.disconnect();
+    main.removeEventListener("click", remember, true);
+    if (pending?.isConnected) pending.click();
+  });
+  main.addEventListener("click", remember, true);
+  ready.observe(main, { attributeFilter: ["data-placed"] });
 }

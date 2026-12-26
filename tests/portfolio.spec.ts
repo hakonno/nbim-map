@@ -245,19 +245,37 @@ test("property, shares and bonds display the same actual midyear list", async ({
   await expect(page).toHaveURL(/date=2025-06-30/);
 });
 
-test("a date before the property archive opens its first list and preserves the way back", async ({
+test("a date before the property archive explains the fallback and preserves the way back", async ({
   page,
 }) => {
   await page.goto("/?tab=equities&y=2005-12-31");
   await expect(date(page).locator("option:checked")).toHaveText("31 Dec 2005");
   await tab(page, "Real estate").click();
-  await expect(page).toHaveURL(/date=2011-12-31/);
+  await expect(page).toHaveURL(/\?tab=property$/);
   const notice = page.locator('.workspace > [role="status"]');
-  await expect(notice).toContainText("first property list, dated 31 Dec 2011");
+  await expect(notice).toContainText(
+    "Property records start in 2011. Showing the latest list, dated 30 Jun 2026.",
+  );
   await notice.getByRole("button", { name: "Dismiss" }).click();
   await expect(notice).toHaveCount(0);
   await page.goBack();
   await expect(date(page).locator("option:checked")).toHaveText("31 Dec 2005");
+});
+
+test("global search opens the advertised disclosure and Back restores the earlier date", async ({
+  page,
+}) => {
+  await page.goto("/?tab=equities&y=2008-12-31");
+  await expect(date(page).locator("option:checked")).toHaveText("31 Dec 2008");
+  await page.keyboard.press("/");
+  const search = page.getByRole("combobox", { name: /Search companies/ });
+  await search.fill("oreo");
+  await expect(page.locator(".found .as-of")).toContainText("30 Jun 2026");
+  await search.press("Enter");
+  await expect(page).toHaveURL(/co=1r5gwp64dzti$/);
+  await expect(page.locator(".explorer .address").first()).toContainText("30 Jun 2026");
+  await page.goBack();
+  await expect(date(page).locator("option:checked")).toHaveText("31 Dec 2008");
 });
 
 test("Israel company counts follow each date, including both June lists", async ({

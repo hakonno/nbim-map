@@ -962,7 +962,7 @@ export default function Atlas({
     const requested = place.date
       ? releases.findIndex((r) => r.date <= place.date || r.date.startsWith(place.date))
       : 0;
-    const release = requested < 0 ? releases.length - 1 : requested;
+    const release = Math.max(0, requested);
     if (!property && release !== index) changeDate(release);
     // The rest is as the reader left it, for as long as the country is the same.
     if ((name ?? "") !== country) {
@@ -1032,13 +1032,14 @@ export default function Atlas({
   }
   function openHit(hit: Hit) {
     metric("search_used");
+    // Search results and their amounts always refer to the newest disclosure.
     if (hit.type === "company" || hit.type === "borrower")
       go({
         tab: hit.type === "company" ? "equities" : "bonds",
         cc: "",
         open: { type: hit.type, id: hit.id },
         by: "",
-        date: hereDate,
+        date: "",
       });
     else if (hit.type === "refused" || hit.type === "reason")
       go({
@@ -1051,7 +1052,7 @@ export default function Atlas({
         date: "",
       });
     else if (hit.type === "country")
-      go({ tab: "overview", cc: hit.id, open: null, by: "", date: hereDate });
+      go({ tab: "overview", cc: hit.id, open: null, by: "", date: "" });
     else if (hit.type === "where") showWhere(hit.name, hit.country);
     else showBuilding(hit.id);
   }
@@ -1353,7 +1354,7 @@ export default function Atlas({
           <div role="status">
             <span>
               {step.beforeProperties &&
-                `Showing the first property list, dated ${period(releases[releases.length - 1].date)}. `}
+                `Property records start in ${releases[releases.length - 1].date.slice(0, 4)}. Showing the latest list, dated ${period(releases[0].date)}. `}
               {step.without &&
                 `No properties are listed in ${inThe(step.without)}. Showing worldwide holdings.`}
             </span>

@@ -1,6 +1,6 @@
 # Portfolio snapshots
 
-The site includes 31 dated lists from 31 December 1998 to 30 June 2026. December lists run through 2025 and June lists start in 2024. The [property archive](data.md) starts in December 2011. Opening Real estate from an earlier date selects the first available property list and explains the date change.
+The site includes 31 dated lists from 31 December 1998 to 30 June 2026. December lists run through 2025 and June lists start in 2024. The [property archive](data.md) starts in December 2011. Opening Real estate from an earlier date explains the coverage gap and shows the latest list. Back restores the earlier date.
 
 ## What the dates mean
 

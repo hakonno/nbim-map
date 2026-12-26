@@ -228,3 +228,25 @@ test("a country picked before the data arrives opens its list", async ({
   await expect(page.locator(".property").first()).toBeVisible();
   await expect(page).toHaveURL(/country=France/);
 });
+
+test("a property view chosen before the scripts load opens on the first tap", async ({
+  page,
+}) => {
+  await quietTiles(page);
+  const scripts = Promise.withResolvers<void>();
+  await page.route("**/_next/static/chunks/*.js", async (route) => {
+    await scripts.promise;
+    await route.continue();
+  });
+  try {
+    await page.goto("/?date=2026-06-30", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("main")).not.toHaveAttribute("data-placed");
+    await page.getByRole("button", { name: "Changes", exact: true }).click();
+  } finally {
+    scripts.resolve();
+  }
+  await expect(page.locator(".deltas")).toBeVisible();
+  await expect(page.getByLabel("Compare from").locator("option:checked")).toHaveText(
+    "31 Dec 2025",
+  );
+});

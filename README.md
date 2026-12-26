@@ -2,7 +2,7 @@
 
 Explore Norway’s sovereign wealth fund by country, company, borrower and property. The site connects [NBIM’s published holdings](https://www.nbim.no/en/investments/all-investments/) with reports, announcements and a live estimate of the fund’s value. This unofficial project is independent of NBIM.
 
-[Contributing](CONTRIBUTING.md) · [Data guide](docs/data.md) · [NBIM fields and financial measures](docs/nbim-fields.md) · [Software license](LICENSE)
+[Explore the portfolio](https://oilfund.hakono.me/) · [Portfolio data](docs/portfolio.md) · [Property data](docs/data.md) · [Contributing](CONTRIBUTING.md) · [License](LICENSE)
 
 ## Development
 
@@ -22,13 +22,13 @@ Open [localhost:3000](http://localhost:3000). The repository includes the holdin
 - **Bonds** groups investments by borrower and type. Open Japan in Overview and choose Bonds to see Japanese borrowers. Clear the country to return to the full list.
 - **Real estate** opens the property map and directory. **Renewables** in Overview opens unlisted wind and solar projects. Shares in listed energy companies stay under Equities.
 
-The selection line follows tab changes. The map and treemap move between disclosures, and long holding names can use a second line. On a phone, open a sector to follow names from the summary into their own tiles. A fixed four-square symbol marks company, borrower and country headings. A rule under the chart follows the selected disclosure. The currency menu uses the same arrow on phones and desktops and keeps the system picker. Enable reduced motion in your device settings for immediate changes.
+Use the date picker or drag along the timeline to compare disclosures. Switching tabs keeps the date and country when available. Global search shows results from the latest disclosure. Use Back to return to the date you were exploring. With reduced motion enabled, views switch immediately.
 
 ### Where the numbers come from
 
 | Display | Source and timing |
 | --- | --- |
-| Live estimate | The browser reads [NBIM’s counter](https://www.nbim.no/en/) while it is visible. It follows the supplied values. A paused feed shows its latest timestamp. If unavailable, the page uses the dated report. |
+| Live estimate | The browser reads [NBIM’s counter](https://www.nbim.no/en/) while it is visible. It follows the supplied values. Hover over the estimate label for its timestamp. If unavailable, the page uses the dated report. |
 | USD estimate | The last available [Norges Bank exchange rate](https://www.norges-bank.no/en/topics/Statistics/exchange_rates/) carries its own date. |
 | Allocation, companies, borrowers and maps | Dated holdings. Changing the estimate does not revalue any position. Allocation uses gross investments. Reported capital is net of liabilities. |
 | Returns and events | Reports, quarterly announcements and individual press releases. Publication, agreement and completion dates can differ. |
