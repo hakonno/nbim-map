@@ -2,6 +2,7 @@ data/raw/
 data/legacy.json
 tests/
 playwright.config.ts
+playwright.webkit.config.ts
 .agents/
 AGENTS.md
 CLAUDE.md
