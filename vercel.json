@@ -2,12 +2,6 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "headers": [
     {
-      "source": "/opengraph-image",
-      "headers": [
-        { "key": "Content-Type", "value": "image/png" }
-      ]
-    },
-    {
       "source": "/holdings/(\\d{4}-\\d{2}-\\d{2}-[0-9a-f]{16}\\.json)",
       "headers": [
         {
@@ -20,6 +14,12 @@
       "source": "/world/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=2592000" }
+      ]
+    },
+    {
+      "source": "/opengraph-image",
+      "headers": [
+        { "key": "Content-Type", "value": "image/png" }
       ]
     }
   ]
