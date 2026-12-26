@@ -53,6 +53,7 @@ import { PortfolioChanges } from "./PortfolioChanges";
 import { MobileNavigation } from "./MobileNavigation";
 import type { MobileTab } from "./MobileNavigation";
 import type { Stake } from "@/lib/stakes";
+import type { Order } from "@/lib/holdingOrder";
 import type { Currency } from "@/lib/finance";
 import { PortfolioValue } from "./PortfolioValue";
 import { Timeline, DisclosureSelect, DisclosureStep } from "./Timeline";
@@ -408,6 +409,7 @@ export default function Atlas({
   const [allDates, setAllDates] = useState(false);
   const [archive, setArchive] = useState<SearchPoint[]>();
   const [directory, setDirectory] = useState(false);
+  const [propertyOrder, setPropertyOrder] = useState<Order>("name");
   const [baseline, setBaseline] = useState<number | null>(null);
   // Raised to ask for the data or the map again. They are apart so that a
   // failed disclosure does not cost the reader the map and its position.
@@ -460,7 +462,7 @@ export default function Atlas({
   const acted = () => setTurn((now) => (now === turn ? {} : now));
   const phone = useMedia(PHONE);
   /** What is on screen beside what the address holds. */
-  const extra = { compare, mode, baseline, stake, directory, local };
+  const extra = { compare, mode, baseline, stake, directory, local, propertyOrder };
   const shows = JSON.stringify({ ...extra, map: phone ? showMap : undefined });
   /** Shows what the address asks the property map for. */
   function arrive() {
@@ -503,6 +505,7 @@ export default function Atlas({
     setMode(rest.mode ?? "all");
     setBaseline(rest.baseline ?? null);
     setStake(rest.stake ?? "");
+    setPropertyOrder(rest.propertyOrder ?? "name");
     setDirectory(rest.directory ?? false);
     setLocal(rest.local ?? false);
     setShowMap(
@@ -680,16 +683,19 @@ export default function Atlas({
     () => (position && !failed ? proximity(position, filtered) : null),
     [position, failed, filtered],
   );
-  const ordered = useMemo(
-    () =>
-      vicinity
-        ? visible.toSorted(
-            (a, b) =>
-              vicinity.distances.get(a.id)! - vicinity.distances.get(b.id)!,
-          )
-        : visible,
-    [visible, vicinity],
-  );
+  const ordered = useMemo(() => {
+    if (propertyOrder === "stake" || propertyOrder === "stake-asc") {
+      const sign = propertyOrder === "stake" ? -1 : 1;
+      return visible.toSorted((a, b) => sign * (a.ownership - b.ownership));
+    }
+    const byLocation = vicinity
+      ? visible.toSorted(
+          (a, b) =>
+            vicinity.distances.get(a.id)! - vicinity.distances.get(b.id)!,
+        )
+      : visible;
+    return propertyOrder === "name-desc" ? byLocation.toReversed() : byLocation;
+  }, [visible, vicinity, propertyOrder]);
   const hasFilters = !!(country || query || sector || stake || local);
   const listActive = allDates || directory || hasFilters || mode !== "all";
   // At city zoom, offer a list of the buildings on screen. The regular
@@ -840,6 +846,7 @@ export default function Atlas({
     setQuery("");
     setSector("");
     setStake("");
+    setPropertyOrder("name");
     setLocal(false);
     setMode("all");
     setCompare(false);
@@ -1066,6 +1073,13 @@ export default function Atlas({
   );
   const narrow = useMedia(NARROW);
   const layers = fund ? layersOn(fund, place.cc, shown) : shown;
+  const mapCompanies = useMemo(() => {
+    if (!fundMap || !lists || (place.tab !== "equities" && (!layers.companies || powerMap)))
+      return NOTHING;
+    return place.minStake
+      ? lists.companies.filter((c) => c.own >= place.minStake)
+      : lists.companies;
+  }, [fundMap, lists, place.tab, place.minStake, layers.companies, powerMap]);
   // Shown beside the head offices, on the date the reader has chosen.
   const houses = useBuildings(
     fundMap && place.tab === "overview" && layers.buildings && !powerMap
@@ -1412,10 +1426,7 @@ export default function Atlas({
                       at: powerMap ? fund.last : lists.at,
                       cc: place.cc,
                       sector: place.tab === "equities" ? indexOf(fund.sectors, place.group) : -1,
-                      companies:
-                        place.tab === "equities" || (layers.companies && !powerMap)
-                          ? lists.companies
-                          : NOTHING,
+                      companies: mapCompanies,
                       power: powerMap || (place.tab === "overview" && layers.power),
                       buildings: houses,
                       money,
@@ -1693,6 +1704,11 @@ export default function Atlas({
                       lastViewed={lastViewed}
                       listActive={listActive}
                       visible={ordered}
+                      order={propertyOrder}
+                      onSort={(next) => {
+                        setPropertyOrder(next);
+                        setLimit(30);
+                      }}
                       distances={vicinity?.distances}
                       country={country}
                       ranking={preview ? opening : ranking}

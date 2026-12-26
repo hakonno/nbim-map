@@ -17,12 +17,13 @@ import {
   loadPast,
   place as nameOf,
 } from "@/lib/fund";
+import { minima, orders, type Order } from "@/lib/holdingOrder";
 import { propertyKeys } from "@/lib/link";
 
 export type Tab = "overview" | "equities" | "bonds" | "property";
 /** How the canvas is divided, or the map with the head offices. */
 export type By = "sector" | "country" | "kind" | "map";
-/** Which companies are listed, when it is not the largest: "out" are those shut out. */
+/** Optional subset of companies on the latest disclosure. */
 export type List = "up" | "down" | "new" | "out";
 export type Open = {
   type: "company" | "borrower" | "plant" | "refused";
@@ -36,6 +37,9 @@ export type Place = {
   open: Open | null;
   by: By | "";
   list: List | "";
+  /** An empty sort keeps the default order for the current list. */
+  sort: Order | "";
+  minStake: number;
   /** Sector, type of borrower or reason in focus: "health-care", or "". */
   group: string;
   /** How many of the largest groups are left out, to see the "others" alone. */
@@ -49,6 +53,8 @@ export const home: Place = {
   open: null,
   by: "",
   list: "",
+  sort: "",
+  minStake: 0,
   group: "",
   after: 0,
   date: "",
@@ -61,6 +67,9 @@ const keys = {
   refused: "no",
 } as const;
 
+const equityOrders = [...orders.name, ...orders.stake, ...orders.value];
+const bondOrders = [...orders.name, ...orders.change, ...orders.value];
+
 export function readPlace(search: string): Place {
   const u = new URLSearchParams(search);
   const tab = tabs.find((t) => t === u.get("tab"));
@@ -71,12 +80,22 @@ export function readPlace(search: string): Place {
     (["up", "down", "new", "out"] as const).find((l) => l === u.get("list")) ??
     "";
   // There is only one list of what is shut out, and it has no map.
-  if (tab === "equities" && (list === "out" || type === "refused"))
+  const excluded = tab === "equities" && (list === "out" || type === "refused");
+  if (excluded)
     for (const key of ["by", "y"]) u.delete(key);
   // The view that each part starts with goes without saying.
   if (u.get("by") === (tab === "bonds" ? "map" : "sector")) u.delete("by");
   // Wind farms are only known from the newest list.
   if (type === "plant") u.delete("y");
+  const equities = tab === "equities" && !excluded;
+  const sort = u.get("sort");
+  const allowed = type === "plant"
+    ? orders.stake
+    : equities
+      ? equityOrders
+      : tab === "bonds"
+        ? bondOrders
+        : [];
   return {
     tab:
       tab ?? (propertyKeys.some((key) => u.has(key)) ? "property" : "overview"),
@@ -87,6 +106,10 @@ export function readPlace(search: string): Place {
         (b) => b === u.get("by"),
       ) ?? "",
     list,
+    sort: allowed.find((key) => key === sort) ?? "",
+    minStake: equities
+      ? minima.find((n) => String(n) === u.get("minStake")) ?? 0
+      : 0,
     group: u.get("in") ?? "",
     after: Math.max(0, parseInt(u.get("after") ?? "") || 0),
     date: u.get("y") ?? "",
@@ -103,12 +126,14 @@ export function addressOf(p: Place) {
     if (p.group) u.set("in", p.group);
     if (p.after) u.set("after", String(p.after));
     if (p.date) u.set("y", p.date);
+    if (p.sort) u.set("sort", p.sort);
+    if (p.minStake) u.set("minStake", String(p.minStake));
   }
   return u.size ? "/?" + u : "/";
 }
 
 /** What decides which groups there are. */
-const DIVIDES = ["tab", "cc", "by", "list", "group"] as const;
+const DIVIDES = ["tab", "cc", "by", "list", "group", "minStake"] as const;
 
 /** What the view is called in the browser's tab and history. */
 export function titleOf(
@@ -283,7 +308,7 @@ export function usePlace(
       const wanted = addressOf({
         ...now,
         // A jump to another part leaves the sector and the list behind.
-        ...(next.tab && { group: "", list: "" as const }),
+        ...(next.tab && { group: "", list: "", sort: "", minStake: 0 } as const),
         ...(DIVIDES.some((key) => key in next) && { after: 0 }),
         ...next,
       });
@@ -316,7 +341,8 @@ export function usePlace(
       // Like a link, the page on screen chosen again leaves no step for Back.
       else if (address !== here()) {
         const top = tops.get(depth);
-        move(address, how, same ? { rows } : undefined);
+        const reordered = now.sort !== to.sort || now.minStake !== to.minStake;
+        move(address, how, same && !reordered ? { rows } : undefined);
         // Another date, or another canvas beside the same list.
         if (same && top !== undefined) tops.set(stepNow().depth, top);
       }

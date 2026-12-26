@@ -8,6 +8,7 @@ import {
   investedAt,
   loadFund,
   loadLists,
+  moneyIn,
   moves,
   stake,
   totalAt,
@@ -163,4 +164,26 @@ it("does not treat an uncertain percentage as an increase, exit or zero stake on
   expect(previous.company.get("1lyq9bhuu53r")?.own).toBe(2.12);
   expect(fund.reviews["1lyq9bhuu53r"]["2026-06-30"].kind).toBe("uncertain");
   expect(fund.company.get("1lyq9bhuu53r")?.value).toBeGreaterThan(0);
+});
+
+it("compares only bonds matched by ID and converts each balance at its own rate", async () => {
+  const june = fund.points.indexOf("2026-06-30");
+  const december = await loadLists(fund, june - 1);
+  const nok = moneyIn(fund, "NOK");
+  const usd = moneyIn(fund, "USD");
+  let matched = 0;
+  for (const row of fund.borrowers) {
+    const earlier = december.borrower.get(row.id);
+    if (!earlier) {
+      expect(nok.change(row)).toBeUndefined();
+      expect(usd.change(row)).toBeUndefined();
+      continue;
+    }
+    matched++;
+    expect(nok.change(row)).toBe(row.value - earlier.value);
+    expect(usd.change(row)).toBeCloseTo(
+      row.value / fund.rate[june] - earlier.value / fund.rate[june - 1],
+    );
+  }
+  expect(matched).toBe(1494);
 });

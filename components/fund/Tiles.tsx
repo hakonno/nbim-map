@@ -17,6 +17,8 @@ export type Tile = {
   value: number;
   color: string;
   ink: string;
+  /** When filtering by stake, show it beside the amount where it fits. */
+  stake?: string;
   /** Shown under the name in the tooltip. */
   note?: string;
   /** Shown in place of the value, where that says nothing: a year. */
@@ -393,14 +395,16 @@ export function Tiles({
         const { title, size: type, tall } = label(names, t.w, t.h, most, measure);
         // The value under it, where all of that has room too.
         const sum = t.text ?? amount(t.value);
-        const value =
+        const fits = (line: string) =>
           type > 0 &&
           t.h > tall + 27 &&
-          t.w > widthOf(sum, 12) * wider(12) + 2 * padOf(t.w, type) + 3;
+          t.w > widthOf(line, 12) * wider(12) + 2 * padOf(t.w, type) + 3;
+        const both = t.stake && `${sum} · ${t.stake}`;
+        const worth = both && fits(both) ? both : fits(sum) && sum;
         // The largest names inside, where all of the line has room.
         const below = t.names ? wrap(measure(t.names), t.w - 18, 12) * 15 : 0;
-        const inside = value && t.w > 84 && t.h > tall + 36 + below;
-        return { ...t, title, type, worth: value && sum, inside };
+        const inside = worth && t.w > 84 && t.h > tall + 36 + below;
+        return { ...t, title, type, worth, inside };
       }),
     };
   }, [groups, kind, flat, ink, up, title, soft, size, amount]);
@@ -461,7 +465,7 @@ export function Tiles({
           data-sector={t.leaders ? t.group : undefined}
           data-on={t.id === selected || undefined}
           data-rest={t.rest && !(flat && t.names) ? "" : undefined}
-          aria-label={`${t.name}, ${t.text ?? amount(t.value)}${t.names ? `, among them ${t.names}` : ""}`}
+          aria-label={`${t.name}, ${t.text ?? amount(t.value)}${t.stake ? `, ${t.stake} stake` : ""}${t.names ? `, among them ${t.names}` : ""}`}
           style={{
             transform: `translate(${t.x}px, ${t.y}px)`,
             width: Math.max(1, t.w - 2),

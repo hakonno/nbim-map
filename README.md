@@ -18,9 +18,10 @@ Open [localhost:3000](http://localhost:3000). The repository includes the holdin
 ## Explore the portfolio
 
 - **Overview** shows the latest estimate, the reporting date for the allocation and the countries where the fund invests. Scroll past the allocation and the asset tabs pick up the percentages. These are worldwide weights for the selected disclosure, even while viewing one country.
-- **Equities** groups listed companies by sector or country. Open a holding to see its history and peers. Selected profiles link to the company and to NBIM’s votes. Map points represent known head offices, often at town level.
-- **Bonds** groups investments by borrower and type. Open Japan in Overview and choose Bonds to see Japanese borrowers. Clear the country to return to the full list.
-- **Real estate** opens the property map and directory. **Renewables** in Overview opens unlisted wind and solar projects. Shares in listed energy companies stay under Equities.
+- **Equities** groups listed companies by sector or country. Choose **Stake** to see the largest ownership percentages first. Choose it again to reverse the order. **All stakes** sets a minimum for the list, tiles and head-office map. Open a company for its history, peers and voting links.
+- **Bonds** groups investments by borrower and type. Sort by borrower or market value, or choose **Change** on the latest list to compare values since the previous disclosure. The [data guide](docs/portfolio.md#sorting-holdings) explains how to read a change.
+- **Real estate** opens the property map and directory. Open a country or **All properties** to sort individual properties by stake, address or distance when using **Near me**.
+- **Renewables** in Overview opens unlisted projects and energy funds. Choose **Stake** to compare them across types, or **By type** to restore the groups. Shares in listed energy companies stay under Equities.
 
 Use the date picker or drag along the timeline to compare disclosures. Switching tabs keeps the date and country when available. Global search shows results from the latest disclosure. Use Back to return to the date you were exploring. With reduced motion enabled, views switch immediately.
 

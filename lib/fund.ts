@@ -500,6 +500,8 @@ export type Money = {
   bare: (millions: number, at?: number) => string;
   /** With the currency, for text: "612 mrd. kr" or "$62bn". */
   text: (millions: number, at?: number) => string;
+  /** Difference between the two newest reports, in millions of the display currency. */
+  change: (row: Pick<Borrower, "value" | "before">) => number | undefined;
   /** To the last krone or dollar. */
   exact: (whole: number) => string;
   /** For what is only told in kroner, whatever the reader has chosen. */
@@ -513,6 +515,8 @@ export function moneyIn(fund: Fund, currency: Currency): Money {
     currency,
     bare: (millions, at) => bareSum(short(convert(millions, at)), currency),
     text: (millions, at) => fullSum(short(convert(millions, at)), currency),
+    change: ({ value, before }) =>
+      before ? convert(value) - convert(before, fund.last - 1) : undefined,
     exact: (whole) => fullSum(count(whole), currency),
     kroner: (billions) => fullSum(count(billions) + "bn", currency, "NOK "),
   };

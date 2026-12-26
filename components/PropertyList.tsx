@@ -19,11 +19,15 @@ import { useState } from "react";
 import releases from "@/data/releases.json";
 import { allocations, amount, bareSum, type Currency } from "@/lib/finance";
 import { PropertySummary } from "./PropertySummary";
+import { SortButton } from "./SortButton";
+import type { Order } from "@/lib/holdingOrder";
 export function PropertyList({
   distances,
   lastViewed,
   listActive,
   visible,
+  order,
+  onSort,
   country,
   ranking,
   date,
@@ -46,6 +50,8 @@ export function PropertyList({
   lastViewed: string | null;
   listActive: boolean;
   visible: SearchPoint[];
+  order: Order;
+  onSort: (order: Order) => void;
   country: string;
   date: string;
   currency: Currency;
@@ -161,6 +167,16 @@ export function PropertyList({
             visible.length === 0 && (
               <p>No properties match. Try a wider area or clear the filters.</p>
             )
+          )}
+          {visible.length > 1 && (
+            <div className="list-sort" role="group" aria-label="Sort properties">
+              <SortButton column="name" order={order} onSort={onSort}>
+                {distances ? "Distance" : "Address"}
+              </SortButton>
+              <SortButton column="stake" order={order} onSort={onSort}>
+                Stake
+              </SortButton>
+            </div>
           )}
           {visible.slice(0, limit).map((p) => {
             const observations = series?.history[p.id];
