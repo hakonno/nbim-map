@@ -1087,15 +1087,26 @@ h2.title {
   width: 14px;
   height: 14px;
 }
-.holding {
+.holding:not(.head) {
   display: grid;
   /* The last one has room for "12 149 mrd." */
-  grid-template-columns: minmax(0, 1fr) 52px 86px;
+  grid-template-columns: minmax(0, 1fr) 58px 96px;
   gap: 8px;
   align-items: center;
 }
-.holding:not(:has(> :nth-child(3))) {
-  grid-template-columns: minmax(0, 1fr) 90px;
+.explorer[data-compare-bonds] .holding:not(.head) {
+  grid-template-columns: minmax(0, 1fr) 80px 96px;
+}
+.explorer[data-compare-bonds] .row.holding > :nth-child(2) {
+  font-size: 13px;
+}
+.change-note {
+  color: var(--muted);
+  font-size: 12.5px;
+  margin: 0 0 6px;
+}
+.holding:not(.head):not(:has(> :nth-child(3))) {
+  grid-template-columns: minmax(0, 1fr) 100px;
 }
 .holding > :not(:first-child) {
   text-align: right;
@@ -1111,14 +1122,92 @@ h2.title {
   overflow-wrap: anywhere;
 }
 .holding.head {
-  padding: 8px 0;
   border-bottom: 1px solid var(--line);
   color: var(--muted);
-  font-size: 12px;
+  font-size: 12.5px;
 }
-.holding.head small {
+.holding-summary,
+.list-sort,
+.stake-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.holding-summary {
+  min-height: 32px;
+}
+.holding-summary time {
   white-space: nowrap;
-  font-size: 11px;
+}
+.stake-filter {
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  padding: 0 9px 0 11px;
+  min-height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  font-weight: 550;
+  gap: 5px;
+}
+.stake-filter[data-active],
+.stake-filter:hover {
+  background: #e4f2f1;
+  border-color: transparent;
+  color: #07605b;
+}
+.stake-filter select {
+  position: absolute;
+  inset: 0;
+  appearance: none;
+  overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 16px;
+}
+.stake-filter:has(:focus-visible) {
+  outline: 3px solid #099590;
+  outline-offset: 3px;
+}
+.list-sort {
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+.sort-button,
+.list-sort button {
+  min-height: 40px;
+  font-size: 13px;
+  gap: 4px;
+  white-space: nowrap;
+}
+.sort-button svg,
+.stake-filter svg {
+  width: 14px;
+  height: 14px;
+}
+.holding .sort-button:not(:first-child) {
+  justify-content: flex-end;
+}
+.sort-button[aria-pressed="true"],
+.list-sort button[aria-pressed="true"],
+.holding .sorted-metric {
+  color: var(--sea);
+  font-weight: 650;
+}
+.holding .sorted-metric + strong {
+  font-weight: 500;
+}
+.no-stakes {
+  margin-top: 16px;
+}
+.no-stakes button {
+  min-height: 42px;
+  color: var(--sea);
 }
 .ownership.loan dd:first-of-type {
   font-size: 24px;

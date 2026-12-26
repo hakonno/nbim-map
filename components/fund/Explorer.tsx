@@ -10,6 +10,10 @@ import {
   X,
 } from "lucide-react";
 import { count, period } from "@/lib/atlas";
+import { bareSum } from "@/lib/finance";
+import { orderedHoldings, type Order } from "@/lib/holdingOrder";
+import { SortButton } from "../SortButton";
+import { StakeFilter } from "./StakeFilter";
 import {
   type Borrower,
   type Company,
@@ -29,6 +33,7 @@ import {
   propertyCountry,
   reasonName,
   reasonsOf,
+  short,
   slug,
   spoken,
   stake,
@@ -56,14 +61,18 @@ import {
 import { World } from "./World";
 import { ListDate, Years } from "./Years";
 
-/** Light to dark blue: how much of the company the fund owns, up to 3%. White
- *  text can be read on the lightest of them. */
-function shade(own: number) {
-  const t = Math.min(1, Math.max(0, own / 3));
+/** Keep the scale stable across dates, including when all stakes exceed 3%. */
+function shade(own: number, minimum: number, ceiling: number) {
+  const t = Math.min(1, Math.max(0, (own - minimum) / (ceiling - minimum)));
   const a = [82, 120, 148];
   const b = [15, 47, 72];
   return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(" ")})`;
 }
+function changeLabel(value: number | undefined, currency: Money["currency"]) {
+  if (value === undefined) return "–";
+  return (value > 0 ? "+" : "") + bareSum(short(value), currency);
+}
+
 /** Blue where the fund owns more of the company than at New Year, red where it
  *  owns less. In points, the largest change first. */
 const TURNS = [
@@ -97,8 +106,8 @@ const brief: Record<string, string> = {
   GB: "UK",
   US: "US",
 };
-const orders: [List | "", string][] = [
-  ["", "Largest"],
+const companyLists: [List | "", string][] = [
+  ["", "All holdings"],
   ["up", "Stake up"],
   ["down", "Stake down"],
   ["new", "New in 2026"],
@@ -197,9 +206,10 @@ export function Explorer({
   /** Also a small window on a computer. */
   narrow: boolean;
 }) {
-  const { tab, cc, open } = place;
+  const { tab, cc, open, minStake } = place;
   const { at, companies, borrowers } = lists;
   const bonds = tab === "bonds";
+  const ceiling = minStake >= 10 ? 30 : minStake >= 1 ? 10 : 3;
   const out = isOut(place);
   // Loans have no address, so in one country they are tiles. The drawn map is
   // for finding the way between countries.
@@ -211,6 +221,11 @@ export function Explorer({
       ? "sector"
       : place.by;
   const now = at === fund.last;
+  // Earlier snapshots contain only the values on that date.
+  const compareBonds = bonds && now;
+  const byChange = place.sort === "change" || place.sort === "change-asc";
+  const sort = tab === "overview" || (byChange && !compareBonds) ? "" : place.sort;
+  const change = byChange && compareBonds ? money.change : undefined;
   const reasons = useMemo(() => reasonsOf(fund).map(([key]) => key), [fund]);
   const names = out
     ? reasons.map(reasonName)
@@ -240,6 +255,10 @@ export function Explorer({
   // The lists of changes only exist for the newest date.
   const since = now && !bonds ? place.list : "";
   const turned = since === "up" || since === "down";
+  // The two change lists start in percentage-point order, the rest by value.
+  const defaultOrder = turned ? "" : "value";
+  const order = sort || defaultOrder;
+  const sortBy = (next: Order) => go({ sort: next === defaultOrder ? "" : next });
   const here = <T extends { cc: string }>(list: T[]) =>
     cc ? list.filter((x) => x.cc === cc) : list;
 
@@ -298,6 +317,7 @@ export function Explorer({
     const inside = rows.filter(
       (x) =>
         x.value > 0 &&
+        (!minStake || ("own" in x && x.own >= minStake)) &&
         (!cc || x.cc === cc) &&
         (group < 0 || ("sector" in x ? x.sector : x.kind) === group),
     );
@@ -308,7 +328,7 @@ export function Explorer({
         ? fund.byKind
         : fund.bySector;
     const complete =
-      !cc && group < 0 && (rows === companies || rows === borrowers);
+      !minStake && !cc && group < 0 && (rows === companies || rows === borrowers);
     const grouped = Map.groupBy(inside, keyOf);
     return [...grouped].map(([k, items]) => {
       const drawn = items.reduce((s, x) => s + x.value, 0);
@@ -339,7 +359,8 @@ export function Explorer({
                     "ticker" in x ? x.ticker : fund.named.get(x.short)?.ticker,
                   ),
             value: x.value,
-            color: bonds ? "#e2b668" : turn ? turn.color : shade(own),
+            color: bonds ? "#e2b668" : turn ? turn.color : shade(own, minStake, ceiling),
+            stake: minStake && own ? stake(own) : undefined,
             ink: bonds ? look.fi.ink : turn ? turn.ink : "#fff",
             note: bonds
               ? nameOf(x.cc)
@@ -366,6 +387,8 @@ export function Explorer({
     by,
     keyOf,
     cc,
+    minStake,
+    ceiling,
     group,
     at,
     phone,
@@ -383,7 +406,7 @@ export function Explorer({
   );
   const groups = others.length ? others : all;
 
-  const list: (Company | Borrower)[] = useMemo(() => {
+  const candidates: (Company | Borrower)[] = useMemo(() => {
     const source = bonds
       ? borrowers
       : since === "up"
@@ -401,13 +424,19 @@ export function Explorer({
         (!some || some.has(keyOf(x))),
     );
   }, [bonds, borrowers, companies, changed, since, others, keyOf, group, cc]);
+  const list = useMemo(() => {
+    const matches = minStake
+      ? candidates.filter((x) => "own" in x && x.own >= minStake)
+      : candidates;
+    return orderedHoldings(matches, sort, change);
+  }, [candidates, minStake, sort, change]);
   /** Where the loans of the type the reader has chosen are. */
   const lent = useMemo(() => {
     if (!bonds || group < 0) return;
     const sums: Record<string, number> = {};
-    for (const x of list) sums[x.cc] = (sums[x.cc] ?? 0) + x.value;
+    for (const x of candidates) sums[x.cc] = (sums[x.cc] ?? 0) + x.value;
     return sums;
-  }, [bonds, group, list]);
+  }, [bonds, group, candidates]);
 
   // What the year control measures: the country, the sector or all of it. A
   // phone has no room for the name, which stands right above or below.
@@ -475,8 +504,8 @@ export function Explorer({
   }
   /** Leads to the first one in the list that has no tile. */
   function toRow(n: number) {
-    // The lists of changes have an order of their own.
-    if (turned) return toList();
+    // A tile index only identifies a list row in the original value order.
+    if (turned || sort) return toList();
     note({ rows: Math.max(limit, n + 40) });
     requestAnimationFrame(() => {
       const row =
@@ -488,12 +517,14 @@ export function Explorer({
   // How much of the value the map of head offices has a place for.
   const placed = useMemo(() => {
     const sum = (rows: Company[]) => rows.reduce((s, c) => s + c.value, 0);
-    const all = companies.filter((c) => group < 0 || c.sector === group);
+    const all = companies.filter(
+      (c) => (!cc || c.cc === cc) && (group < 0 || c.sector === group) && c.own >= minStake,
+    );
     return percent(
       (100 * sum(all.filter((c) => fund.offices[c.id]))) / (sum(all) || 1),
       0,
     );
-  }, [companies, fund, group]);
+  }, [companies, fund, group, cc, minStake]);
   const common = { fund, lists, at: asked, setAt, money, go, showProperties };
   const homes = fund.buildings.filter((b) => b.cc === cc).length;
   const filtered = !!cc || group >= 0 || others.length > 0;
@@ -510,6 +541,8 @@ export function Explorer({
         : "sectors";
   const rest = `${others.length} other ${kind}`;
   const rows = out ? refused.length : list.length;
+  const noStakes = !!minStake && !rows && candidates.length > 0;
+  const listDate = out ? fund.excludedOn : fund.points[at];
   // Why the canvas is empty, for a country or a sector the reader has chosen.
   const within = cc && ` in ${inThe(cc)}`;
   const empty = out
@@ -519,6 +552,24 @@ export function Explorer({
       : !bonds && group >= 0 && fund.points[at] < "2021"
         ? "The fund’s lists used other sectors before 2021."
         : `The fund ${now ? "has" : "had"} no ${bonds ? "bonds" : "shares"}${group >= 0 ? " of this kind" : ""}${within} on ${period(fund.points[at])}.`;
+  function introduction() {
+    if (out)
+      return `${fund.excluded.length} companies are shut out, for what they make or how they act. New decisions have been on hold since November 2025, while the rules are reviewed. Those from 2026 were made before that. Norwegian companies are left out too.`;
+    if (bonds)
+      return `Bonds are loans to governments, public agencies and companies. These are worth ${money.text(lentAt(fund, at), at)}. The official total, ${money.text(fund.fund.fi[at], at)}, includes cash and derivatives, which can be negative.`;
+    if (onMap)
+      return `Head offices, sized by what the fund’s shares are worth. Neighbours share a circle. The map holds ${placed} of the value. Most offices are placed by town, not by street.`;
+    if (turned)
+      return `What the fund owns a ${since === "up" ? "larger" : "smaller"} part of than on 31 December${sort ? "" : ", the largest change first"}. The list has holdings above ${listedAbove(money)}.${phone ? "" : " Blue tiles show increases and red tiles show decreases."}`;
+    if (since === "new")
+      return "Companies that have come onto the list since 31 December.";
+    const first = list[0];
+    if (order === "stake" && first && "own" in first && first.own)
+      return `The fund held ${stake(first.own)} of ${first.short} on ${period(listDate)}. Tile size shows market value.`;
+    if (minStake)
+      return `Only companies where the fund held at least ${minStake}% are shown. The timeline includes all stakes.`;
+    return `The fund ${now ? "owns" : "owned"} a small part of ${count(fund.counts[at])} companies${now ? ", almost 1.5% of all listed shares in the world" : ""}.`;
+  }
   const choices = tab === "bonds" || tab === "equities" ? viewsOf(tab, cc) : [];
   return (
     <div
@@ -526,6 +577,7 @@ export function Explorer({
       ref={root}
       data-map={onMap || undefined}
       data-out={out || undefined}
+      data-compare-bonds={compareBonds || undefined}
       data-page={open || tab === "overview" || undefined}
       data-late={waiting ? "" : undefined}
     >
@@ -563,7 +615,7 @@ export function Explorer({
           ) : open?.type === "refused" ? (
             <RefusedDetails {...common} id={open.id} history={history} />
           ) : open?.type === "plant" ? (
-            <PlantDetails {...common} id={open.id} cc={cc} />
+            <PlantDetails {...common} id={open.id} cc={cc} sort={place.sort} />
           ) : tab === "overview" && !cc ? (
             <WorldDetails {...common} />
           ) : tab === "overview" ? (
@@ -584,21 +636,7 @@ export function Explorer({
                     : look.eq.name}
                 {cc && <small> in {inThe(cc)}</small>}
               </h1>
-              {!cc && (
-                <p className="intro">
-                  {out
-                    ? `${fund.excluded.length} companies are shut out, for what they make or how they act. New decisions have been on hold since November 2025, while the rules are reviewed. Those from 2026 were made before that. Norwegian companies are left out too.`
-                    : bonds
-                      ? `A bond is a loan: to governments, public agencies and companies. These are worth ${money.text(lentAt(fund, at), at)}. The official total, ${money.text(fund.fund.fi[at], at)}, includes cash and derivatives, which can be negative.`
-                      : onMap
-                        ? `Head offices, sized by what the fund’s shares are worth. Neighbours share a circle. The map holds ${placed} of the value. Most offices are placed by town, not by street.`
-                        : turned
-                          ? `What the fund owns a ${since === "up" ? "larger" : "smaller"} part of than on 31 December, the largest change first. The list has holdings above ${listedAbove(money)}.${phone ? "" : " The tiles are all companies: blue where it owns more, red where it owns less."}`
-                          : since === "new"
-                            ? "Companies that have come onto the list since 31 December, the largest first."
-                            : `The fund owns a small part of ${count(fund.counts[at])} companies${now ? ", almost 1.5% of all listed shares in the world" : ""}.`}
-                </p>
-              )}
+              {!cc && <p className="intro">{introduction()}</p>}
               {filtered && (
                 <div className="chips">
                   {cc && (
@@ -624,7 +662,7 @@ export function Explorer({
                   role="group"
                   aria-label="Which companies"
                 >
-                  {orders.map(([k, label]) => (
+                  {companyLists.map(([k, label]) => (
                     <button
                       key={k}
                       aria-pressed={k === place.list}
@@ -632,6 +670,7 @@ export function Explorer({
                         // The shut out go by reason and not by sector.
                         go({
                           list: k,
+                          sort: "",
                           ...(out !== (k === "out") && { group: "" }),
                         })
                       }
@@ -658,27 +697,66 @@ export function Explorer({
                   ))}
                 </div>
               )}
+              {compareBonds && (
+                <p className="change-note">
+                  Change in value since {period(fund.points[at - 1])} includes
+                  price and currency movements. A dash means no match.
+                </p>
+              )}
               <div className="holding head">
-                <span>
-                  {count(rows)}{" "}
-                  {
-                    (bonds
-                      ? ["borrower", "borrowers"]
-                      : ["company", "companies"])[+(rows !== 1)]
-                  }{" "}
-                  <small>
-                    {period(out ? fund.excludedOn : fund.points[at])}
-                  </small>
-                </span>
-                {!bonds && !out && <span>Stake</span>}
-                <span>
-                  {out
-                    ? "Shut out"
-                    : money.currency === "USD"
-                      ? "US dollars"
-                      : "Kroner"}
-                </span>
+                <div className="holding-summary">
+                  <span role="status">
+                    {count(rows)}{" "}
+                    {
+                      (bonds
+                        ? ["borrower", "borrowers"]
+                        : ["company", "companies"])[+(rows !== 1)]
+                    }
+                    {" · "}
+                    <time dateTime={listDate}>{period(listDate)}</time>
+                  </span>
+                  {!bonds && !out && (
+                    <StakeFilter
+                      rows={candidates}
+                      minimum={minStake}
+                      onChange={(value) => go({ minStake: value })}
+                    />
+                  )}
+                  {out && <span>Shut out</span>}
+                </div>
+                {!out && (
+                  <div
+                    className="holding"
+                    role="group"
+                    aria-label="Sort holdings"
+                  >
+                    <SortButton column="name" order={order} onSort={sortBy}>
+                      {bonds ? "Borrower" : "Company"}
+                    </SortButton>
+                    {!bonds && (
+                      <SortButton column="stake" order={order} onSort={sortBy}>
+                        Stake
+                      </SortButton>
+                    )}
+                    {compareBonds && (
+                      <SortButton column="change" order={order} onSort={sortBy}>
+                        Change
+                      </SortButton>
+                    )}
+                    <SortButton column="value" order={order} onSort={sortBy}>
+                      {`Value (${money.currency})`}
+                    </SortButton>
+                  </div>
+                )}
               </div>
+              {noStakes && !waiting && (
+                <p className="no-stakes">
+                  No reported stake reaches {minStake}% in this selection.
+                  <button onClick={() => go({ minStake: 0 })}>
+                    Show all stakes
+                  </button>
+                </p>
+              )}
               {out
                 ? refused.slice(0, limit).map((r) => (
                     <button
@@ -711,8 +789,21 @@ export function Explorer({
                         </small>
                       </span>
                       {"own" in x && (
-                        <span>
+                        <span
+                          className={
+                            order === "stake" || order === "stake-asc"
+                              ? "sorted-metric"
+                              : undefined
+                          }
+                        >
                           {stake(x.own)}
+                        </span>
+                      )}
+                      {compareBonds && (
+                        <span
+                          className={byChange ? "sorted-metric" : undefined}
+                        >
+                          {changeLabel(money.change(x), money.currency)}
                         </span>
                       )}
                       <strong>{money.bare(x.value, at)}</strong>
@@ -857,7 +948,7 @@ export function Explorer({
                     "Fund’s stake"
                   )}
                 </span>
-                <small>{turned ? "−0.25" : "0%"}</small>
+                <small>{turned ? "−0.25" : `${minStake}%`}</small>
                 {turned ? (
                   TURNS.map((t) => (
                     <i key={t.color} style={{ background: t.color }} />
@@ -865,7 +956,7 @@ export function Explorer({
                 ) : (
                   <i />
                 )}
-                <small>{turned ? "+0.25 points" : "3%"}</small>
+                <small>{turned ? "+0.25 points" : `${ceiling}%+`}</small>
               </div>
             )}
             <Tiles
@@ -904,7 +995,10 @@ export function Explorer({
         )}
         {!rows && !waiting && tab !== "overview" && !open && (
           <div className="nothing">
-            <p>{empty}</p>
+            <p>{noStakes ? `No stake of ${minStake}% or more here.` : empty}</p>
+            {noStakes && (
+              <button onClick={() => go({ minStake: 0 })}>Clear minimum stake</button>
+            )}
             {cc && (
               <>
                 <button onClick={() => go({ cc: "" })}>All countries</button>
@@ -930,7 +1024,7 @@ export function Explorer({
             setAt={setAt}
             money={money}
             value={(i) => series.values[i]}
-            label={series.label}
+            label={minStake ? "· all stakes" : series.label}
             busy={!!waiting}
           />
         )}

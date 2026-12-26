@@ -586,3 +586,200 @@ test("scrubbing dates keeps the chart responsive and produces one usable history
   );
   expect(errors).toEqual([]);
 });
+
+test("stake order covers the full disclosure and survives opening a company, Back and a new date", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/?tab=equities&y=2026-06-30");
+  const rows = page.locator(".row.holding");
+  const names = rows.locator("b");
+  const stake = page.getByRole("button", { name: /^Sort by Stake/ });
+  const minimum = page.getByRole("combobox", { name: "Minimum stake" });
+  if (isMobile) await page.locator(".to-list").click();
+  await expect(names.first()).toHaveText("NVIDIA");
+  await expect(minimum.locator("option[value='5']")).toHaveText(
+    "At least 5% (71)",
+  );
+  await expect(minimum.locator("option[value='20']")).toHaveText(
+    "At least 20% (1)",
+  );
+  await expect
+    .poll(() =>
+      minimum.evaluate((el) => {
+        const wrapper = el.parentElement!;
+        return wrapper.scrollWidth - wrapper.clientWidth;
+      }),
+    )
+    .toBeLessThanOrEqual(1);
+  await stake.press("Enter");
+  await expect(stake).toHaveAttribute("aria-pressed", "true");
+  await expect(stake).toBeInViewport();
+  await expect(names.first()).toHaveText("Shaftesbury Capital");
+  await expect(rows.first()).toContainText("23.45%");
+  await expect(page.locator(".intro")).toContainText(
+    "23.45% of Shaftesbury Capital",
+  );
+  await stake.click();
+  await expect(rows.first()).toContainText("0.01%");
+  await stake.click();
+  await minimum.selectOption("5");
+  await expect(rows).toHaveCount(40);
+  await page.locator(".explorer .more").click();
+  await expect(rows).toHaveCount(71);
+  await expect(names.nth(40)).toHaveText("Rayonier");
+  await minimum.selectOption("10");
+  await expect(names).toHaveText(["Shaftesbury Capital", "Vonovia"]);
+  await expect(page).toHaveURL(/sort=stake&minStake=10/);
+  const tiles = page.locator(".tile[data-pick]");
+  await expect(tiles).toHaveCount(2);
+  await expect(tiles.first()).toHaveAccessibleName(/Vonovia.*12.21% stake/);
+  await expect(tiles.last()).toHaveAccessibleName(
+    /Shaftesbury Capital.*23.45% stake/,
+  );
+  await rows.first().click();
+  await expect(page.locator(".explorer h1")).toContainText(
+    "Shaftesbury Capital PLC",
+  );
+  await page.goBack();
+  await expect(names.first()).toHaveText("Shaftesbury Capital");
+  await expect(minimum).toHaveValue("10");
+  await page.reload();
+  await expect(names).toHaveText(["Shaftesbury Capital", "Vonovia"]);
+  await date(page).selectOption({ label: "30 Jun 2025" });
+  await expect(rows.first()).toContainText("25.19%");
+  await page.getByRole("button", { name: /^Sort by Value/ }).click();
+  await expect(names).toHaveText(["Vonovia", "Shaftesbury Capital"]);
+  await page.getByRole("button", { name: /^Sort by Company/ }).click();
+  await expect(names).toHaveText(["Shaftesbury Capital", "Vonovia"]);
+});
+
+test("minimum stakes respect country, sector and date and can be cleared on an empty list", async ({
+  page,
+}) => {
+  await page.goto(
+    "/?tab=equities&cc=US&in=technology&y=2026-06-30&sort=stake&minStake=5",
+  );
+  const minimum = page.getByRole("combobox", { name: "Minimum stake" });
+  await expect(page.locator(".row.holding b")).toHaveText([
+    "Tyler Technologies",
+    "Rogers",
+  ]);
+  await expect(minimum.locator("option").first()).toHaveText(
+    "All stakes (183)",
+  );
+  await minimum.selectOption("20");
+  await expect(page.locator(".row.holding")).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Show all stakes", exact: true })
+    .click();
+  await expect(page.locator(".holding.head")).toContainText("183 companies");
+  await expect(page).toHaveURL(/cc=US&in=technology.*sort=stake$/);
+  await tab(page, "Bonds").click();
+  await expect(page).not.toHaveURL(/minStake|sort=stake/);
+  await expect(minimum).toHaveCount(0);
+  await page.goto("/?tab=equities&y=1998-12-31&minStake=5&sort=stake");
+  await expect(page.locator(".no-stakes")).toContainText("5%");
+  await minimum.selectOption("0.1");
+  await expect(page.locator(".holding.head")).toContainText("69 companies");
+  await expect(page.locator(".row.holding").first()).toContainText("0.43%");
+});
+
+test("borrowers sort by name, amount and comparable changes in the selected currency", async ({
+  page,
+}) => {
+  await page.goto("/?tab=bonds&y=2026-06-30&minStake=5&sort=stake");
+  const rows = page.locator(".row.holding");
+  const change = page.getByRole("button", { name: /^Sort by Change/ });
+  await expect(
+    page.getByRole("button", { name: /^Sort by Stake/ }),
+  ).toHaveCount(0);
+  await expect(rows.first()).toContainText("United States");
+  await change.click();
+  await expect(rows.first()).toContainText("+67,2 mrd.");
+  await change.click();
+  await expect(rows.first()).toContainText("Germany");
+  await expect(rows.first()).toContainText("−87,1 mrd.");
+  await page.locator("header select:visible").first().selectOption("USD");
+  await expect(rows.first()).toContainText("−8.3bn");
+  await page.getByRole("button", { name: "Governments", exact: true }).click();
+  await expect(rows.first()).toContainText("Germany");
+  await page.getByRole("button", { name: /^Sort by Borrower/ }).click();
+  await expect(rows.first()).toContainText("Australia");
+  const value = page.getByRole("button", { name: /^Sort by Value/ });
+  await value.click();
+  await expect(rows.first()).toContainText("United States");
+  await value.click();
+  await expect(rows.first()).toContainText("Thailand");
+  await date(page).selectOption({ label: "30 Jun 2025" });
+  await expect(page.locator(".holding.head")).toContainText("30 Jun 2025");
+  await expect(change).toHaveCount(0);
+});
+
+test("renewables sort across types and still open the original project", async ({
+  page,
+}) => {
+  await page.goto("/?re=all");
+  const stake = page.getByRole("button", { name: /^Sort by Stake/ });
+  const projects = page.locator(".plant.row");
+  await stake.click();
+  await expect(projects.first()).toContainText("Borssele 1 & 2");
+  await projects.first().click();
+  await expect(page.locator(".explorer h1")).toHaveText("Borssele 1 & 2");
+  await expect(page.locator(".explorer .ownership")).toContainText("50%");
+  await page.goBack();
+  await expect(stake).toHaveAttribute("aria-pressed", "true");
+  await stake.click();
+  await expect(projects.first()).toContainText("Copenhagen Infrastructure V");
+  await page.getByRole("button", { name: "By type", exact: true }).click();
+  await expect(page.locator(".few h2").first()).toHaveText("Wind farms");
+});
+
+test("property order survives Back and leaves the default address order available", async ({
+  page,
+}) => {
+  await page.goto("/?country=United+States&date=2026-06-30");
+  const rows = page.locator(".property.row");
+  const first = rows.first();
+  const stake = page.getByRole("button", { name: /^Sort by Stake/ });
+  const address = page.getByRole("button", { name: /^Sort by Address/ });
+  await expect(first).toContainText("2 Herald Square");
+  await stake.click();
+  await expect(first).toContainText("25 Massachusetts Avenue");
+  await expect(first).toContainText("100% stake");
+  await first.click();
+  await expect(page.locator(".workspace h1")).toHaveText(
+    "25 Massachusetts Avenue",
+  );
+  await page.goBack();
+  await expect(stake).toHaveAttribute("aria-pressed", "true");
+  await expect(first).toContainText("25 Massachusetts Avenue");
+  await stake.click();
+  await expect(first).toContainText("21.15% stake");
+  await address.click();
+  await expect(first).toContainText("2 Herald Square");
+  await address.click();
+  await expect(first).toContainText("World Park DC");
+});
+
+test("equity changes retain their own order until a column is chosen", async ({
+  page,
+}) => {
+  await page.goto("/?tab=equities&y=2026-06-30&list=up");
+  const rows = page.locator(".row.holding");
+  const leading = rows.first().locator("b");
+  const minimum = page.getByRole("combobox", { name: "Minimum stake" });
+  await expect(leading).toHaveText("Celanese");
+  await minimum.selectOption("5");
+  await expect(rows).toHaveCount(22);
+  await page.getByRole("button", { name: /^Sort by Stake/ }).click();
+  await expect(leading).toHaveText("Umicore");
+  await page.getByRole("button", { name: "Stake up", exact: true }).click();
+  await expect(leading).toHaveText("Celanese");
+  await page.getByRole("button", { name: "Shut out", exact: true }).click();
+  await expect(minimum).toHaveCount(0);
+  await expect(page).not.toHaveURL(/sort=|minStake=|y=/);
+  await page.goBack();
+  await expect(minimum).toHaveValue("5");
+  await expect(leading).toHaveText("Celanese");
+});

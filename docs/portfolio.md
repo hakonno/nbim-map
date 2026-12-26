@@ -10,6 +10,17 @@ The site includes 31 dated lists from 31 December 1998 to 30 June 2026. December
 - The [fund value series](https://www.nbim.no/en/investments/the-funds-value/) can include a newer quarter than the latest holdings. An announcement may refer to an agreement or a completion. Open the linked release to check which date it describes.
 - The [NBIM counter](https://www.nbim.no/en/) supplies the current estimate in NOK. The USD display uses a separately dated [Norges Bank rate](https://www.norges-bank.no/en/topics/Statistics/exchange_rates/). Neither updates individual positions. The dated report remains available if a request fails.
 
+## Sorting holdings
+
+The column buttons order the full selection before pagination. Choose the same column again to reverse the order. Company and borrower detail pages keep their original rank by market value. A missing comparison sorts last in either direction.
+
+- **Equities** uses the percentage of each company owned on the selected date. The minimum is inclusive and uses the unrounded stake. A dash stays visible under **All stakes** and drops out of a positive minimum. **Stake up** and **Stake down** start with the largest changes in percentage points. Choose **Stake** within either list to compare the resulting ownership levels.
+- **Tiles and maps** use market value for area. The equity minimum narrows the selection and adjusts the labelled colour scale. The timeline still covers all stakes in its country, sector or global total. Portfolio weights in the navigation always use the worldwide allocation.
+- **Bonds** compares the latest two reports by borrower ID. For USD, each balance uses its own disclosure rate before subtraction. A borrower without a matching earlier record has no change figure. The difference includes price and currency movements and cannot establish purchases, sales or a return. Earlier lists offer name and value sorting.
+- **Real estate** uses the [reported property stake](data.md), including an explicit zero. Across dates the directory uses the most recent observation matching the filters. **Renewables** uses the reported share of each project or energy fund.
+
+For example, `/?tab=equities&y=2026-06-30&sort=stake&minStake=10` opens the companies with reported stakes of at least 10%, largest stake first. The order and minimum travel with the portfolio link. Property list order stays in browser history so existing property links keep their format.
+
 ## What ships
 
 [The reader](../lib/fund.ts) decodes the following files in [public/portfolio](../public/portfolio/).

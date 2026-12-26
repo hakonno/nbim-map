@@ -1,4 +1,6 @@
 import { DateTrace } from "./DateTrace";
+import { SortButton } from "../SortButton";
+import type { Order } from "@/lib/holdingOrder";
 import {
   ArrowUpRight,
   Ban,
@@ -239,7 +241,7 @@ export function CompanyDetails({
         {flagOf(cc)} {place(cc)}
         {ticker && ` · ${ticker}`} ·{" "}
         {on && value > 0 && row
-          ? `No. ${count(row.rank)} of ${count(lists.companies.length)} on ${period(fund.points[at])}`
+          ? `By value, no. ${count(row.rank)} of ${count(lists.companies.length)} on ${period(fund.points[at])}`
           : `${on || !known ? "" : "Not on the list of "}${period(fund.points[at])}`}
       </p>
       {profile && (
@@ -501,7 +503,7 @@ export function BorrowerDetails({
       <p className="address">
         {flagOf(cc)} {place(cc)} ·{" "}
         {on && value > 0 && row
-          ? `No. ${count(row.rank)} of ${count(lists.borrowers.length)} on ${period(fund.points[at])}`
+          ? `By value, no. ${count(row.rank)} of ${count(lists.borrowers.length)} on ${period(fund.points[at])}`
           : `${on || !known ? "" : "Not on the list of "}${period(fund.points[at])}`}
       </p>
       {on && (
@@ -1104,8 +1106,9 @@ const energy: Record<string, { name: string; Icon: typeof Wind }> = {
 export function PlantDetails({
   id,
   cc,
+  sort,
   ...shared
-}: Shared & { id: string; cc: string }) {
+}: Shared & { id: string; cc: string; sort: Order | "" }) {
   const { fund, money, go } = shared;
   const one = fund.power[+id];
   if (id !== "all" && one)
@@ -1145,6 +1148,28 @@ export function PlantDetails({
   const list = fund.power
     .map((p, i) => ({ ...p, i }))
     .filter((p) => !cc || p.cc === cc);
+  // Keep each project's original index for map selection and shared links.
+  function project(p: (typeof list)[number]) {
+    const { Icon } = energy[p.kind];
+    return (
+      <button
+        className="row plant"
+        key={p.i}
+        onClick={() => go({ open: { type: "plant", id: String(p.i) } })}
+      >
+        <Icon aria-hidden />
+        <span>
+          <b>{p.name}</b>
+          <small>
+            {flagOf(p.cc)} {place(p.cc)}
+            {sort && " · " + (p.kind === "Fund" ? "Energy fund" : p.kind)}
+            {p.lat === null && " · no place on the map"}
+          </small>
+        </span>
+        <strong>{p.own}%</strong>
+      </button>
+    );
+  }
   // Whatever year the reader came from.
   const newest = period(fund.points[fund.last]);
   const all = fund.fund.ri[fund.last];
@@ -1161,38 +1186,41 @@ export function PlantDetails({
           `Worth ${money.text(here)} on ${newest}, of ${money.text(all)} in all ${fund.power.length} investments. `}
         {!cc &&
           `The youngest part of the fund: ${fund.power.length} investments, worth ${money.text(all)} on ${newest}. `}
-        This category covers unlisted infrastructure, including the Borssele
-        1 &amp; 2 wind farm. Shares in listed energy companies appear under Equities.
+        This category covers unlisted infrastructure, including the Borssele 1
+        &amp; 2 wind farm. Shares in listed energy companies appear under
+        Equities.
       </p>
-      {Object.entries(energy).map(([kind, { name, Icon }]) => {
-        const some = list.filter((p) => p.kind === kind);
-        return (
-          some.length > 0 && (
-            <section className="few" key={kind}>
-              <h2>{name}</h2>
-              {some.map((p) => (
-                <button
-                  className="row plant"
-                  key={p.i}
-                  onClick={() =>
-                    go({ open: { type: "plant", id: String(p.i) } })
-                  }
-                >
-                  <Icon aria-hidden />
-                  <span>
-                    <b>{p.name}</b>
-                    <small>
-                      {flagOf(p.cc)} {place(p.cc)}
-                      {p.lat === null && " · no place on the map"}
-                    </small>
-                  </span>
-                  <strong>{p.own}%</strong>
-                </button>
-              ))}
-            </section>
-          )
-        );
-      })}
+      {list.length > 1 && (
+        <div className="list-sort" role="group" aria-label="Sort renewables">
+          <button aria-pressed={!sort} onClick={() => go({ sort: "" })}>
+            By type
+          </button>
+          <SortButton
+            column="stake"
+            order={sort}
+            onSort={(sort) => go({ sort })}
+          >
+            Stake
+          </SortButton>
+        </div>
+      )}
+      {sort
+        ? list
+            .toSorted((a, b) =>
+              sort === "stake" ? b.own - a.own : a.own - b.own,
+            )
+            .map(project)
+        : Object.entries(energy).map(([kind, { name }]) => {
+            const some = list.filter((p) => p.kind === kind);
+            return (
+              some.length > 0 && (
+                <section className="few" key={kind}>
+                  <h2>{name}</h2>
+                  {some.map(project)}
+                </section>
+              )
+            );
+          })}
     </>
   );
 }
