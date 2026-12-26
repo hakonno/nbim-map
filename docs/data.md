@@ -1,4 +1,6 @@
-# Data guide
+# Real estate data guide
+
+For the fund overview, equities, bonds, renewables and the live estimate, see [Portfolio snapshots](portfolio.md).
 
 See the [field inventory and worked financial example](nbim-fields.md) for currency, market value and allocation definitions.
 

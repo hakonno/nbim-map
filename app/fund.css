@@ -1,0 +1,2460 @@
+/* The whole fund: front page, shares, loans and country pages. The property map
+   keeps its own styles in globals.css. */
+:root {
+  --sea-light: #dce8ef;
+  --land: #f7f9f8;
+  --settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ---------- shell */
+header {
+  /* Above the pages of the fund, which the search results lie over. */
+  z-index: 5;
+  min-width: 0;
+  justify-content: flex-start;
+  gap: 14px;
+}
+header nav {
+  position: static;
+  transform: none;
+  margin: 0 auto 0 clamp(8px, 2.4vw, 40px);
+  gap: clamp(8px, 1.5vw, 22px);
+}
+header nav button {
+  white-space: nowrap;
+}
+.tab-weight {
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  line-height: 1.25;
+  font-weight: 600;
+  color: var(--muted);
+}
+[aria-current] .tab-weight {
+  color: var(--sea);
+}
+/* Keep the targets fixed while the weights come into view. The original
+   border still marks deep links before React accepts the route. */
+:is(header nav, .main-nav) button {
+  position: relative;
+}
+.atlas[data-placed] :is(header nav, .main-nav) button {
+  border-color: transparent;
+}
+.tab-line {
+  position: absolute;
+  inset: auto 0 -3px;
+  z-index: 1;
+  height: 3px;
+  background: var(--sea);
+  visibility: hidden;
+  transform-origin: left;
+  pointer-events: none;
+}
+[data-placed] [aria-current] .tab-line {
+  visibility: visible;
+}
+header nav button:has(.tab-weight) .tab-name {
+  transform: translateY(-8px);
+}
+header nav .tab-weight {
+  position: absolute;
+  top: calc(50% + 4px);
+  left: 31px;
+}
+header .about {
+  flex: none;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-inline: -11px;
+  border-radius: 50%;
+}
+/* Keep keyboard focus inside the viewport at both navigation edges. */
+:is(header, .main-nav) button:focus-visible {
+  outline-offset: -3px;
+}
+header .about span {
+  display: none;
+}
+/* Keep the native picker. Its platform arrow can sit against the border,
+   so center a shared chevron with the same optical inset as the text. */
+.currency-control {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+.currency-control svg {
+  position: absolute;
+  inset-block: 0;
+  right: 9px;
+  margin-block: auto;
+  width: 16px;
+  height: 16px;
+  stroke-width: 2;
+  pointer-events: none;
+}
+.currency {
+  appearance: none;
+  height: 40px;
+  padding: 0 30px 0 10px;
+  line-height: 18px;
+  border: 1px solid #d6e1e9;
+  border-radius: 10px;
+  background: #f7f9fb;
+  font-size: 13px;
+  font-weight: 600;
+}
+.atlas > .workspace,
+.atlas > .fund {
+  grid-row: 2;
+  grid-column: 1;
+}
+.fund {
+  position: relative;
+  z-index: 2;
+  min-height: 0;
+  /* On the pages with a map, the map below takes the pointer. */
+  pointer-events: none;
+}
+.fund > * {
+  pointer-events: auto;
+}
+/* Until the lists have arrived, or when they did not. */
+.fund-wait {
+  position: absolute;
+  inset: 0;
+  padding: 25px;
+  background: white;
+}
+.fund-wait h1 {
+  margin: 6px 0 8px;
+}
+@media (max-width: 820px), (any-pointer: coarse) and (max-width: 980px) {
+  .fund-wait {
+    padding: 20px 18px;
+  }
+}
+.retry {
+  min-height: 44px;
+  color: var(--sea);
+  font-weight: 600;
+}
+.atlas:not([data-tab="property"]) .workspace {
+  z-index: 1;
+}
+.atlas:not([data-tab="property"])
+  .workspace
+  :is(aside, .map-preview, [role="alert"]),
+.atlas:not([data-tab="property"])
+  .canvas
+  > :is(.timeline, .tools, .basemap, .map-edge, .near-distance, .opening-map) {
+  visibility: hidden;
+  pointer-events: none;
+}
+/* A link to another view must not show the front page while it loads. */
+[data-linked] + .atlas:not([data-placed]) .fund,
+.atlas[data-tab="property"] .fund {
+  visibility: hidden;
+}
+/* The script in lib/link.ts marks which part a link opens before the page can
+   react. Its tab is lit from the first paint. */
+.atlas:not([data-tab="overview"], [data-placed])
+  :is(header nav, .main-nav)
+  button:first-child {
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+}
+.atlas[data-tab="equities"]:not([data-placed])
+  :is(header nav, .main-nav)
+  button:nth-child(2),
+.atlas[data-tab="bonds"]:not([data-placed])
+  :is(header nav, .main-nav)
+  button:nth-child(3),
+.atlas[data-tab="property"]:not([data-placed])
+  :is(header nav, .main-nav)
+  button:last-child {
+  border-color: currentColor;
+  color: var(--sea);
+}
+.main-nav,
+.property-bar {
+  display: none;
+}
+/* The heading of the property list is an h2 until its tab is open. */
+h2.title {
+  margin: 7px 0 16px;
+  font-size: clamp(27px, 2.15vw, 34px);
+}
+.minus {
+  color: #b4372f;
+}
+.plus {
+  color: #0b7a73;
+}
+.orders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 16px;
+}
+.orders button {
+  padding: 6px 11px;
+  border-radius: 8px;
+  background: var(--soft);
+  font-size: 13px;
+}
+.orders button[aria-pressed="true"]:not(:disabled) {
+  background: var(--ink);
+  color: white;
+}
+.crosslink {
+  width: 100%;
+  margin: 6px 0;
+  padding: 12px 14px;
+  gap: 12px;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--ink);
+  font-weight: 450;
+  text-align: left;
+}
+.crosslink > span:not(.flag) {
+  flex: 1;
+}
+.crosslink svg {
+  color: var(--sea);
+}
+.crosslink small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.more {
+  margin: 14px 0;
+  color: var(--sea);
+}
+
+/* ---------- search */
+.finder {
+  position: relative;
+  /* Gives way when the names of the parts need the room. */
+  min-width: 0;
+  width: clamp(200px, 40vw - 200px, 330px);
+}
+.finder-open {
+  display: none;
+}
+.finder label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #d6e1e9;
+  border-radius: 10px;
+  background: #f7f9fb;
+  color: var(--muted);
+}
+.finder label:focus-within {
+  border-color: var(--sea);
+  background: white;
+}
+.finder input {
+  min-width: 0;
+  width: 100%;
+  background: none;
+  text-overflow: ellipsis;
+}
+.found {
+  position: absolute;
+  z-index: 9;
+  top: calc(100% + 8px);
+  right: 0;
+  width: max(100%, 370px);
+  max-height: min(560px, 72vh);
+  overflow-y: auto;
+  padding: 8px;
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 12px 40px #122d4830;
+}
+.found p {
+  margin: 10px 12px;
+  font-size: 13px;
+}
+.found .as-of {
+  margin: 5px 11px 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.found li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.found li > :first-child {
+  width: 20px;
+  color: var(--sea);
+  text-align: center;
+}
+.found li[aria-selected="true"] {
+  background: var(--soft);
+}
+.found li:is([data-type="refused"], [data-type="reason"]) > svg {
+  color: #b4372f;
+}
+.found b,
+.found small {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+.found small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.ideas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.ideas button {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+/* ---------- front page */
+.front {
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  background: white;
+  scrollbar-width: thin;
+}
+.front[data-hidden] {
+  visibility: hidden;
+}
+.band {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(28px, 4vw, 64px);
+  padding: 26px clamp(24px, 3vw, 44px) 20px;
+}
+.band h1 {
+  margin: 5px 0 8px;
+  font-size: clamp(30px, 3.45vw, 54px);
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+  /* Keep the groups of the full amount apart. */
+  word-spacing: 0.07em;
+  white-space: nowrap;
+}
+.band p {
+  max-width: 66ch;
+  /* The map stays where it is while the years change. */
+  min-height: 66px;
+  margin: 0;
+}
+.band .unit {
+  min-height: 0;
+  margin-top: 1px;
+  font-size: 12px;
+}
+.band p b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.latest {
+  color: var(--ink);
+}
+.mix-bar {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  margin-bottom: 10px;
+}
+.mix-bar i {
+  min-width: 4px;
+  border-radius: 3px;
+  transition:
+    flex-grow 420ms var(--settle),
+    opacity 0.2s;
+}
+.mix-cells {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  gap: 4px;
+  margin: 0 -9px;
+}
+.mix-cells button {
+  position: relative;
+  display: block;
+  padding: 8px 9px 9px;
+  border-radius: 10px;
+  text-align: left;
+}
+.mix-cells button:hover:not(:disabled) {
+  background: var(--soft);
+  color: inherit;
+}
+.mix-cells span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.mix-cells i,
+.layers i,
+.tip-row i,
+.growth figcaption i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.mix-cells b {
+  display: block;
+  margin: 1px 0;
+  font-size: 23px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+.mix-cells small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 450;
+  line-height: 1.35;
+}
+.mix-cells small span {
+  display: block;
+  font-size: 12px;
+  font-weight: 450;
+}
+.mix-cells svg {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 15px;
+  color: var(--sea);
+  opacity: 0;
+}
+.mix-cells button:is(:hover, :focus-visible):not(:disabled) svg {
+  opacity: 1;
+}
+/* The list has the width of the panel on the other pages. */
+.where {
+  display: grid;
+  grid-template-columns: clamp(360px, 29vw, 435px) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: max(430px, calc(100dvh - 326px));
+  border-top: 1px solid var(--line);
+}
+.where > :not(.where-map) {
+  grid-column: 1;
+  margin: 0 25px 0 clamp(24px, 3vw, 44px);
+}
+.where-map {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1 / -1;
+  background: var(--sea-light);
+}
+.where > .where-head {
+  margin-top: 18px;
+}
+.where-head h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.where-head p {
+  margin: 5px 0 10px;
+  font-size: 13px;
+}
+.ranks {
+  overflow: hidden;
+}
+.ranks button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 42px;
+  align-items: center;
+  align-content: center;
+  gap: 2px 8px;
+  width: calc(100% + 16px);
+  height: 42px;
+  margin: 0 -8px;
+  padding: 0 8px;
+  border-radius: 8px;
+  text-align: left;
+}
+.ranks button:hover,
+.ranks button[data-on] {
+  background: var(--soft);
+  color: inherit;
+}
+.ranks b {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ranks em {
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 600;
+}
+.ranks small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 450;
+  text-align: right;
+}
+.ranks .stack {
+  grid-column: 1 / -1;
+  height: 5px;
+}
+.stack {
+  display: flex;
+  gap: 2px;
+}
+.stack i {
+  min-width: 2px;
+  border-radius: 2px;
+}
+.where > .all-countries {
+  justify-self: start;
+  margin-top: 6px;
+  margin-bottom: 14px;
+  color: var(--sea);
+  font-size: 13px;
+}
+.all-countries svg {
+  width: 15px;
+}
+.world {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  /* Kept free of circles, for what lies on top. */
+  padding: 16px 0 116px;
+  background: var(--sea-light);
+}
+.stage .world {
+  padding: 74px 0 128px;
+}
+.land {
+  position: absolute;
+  inset: 0;
+  background: var(--land);
+  mask: url("./world.svg") var(--left) var(--top) / var(--world) var(--world)
+    repeat-x;
+}
+.dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  background: transparent;
+  transition:
+    padding 420ms var(--settle),
+    transform 420ms var(--settle),
+    width 420ms var(--settle),
+    height 420ms var(--settle);
+}
+.dot[data-square] {
+  border-radius: 0;
+}
+/* The white edge follows the circle inside its transparent tap target. */
+.dot::after {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--part);
+  box-shadow: 0 0 0 1.5px white;
+  transition: background 240ms, box-shadow 160ms;
+}
+.dot[data-on]::after {
+  box-shadow: 0 0 0 2px white, 0 0 0 4px var(--part);
+}
+.dot:focus-visible {
+  z-index: 1;
+}
+.dot-name {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: #24465f;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-align: center;
+  text-shadow:
+    0 0 3px #fff,
+    0 0 3px #fff,
+    0 0 6px #fff;
+  pointer-events: none;
+  transition: transform 420ms var(--settle);
+}
+.dot-name > span {
+  display: block;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+/* A name beside its circle can be hit too. One inside lets the circle take it. */
+.dot-name:not(.inside) > span {
+  pointer-events: auto;
+}
+.dot-name b {
+  display: block;
+  font-weight: 600;
+}
+.dot-name.inside {
+  color: var(--part-ink);
+  text-shadow: none;
+  font-weight: 500;
+}
+.tip {
+  position: absolute;
+  z-index: 4;
+  width: max-content;
+  max-width: 240px;
+  overflow-wrap: anywhere;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: white;
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  pointer-events: none;
+}
+.world .tip {
+  min-width: 190px;
+}
+.tip b,
+.tip > span {
+  display: block;
+}
+.tip > span {
+  color: var(--muted);
+}
+.tip .tip-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+}
+.tip-row em {
+  margin-left: auto;
+  padding-left: 14px;
+  font-style: normal;
+  font-weight: 600;
+}
+.years {
+  gap: 9px;
+}
+.where .years.timeline {
+  bottom: 14px;
+}
+.years .bars {
+  /* Leave half a year label beyond each end of the plot. */
+  margin-inline: 13px;
+  touch-action: pan-y;
+}
+.known {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 44px;
+  margin-top: 10px;
+}
+.known > * {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto 16px;
+  align-items: center;
+  gap: 14px;
+  min-height: 62px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.known > button:hover {
+  background: #f6fafa;
+  color: inherit;
+}
+.known i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.known > [data-none] i {
+  border: 1.5px solid #a9bac7;
+}
+.known b,
+.known small {
+  display: block;
+}
+.known b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.known small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 450;
+}
+.known strong {
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+.known > [data-none] strong {
+  color: var(--muted);
+  font-size: 15px;
+  letter-spacing: 0;
+}
+.known svg {
+  width: 15px;
+  color: #8799a8;
+}
+.look-up {
+  gap: 8px;
+  color: var(--sea);
+  font-size: 14px;
+}
+.look-up svg {
+  width: 16px;
+}
+.story {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 46px clamp(20px, 3vw, 44px) 60px;
+}
+.story > section {
+  margin-bottom: 64px;
+}
+.story h2 {
+  margin: 0 0 12px;
+  font-size: 26px;
+}
+.story > section > p,
+.lead p {
+  max-width: 62ch;
+  margin: 0 0 20px;
+}
+.resume {
+  margin: -14px 0 34px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--sea);
+}
+.newest {
+  margin: -14px 0 34px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--ink);
+}
+.newest button {
+  display: inline;
+  color: var(--sea);
+}
+.wide {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr);
+  gap: 44px;
+}
+.growth {
+  margin: 0;
+}
+.growth figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+  min-height: 24px;
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.lead a {
+  display: inline;
+  color: var(--sea);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.growth figcaption select {
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding-inline: 6px;
+  background: white;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+}
+.growth figcaption span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.growth svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  /* Leave half a year label beyond each end of the plot. */
+  margin-inline: 13px;
+  touch-action: pan-y;
+}
+.growth text {
+  fill: var(--muted);
+  font-size: 11.5px;
+}
+.growth .ends text {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.growth .grid {
+  stroke: #dbe5ec;
+  stroke-width: 1;
+}
+.growth .cross {
+  stroke: #7f97a8;
+  stroke-width: 1;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 20px;
+}
+.cards > button {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  text-align: left;
+}
+.cards > button:hover {
+  border-color: #b9cdd9;
+  color: inherit;
+}
+.cards h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.go {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  color: var(--sea);
+  font-size: 13px;
+}
+.go svg {
+  width: 15px;
+}
+.to-scale {
+  display: grid;
+  gap: 9px;
+}
+.to-scale > span {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px;
+  align-items: center;
+  gap: 2px 8px;
+}
+.to-scale small {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 450;
+}
+.to-scale > span > span {
+  display: flex;
+  gap: 2px;
+  overflow: hidden;
+  min-width: 2px;
+  height: 14px;
+  border-radius: 0 4px 4px 0;
+}
+.to-scale i {
+  flex-basis: 0;
+}
+.to-scale em {
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 600;
+}
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 56px;
+}
+.news a {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) 16px;
+  align-items: start;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 450;
+}
+.news time {
+  color: var(--muted);
+}
+.news svg {
+  width: 16px;
+  color: var(--sea);
+}
+.reasons button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 4px 10px;
+  width: 100%;
+  padding: 6px 0;
+  font-size: 13px;
+  font-weight: 450;
+  text-align: left;
+}
+.reasons button:hover {
+  color: inherit;
+}
+.reasons button:hover i {
+  background: #5f7b8f;
+}
+.reasons span {
+  grid-column: 1 / -1;
+}
+.reasons i {
+  height: 10px;
+  border-radius: 0 3px 3px 0;
+  background: #8ea5b5;
+}
+.reasons b {
+  font-weight: 600;
+}
+.moves {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px;
+}
+.moves h3 {
+  margin: 0 0 4px;
+}
+.moves .row span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 450;
+  white-space: nowrap;
+}
+.moves .row b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.about-numbers {
+  display: block;
+  margin: 0;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.about-numbers p {
+  max-width: 78ch;
+}
+.about-numbers a {
+  display: inline;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- shares, loans and countries */
+.explorer {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: clamp(360px, 29vw, 435px) 1fr;
+  background: white;
+}
+.explorer aside {
+  background: white;
+}
+.explorer .sheet-nav {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  gap: 16px;
+  padding: 10px 25px 0;
+}
+.explorer .sheet-nav button {
+  text-align: left;
+}
+.share-answer:not(:empty) {
+  position: absolute;
+  top: 100%;
+  right: 16px;
+  max-width: calc(100% - 32px);
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: white;
+  font-size: 13px;
+  pointer-events: none;
+}
+.explorer[data-page] .scroll {
+  padding-top: 8px;
+}
+.stage {
+  /* Grey text needs a little more weight here than on white. */
+  --muted: #546a7b;
+  position: relative;
+  min-width: 0;
+  background: #e9f0f4;
+}
+.explorer[data-map] {
+  background: none;
+  pointer-events: none;
+}
+.explorer[data-map] :is(aside, .basemap, .to-list, .timeline, .nothing) {
+  pointer-events: auto;
+}
+.explorer[data-map] .stage {
+  background: none;
+}
+.atlas h1:focus {
+  outline: none;
+}
+.explorer h1 .flag {
+  font-size: 0.92em;
+}
+.explorer h1 small {
+  font-size: 0.72em;
+  font-weight: 550;
+}
+.intro {
+  margin: -4px 0 18px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.chips button {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #e4f2f1;
+  color: #07605b;
+  font-size: 13px;
+}
+/* A wide screen has the country beside the buttons on the canvas. */
+.chips .in,
+.chips:not(:has(button:not(.in))) {
+  display: none;
+}
+.chips svg {
+  width: 14px;
+  height: 14px;
+}
+.holding {
+  display: grid;
+  /* The last one has room for "12 149 mrd." */
+  grid-template-columns: minmax(0, 1fr) 52px 86px;
+  gap: 8px;
+  align-items: center;
+}
+.holding:not(:has(> :nth-child(3))) {
+  grid-template-columns: minmax(0, 1fr) 90px;
+}
+.holding > :not(:first-child) {
+  text-align: right;
+}
+.holding > :first-child {
+  min-width: 0;
+}
+.holding b {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.holding.head {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+.holding.head small {
+  white-space: nowrap;
+  font-size: 11px;
+}
+.ownership.loan dd:first-of-type {
+  font-size: 24px;
+}
+.explorer .market-chart {
+  height: 84px;
+}
+.chart-years {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 11px;
+}
+.gains {
+  margin: 0;
+}
+.gains dd:not(.minus) {
+  color: #0b7a73;
+}
+.few {
+  margin: 26px 0;
+}
+.few h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+.few .row > span:last-child {
+  color: var(--muted);
+  font-size: 13px;
+}
+.explorer .history h2 {
+  margin-bottom: 10px;
+  font-size: 17px;
+  letter-spacing: -0.025em;
+}
+.explorer .property-facts dd small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.explorer .address svg {
+  display: inline;
+  width: 15px;
+  height: 15px;
+  color: #b4372f;
+  vertical-align: -2px;
+}
+.country-parts button {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto 16px;
+  gap: 2px 11px;
+  width: 100%;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.country-parts > button > i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.country-parts b,
+.country-parts small {
+  display: block;
+}
+.country-parts small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 450;
+}
+.country-parts svg {
+  width: 15px;
+  color: #8799a8;
+}
+.part-bar {
+  grid-column: 2 / -1;
+  height: 5px;
+  margin-top: 4px;
+  border-radius: 4px;
+  background: #edf3f5;
+}
+.part-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+/* The same bars without a colour of their own, and a line for the whole fund. */
+.sectors button {
+  grid-template-columns: minmax(0, 1fr) auto 16px;
+  padding: 9px 0;
+}
+.sectors b,
+.sectors small {
+  display: inline;
+}
+.sectors small {
+  margin-left: 6px;
+}
+.sectors .part-bar {
+  position: relative;
+  grid-column: 1 / -1;
+}
+.sectors em,
+.usual em {
+  width: 2px;
+  height: 11px;
+  border-radius: 1px;
+  background: var(--ink);
+}
+.sectors em {
+  position: absolute;
+  top: -3px;
+  margin-left: -1px;
+}
+.usual em {
+  display: inline-block;
+  margin-right: 5px;
+  vertical-align: -1px;
+}
+.few .news a {
+  grid-template-columns: 66px minmax(0, 1fr) 16px;
+  padding: 10px 0;
+  font-size: 13px;
+}
+.company-profile {
+  margin: 0 0 16px;
+  line-height: 1.5;
+  font-size: 14px;
+}
+.company-profile a {
+  display: inline-flex;
+  gap: 4px;
+  color: var(--sea);
+  white-space: nowrap;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.company-profile svg {
+  width: 14px;
+  height: 14px;
+}
+.here {
+  gap: 10px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff6e3;
+  font-size: 13px;
+  font-weight: 450;
+}
+.here > span {
+  flex: 1;
+}
+.here small {
+  display: block;
+  color: #7d5a16;
+  font-size: 11.5px;
+}
+.here svg {
+  width: 15px;
+}
+.plant span {
+  flex: 1;
+}
+.plant > svg {
+  color: #7a4fc4;
+}
+.layers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.basemap.layers button {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: white;
+  box-shadow: var(--shadow);
+  font-size: 13px;
+}
+.basemap.layers button[aria-pressed="true"]:not(:disabled) {
+  background: white;
+  color: var(--ink);
+}
+.basemap.layers button[aria-pressed="false"] {
+  color: var(--muted);
+}
+.basemap.layers button[aria-pressed="false"] i {
+  background: #c5d1da !important;
+}
+/* The country the reader has chosen, with the way out of it. */
+.stage > .basemap {
+  display: flex;
+  gap: 8px;
+}
+.basemap .in {
+  min-width: 0;
+  gap: 7px;
+  padding: 0 10px 0 13px;
+  border-radius: 12px;
+  background: white;
+  box-shadow: var(--shadow);
+  font-size: 13px;
+}
+.basemap .in:first-child:last-child {
+  height: 41px;
+}
+.basemap .in b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.basemap .in svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+}
+/* What to do where there is nothing to draw. */
+.nothing {
+  position: absolute;
+  z-index: 1;
+  top: 42%;
+  left: 50%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: min(330px, calc(100% - 32px));
+  padding: 18px;
+  transform: translate(-50%, -50%);
+  border-radius: 14px;
+  background: white;
+  box-shadow: var(--shadow);
+  font-size: 14px;
+  text-align: center;
+}
+.nothing p {
+  width: 100%;
+  margin: 0 0 4px;
+}
+.nothing button {
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: #e4f2f1;
+  color: #07605b;
+  font-size: 13px;
+}
+/* The list of another date is on its way. A quick one is not worth a word. */
+.late {
+  position: absolute;
+  z-index: 2;
+  bottom: 146px;
+  left: 20px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: white;
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  animation: late 0.2s 0.5s both;
+}
+.explorer[data-late]:not([data-page]) .scroll,
+.explorer[data-late] :is(.tiles, .few) {
+  opacity: 0.5;
+  transition: opacity 0.2s 0.3s;
+}
+@keyframes late {
+  from {
+    opacity: 0;
+  }
+}
+.tiles {
+  position: absolute;
+  inset: 78px 20px 142px;
+}
+/* The companies shut out have no choice of view and no years. */
+.explorer[data-out] .stage:not(:has(.basemap)) .tiles {
+  inset: 26px 20px 24px;
+}
+.explorer[data-out] .stage:has(.basemap) .tiles {
+  bottom: 24px;
+}
+.tile,
+.tile-group {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 3px;
+  line-height: 1.15;
+  text-align: left;
+  transition:
+    transform 420ms var(--settle),
+    width 420ms var(--settle),
+    height 420ms var(--settle),
+    background 240ms;
+}
+.tile[data-rest] b {
+  font-weight: 550;
+}
+.tile:focus-visible {
+  z-index: 1;
+  outline: 2px solid white;
+  outline-offset: -3px;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.tile b {
+  display: block;
+  max-width: 100%;
+  flex-shrink: 0;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.tile small {
+  font-size: 12px;
+  font-weight: 500;
+}
+.leader-flight {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+}
+.leader-flight span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: nowrap;
+  opacity: 0;
+  transform-origin: left center;
+  text-shadow: 0 1px 3px #10293c;
+}
+.tile [data-leader] {
+  display: inline-block;
+}
+.tile .names {
+  margin-top: auto;
+  font-weight: 450;
+  line-height: 15px;
+}
+.tile[data-on] {
+  outline: 3px solid #ff7f50;
+  outline-offset: -3px;
+}
+.tile-group {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 24px;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.tile-group span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tile-group small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+/* A group on its own leads back to all of them. */
+.tile-group[data-up] {
+  align-items: center;
+  height: 28px;
+  font-size: 14px;
+}
+.tile-group[data-up] span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tile-group[data-up] svg {
+  width: 17px;
+  color: var(--sea);
+}
+.scale {
+  position: absolute;
+  top: 30px;
+  right: 22px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.scale em {
+  font-style: normal;
+}
+.scale small {
+  font-size: 11px;
+}
+.scale i {
+  width: 90px;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, rgb(82 120 148), rgb(15 47 72));
+}
+/* The five steps of a change. */
+.scale[data-steps] i {
+  width: 20px;
+  border-radius: 3px;
+}
+.scale i + i {
+  margin-left: -5px;
+}
+
+/* A long country name and the legend need their own lines beside the list. */
+@media (min-width: 821px) and (max-width: 1050px) {
+  :where(.stage:has(.basemap .in)) > .scale {
+    top: 74px;
+  }
+  :where(.stage:has(.basemap .in) > .scale) + .tiles {
+    top: 101px;
+  }
+}
+@media (min-width: 821px) and (max-width: 960px) {
+  .scale i {
+    width: 60px;
+  }
+  .stage:not(:has(.basemap .in)) > .scale[data-steps] span {
+    display: none;
+  }
+  .scale[data-steps] i {
+    width: 14px;
+  }
+  /* The bars and the menu are enough to choose a year. */
+  .years > [aria-label$="list"] {
+    display: none;
+  }
+  .years.timeline {
+    width: calc(100% - 130px);
+  }
+}
+@media (max-width: 1120px) {
+  header .brand strong,
+  header .brand-note {
+    display: none;
+  }
+  .finder {
+    width: clamp(170px, 20vw, 260px);
+  }
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wide,
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+  }
+  .band p {
+    min-height: 88px;
+  }
+  .scale em {
+    display: none;
+  }
+  .moves {
+    gap: 24px;
+  }
+}
+@media (max-width: 999px) {
+  header nav .tab-weight {
+    left: 5px;
+  }
+  header nav svg {
+    display: none;
+  }
+  .band {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .band p {
+    min-height: 66px;
+  }
+  .where {
+    grid-template-columns: minmax(345px, 37vw) minmax(0, 1fr);
+    height: max(430px, calc(100dvh - 430px));
+  }
+}
+
+/* ---------- phones, at the same breakpoint as the property map */
+@media (max-width: 820px), (any-pointer: coarse) and (max-width: 980px) {
+  .atlas {
+    --stage: max(290px, 46dvh);
+    --years: 68px;
+    grid-template-rows: 52px auto minmax(0, 1fr) auto;
+  }
+  .atlas > header {
+    grid-row: 1;
+    justify-content: flex-start;
+    gap: 4px;
+  }
+  .atlas > .workspace,
+  .atlas > .fund {
+    grid-row: 3;
+  }
+  header .brand {
+    margin-right: auto;
+  }
+  header .brand-note-mobile {
+    display: block;
+  }
+  .main-nav {
+    grid-row: 4;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-top: 1px solid var(--line);
+    background: white;
+    padding-bottom: max(4px, env(safe-area-inset-bottom));
+  }
+  .main-nav button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    min-height: 55px;
+    border-top: 3px solid transparent;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  header .about {
+    width: 44px;
+    height: 44px;
+    margin: 0;
+  }
+  .main-nav .tab-line {
+    inset: -3px 0 auto;
+  }
+  .main-nav button:has(.tab-weight) svg {
+    transform: translateX(-21px);
+  }
+  .main-nav .tab-weight {
+    position: absolute;
+    left: calc(50% - 5px);
+    top: calc(50% - 17px);
+    width: 38px;
+    font-size: 11px;
+    text-align: center;
+  }
+  .main-nav svg {
+    width: 21px;
+    height: 21px;
+  }
+  .main-nav [aria-current] {
+    border-color: currentColor;
+    background: #effaf8;
+    color: var(--sea);
+  }
+  .atlas[data-tab="property"] .property-bar {
+    grid-row: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8px;
+    border-bottom: 1px solid var(--line);
+    background: white;
+  }
+  .property-bar .mobile-nav {
+    display: flex;
+    gap: 2px;
+    border: 0;
+    padding: 0;
+  }
+  .property-bar .mobile-nav button {
+    min-height: 44px;
+    padding: 0 8px;
+    border-top: 0;
+    border-bottom: 3px solid transparent;
+    font-size: 13px;
+  }
+  .property-bar .mobile-nav svg {
+    display: none;
+  }
+  .property-bar .mobile-nav [aria-current] {
+    border-color: currentColor;
+    background: none;
+  }
+  .property-mode {
+    display: none;
+  }
+  h2.title {
+    margin: 5px 0 10px;
+    font-size: 24px;
+  }
+  .currency-control {
+    color: var(--sea);
+  }
+  .currency-control svg {
+    right: 0;
+  }
+  .currency {
+    height: 44px;
+    padding: 0 20px 0 3px;
+    border: 0;
+    background: none;
+    color: var(--sea);
+  }
+
+  .finder {
+    width: auto;
+  }
+  .finder-open {
+    display: flex;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+  }
+  .finder label {
+    display: none;
+  }
+  .finder[data-open] {
+    position: fixed;
+    z-index: 20;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: white;
+  }
+  .finder[data-open] .finder-open {
+    display: none;
+  }
+  .finder[data-open] label {
+    display: flex;
+    flex: none;
+    height: 50px;
+    margin: 8px;
+  }
+  .finder-close {
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-right: -12px;
+  }
+  .found {
+    position: static;
+    flex: 1;
+    width: auto;
+    max-height: none;
+    box-shadow: none;
+  }
+  .found li {
+    padding: 11px;
+  }
+
+  .front {
+    display: flex;
+    flex-direction: column;
+  }
+  .front > * {
+    flex: none;
+  }
+  .band {
+    display: contents;
+  }
+  .band > div:first-child {
+    order: 1;
+    padding: 16px 18px 14px;
+  }
+  .band h1 {
+    font-size: min(7.5vw, 32px);
+  }
+  .band p {
+    min-height: 84px;
+    font-size: 14px;
+  }
+  .mix {
+    order: 2;
+    padding: 0 18px 12px;
+  }
+  .mix-bar {
+    height: 12px;
+    margin-bottom: 4px;
+  }
+  .mix-cells {
+    /* Keep column starts independent of the converted amounts. */
+    grid-template-columns: 24% 21.5% 27% 27.5%;
+    gap: 0;
+    --cell-pad: clamp(0px, 10vw - 32px, 6px);
+    margin: 0 calc(-1 * var(--cell-pad));
+  }
+  .mix-cells button {
+    padding: 5px var(--cell-pad);
+  }
+  .mix-cells button > span {
+    gap: 5px;
+    font-size: 12.5px;
+  }
+  .mix-cells i {
+    width: 8px;
+    height: 8px;
+  }
+  .mix-cells b {
+    font-size: 18px;
+  }
+  .mix-cells small span + span,
+  .mix-cells svg {
+    display: none;
+  }
+  .where {
+    order: 3;
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+  .where > :not(.where-map) {
+    margin: 0 18px;
+  }
+  .where > .where-head {
+    margin-top: 14px;
+  }
+  .where-head h2 {
+    font-size: 19px;
+  }
+  .where-map {
+    order: 1;
+  }
+  .where > .ranks {
+    order: 2;
+    height: 210px;
+    margin-top: 8px;
+  }
+  .where > .all-countries {
+    order: 3;
+    align-self: flex-start;
+    min-height: 44px;
+  }
+  .known {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .where .world {
+    position: relative;
+    inset: auto;
+    height: max(230px, 60vw);
+    padding: 6px 0 8px;
+  }
+  .story {
+    order: 4;
+    width: 100%;
+    padding: 28px 18px 40px;
+  }
+  .story > section {
+    margin-bottom: 44px;
+  }
+  .story h2 {
+    font-size: 21px;
+  }
+  .story .split {
+    flex-wrap: wrap;
+    gap: 2px 16px;
+  }
+  .cards,
+  .moves {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .growth text {
+    font-size: 20px;
+  }
+  .growth .ends text {
+    font-size: 21px;
+  }
+
+  .canvas .years.timeline,
+  .years.timeline {
+    display: flex;
+    position: static;
+    transform: none;
+    width: 100%;
+    padding: 8px 12px 6px;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .where .years.timeline {
+    border-top: 1px solid #cfdde6;
+  }
+  .years > [aria-label$="list"] {
+    display: none;
+  }
+  .years.timeline > button:first-child {
+    min-width: 40px;
+    min-height: 40px;
+    justify-content: center;
+  }
+  .years .date {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 44px;
+  }
+  .years .date select {
+    min-height: 24px;
+    font-size: 13px;
+  }
+  .years .trend > b {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .years .bars {
+    gap: 2px;
+    height: 24px;
+  }
+
+  .explorer {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+  }
+  .explorer .stage {
+    order: -1;
+    flex: none;
+    height: var(--stage);
+  }
+  /* Make room for the legend without changing the measured tile grid. */
+  .explorer .stage:has(.tiles) {
+    --legend-room: 0px;
+    height: calc(max(330px, 54dvh) + var(--legend-room));
+  }
+  .explorer .stage:has(.scale + .tiles) {
+    --legend-room: 21px;
+  }
+  .explorer .stage .years.timeline {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: var(--years);
+    border-top: 1px solid var(--line);
+  }
+  .explorer[data-page]:not([data-map]) .stage {
+    display: none;
+  }
+  .explorer aside,
+  .explorer .scroll {
+    display: block;
+    flex: 1 0 auto;
+    overflow: visible;
+    box-shadow: none;
+  }
+  .explorer .scroll {
+    padding: 16px 18px 32px;
+  }
+  .explorer .sheet-nav select {
+    flex: none;
+    min-height: 44px;
+    font-weight: 650;
+    color: var(--ink);
+    font-size: 13px;
+  }
+  .explorer .sheet-nav button {
+    min-width: 0;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .explorer .sheet-nav button svg {
+    flex: none;
+  }
+  .explorer .sheet-nav button:first-child span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .explorer .sheet-nav button:last-child {
+    flex-shrink: 0;
+    max-width: 37%;
+  }
+  .explorer .sheet-nav {
+    gap: 8px;
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--line);
+    background: white;
+  }
+  .workspace[data-fund-map] .canvas {
+    align-self: start;
+    height: calc(var(--stage) - var(--years));
+  }
+  .workspace[data-fund-map="whole"] .canvas {
+    height: var(--stage);
+  }
+  .tiles {
+    inset: 56px 8px calc(var(--years) + 6px + var(--legend-room));
+  }
+  .explorer[data-out] .stage {
+    height: max(290px, 46dvh);
+  }
+  .explorer[data-out] .stage:not(:has(.basemap)) .tiles {
+    inset: 10px 8px;
+  }
+  .explorer[data-out] .stage:has(.basemap) .tiles {
+    bottom: 10px;
+  }
+  /* The buttons end where "View list" begins. */
+  .stage > .basemap:not(.layers) {
+    right: 122px;
+  }
+  .basemap [role="group"] {
+    flex: none;
+  }
+  .stage .basemap [role="group"] button {
+    min-height: 30px;
+  }
+  .basemap .in {
+    padding: 0 7px 0 10px;
+    gap: 5px;
+    font-size: 12.5px;
+  }
+  .basemap .in:first-child:last-child {
+    height: 38px;
+  }
+  .chips .in {
+    display: flex;
+  }
+  .chips:not(:has(button:not(.in))) {
+    display: flex;
+  }
+  .to-list {
+    position: absolute;
+    z-index: 1;
+    top: 12px;
+    right: 12px;
+    height: 38px;
+    padding: 0 9px 0 13px;
+    gap: 2px;
+    border-radius: 12px;
+    background: white;
+    box-shadow: var(--shadow);
+    color: var(--sea);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  /* As easy to hit as it would be if it were taller. */
+  .to-list::after {
+    content: "";
+    position: absolute;
+    inset: -5px -8px;
+  }
+  .explorer :is(.chips, .orders, .holding.head) {
+    scroll-margin-top: 14px;
+  }
+  /* No room beside the buttons. It has the whole line under the tiles. */
+  .scale {
+    top: auto;
+    right: 12px;
+    bottom: calc(var(--years) + 6px);
+  }
+  .scale i {
+    width: 50px;
+  }
+  .scale[data-steps] i {
+    width: 14px;
+  }
+  .stage .world {
+    padding: 56px 0 calc(var(--years) + 8px);
+  }
+  .basemap.layers button {
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+  .workspace[data-fund-map] .maplibregl-ctrl-attrib :is(div, a) {
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  /* The small map leaves room for two fingers, not for buttons. */
+  .workspace[data-fund-map] .maplibregl-ctrl-group {
+    display: none;
+  }
+}
+@media (max-width: 374px) {
+  .atlas {
+    grid-template-rows: 52px auto minmax(0, 1fr) auto;
+  }
+  .atlas > header {
+    display: flex;
+    padding-bottom: 0;
+  }
+  .years.timeline {
+    gap: 5px;
+  }
+  .property-bar .disclosure-step {
+    display: none;
+  }
+  .mix-cells i {
+    width: 6px;
+    height: 6px;
+    border-radius: 2px;
+  }
+  .mix-cells button > span {
+    gap: 3px;
+    font-size: 11.5px;
+  }
+  .mix-cells small span {
+    font-size: 11px;
+  }
+}
+/* The line is driven by useTabLine. The contents can reverse independently
+   when scrolling across the allocation boundary without changing tabs. */
+@media (prefers-reduced-motion: no-preference) {
+  header nav .tab-name,
+  .main-nav button svg {
+    transition: transform 220ms var(--settle);
+  }
+  .tab-weight {
+    animation: hint-in 200ms var(--settle);
+  }
+  .about-map[open] {
+    animation: dialog-in 240ms var(--settle);
+  }
+  .about-map[open]::backdrop {
+    animation: dim-in 160ms ease-out;
+  }
+  .tip,
+  .found {
+    animation: hint-in 140ms var(--settle);
+  }
+  .mix-cells svg {
+    transform: translateX(-4px);
+    transition: transform 180ms var(--settle), opacity 140ms;
+  }
+  .mix-cells button:is(:hover, :focus-visible) svg {
+    transform: none;
+  }
+  .country-parts svg,
+  .crosslink > svg,
+  .all-countries svg {
+    transition: transform 180ms var(--settle);
+  }
+  .bars i {
+    transition: background-color 120ms;
+  }
+  .bars button[aria-pressed="true"] i {
+    transition: none;
+  }
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.988);
+  }
+}
+@keyframes dim-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes hint-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  header .about:hover,
+  .about-map .split button:hover {
+    background: var(--soft);
+  }
+  .tile:hover {
+    box-shadow: inset 0 0 0 2px #ffffffb3;
+  }
+  .country-parts button:hover,
+  .row.holding:hover {
+    background: #f2f8f8;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .country-parts button:hover svg,
+  .crosslink:hover > svg,
+  .all-countries:hover svg {
+    transform: translateX(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dot,
+  .dot::after,
+  .dot-name,
+  .tile,
+  .mix-bar i {
+    transition: none;
+  }
+}
+
+.value-heading,
+.quote-state {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.value-heading {
+  min-height: 28px;
+}
+.quote-state {
+  color: var(--muted);
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 550;
+}
+.quote-state::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #889baa;
+}
+[data-quote="live"] .quote-state::before {
+  background: #008471;
+}
+.value-heading button {
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-block: -4px;
+  border-radius: 50%;
+  background: var(--soft);
+}
+.value-heading svg {
+  width: 15px;
+  height: 15px;
+}
+.band .exact {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 374px) {
+  .value-heading {
+    gap: 4px 8px;
+  }
+  .value-heading .kicker {
+    font-size: 10px;
+    letter-spacing: 1px;
+  }
+  .quote-state {
+    font-size: 11px;
+  }
+}
+.quote-rate {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.mix-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 550;
+  margin: -5px 0 5px;
+}
+.mix-heading button,
+.about-numbers button {
+  gap: 3px;
+  color: var(--sea);
+  min-height: 38px;
+}
+.mix-heading svg,
+.about-numbers button svg {
+  width: 14px;
+}
+.news-source {
+  display: block;
+  color: var(--muted);
+  margin-bottom: 3px;
+  font-size: 12px;
+}
+.news time {
+  font-size: 13px;
+}
+.pair p a {
+  display: inline;
+  color: var(--sea);
+  text-decoration: underline;
+}
+.about-map .split button {
+  border-radius: 50%;
+}
+.about-map .about-views {
+  display: flex;
+  gap: 6px;
+  margin: 12px 0;
+}
+.about-map .about-views button {
+  width: auto;
+  padding: 0 12px;
+  font-size: 14px;
+  border-radius: 9px;
+  background: var(--soft);
+}
+.about-map .about-views [aria-pressed="true"]:not(:disabled) {
+  background: var(--ink);
+  color: white;
+}
+.source-list section {
+  padding: 16px 0 10px;
+  border-bottom: 1px solid var(--line);
+}
+.source-list h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.source-list h3 span {
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--muted);
+}
+.source-list p {
+  margin-bottom: 6px;
+}
+.source-list a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 14px;
+  min-height: 36px;
+  color: var(--sea);
+  font-size: 13px;
+}
+@media (max-width: 820px), (any-pointer: coarse) and (max-width: 980px) {
+  /* Reserve the second line for the USD rate even while it loads. */
+  .band [data-quote] p {
+    min-height: 42px;
+  }
+  .band > div[data-quote]:first-child {
+    padding-bottom: 2px;
+  }
+  .mix-heading button {
+    min-height: 44px;
+  }
+  .mix-heading {
+    margin-bottom: 0;
+    font-size: 12px;
+  }
+  .about-map .about-views button {
+    flex: 1 1 auto;
+    padding: 0 6px;
+    font-size: 13px;
+  }
+}
+
+/* Keep both the reported headline and the static property map readable when
+   scripts are disabled, including on older links to the property explorer. */
+@media (scripting: none) {
+  .atlas {
+    grid-template-rows: 56px auto minmax(360px, 1fr);
+    overflow-y: auto;
+  }
+  .atlas :is(header nav, header button, .currency-control, .finder, .main-nav, .property-bar),
+  .atlas .fund [role="status"],
+  .atlas .workspace :is(button:not(.country, .value), input, select, .tools) {
+    display: none;
+  }
+  .atlas > .fund {
+    grid-row: 2;
+  }
+  .atlas .front {
+    position: static;
+  }
+  .atlas .band {
+    grid-template-columns: 1fr;
+  }
+  .atlas .band noscript a {
+    display: inline;
+    color: var(--sea);
+    text-decoration: underline;
+  }
+  .atlas > .workspace {
+    grid-row: 3;
+  }
+  .atlas:not([data-placed]) .workspace .canvas .opening-map,
+  .atlas:not([data-placed]) .workspace:not([data-map="false"]) aside {
+    visibility: visible;
+  }
+  @media (max-width: 820px), (any-pointer: coarse) and (max-width: 980px) {
+    .atlas > .workspace {
+      grid-template-rows: minmax(320px, 45vh) 1fr;
+      overflow-y: auto;
+    }
+    .atlas > .workspace aside {
+      grid-row: 2;
+      overflow: visible;
+    }
+  }
+}
+
+.selection-mark {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  vertical-align: -2px;
+  background: linear-gradient(currentColor 0 0) 0 0 / 5px 5px space;
+}
+
+/* Keep the ink in the gap between bars and labels, even when a year is
+   missing. Its width is one slot, including the space to the next bar. */
+.years .bars,
+.explorer .market-chart {
+  --bar-gap: 3px;
+  position: relative;
+  gap: var(--bar-gap);
+}
+.date-slot {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 1px);
+  height: 2px;
+  pointer-events: none;
+}
+.date-slot > span {
+  display: block;
+  height: 100%;
+  border-right: var(--bar-gap) solid transparent;
+  background: var(--sea) content-box;
+  transform-origin: calc(50% - var(--bar-gap) / 2);
+}
+.timeline .bars small {
+  bottom: -19px;
+}
+@media (max-width: 1020px) {
+  .years .bars {
+    --bar-gap: 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .date-slot > span {
+    transform: none !important;
+  }
+}

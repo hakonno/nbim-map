@@ -71,7 +71,7 @@ test("a circle tapped before the map can answer takes the map there", async ({
   isMobile,
 }) => {
   const releaseStyle = await holdStyle(page);
-  await page.goto("/");
+  await page.goto("/?tab=property");
   await expect(page.locator(".maplibregl-canvas")).toBeVisible();
   const marked = page.locator("[data-tapped]");
   // The sea has nothing to answer.
@@ -90,7 +90,7 @@ test("a tap that the map answers is not repeated", async ({
   isMobile,
 }) => {
   (await holdStyle(page))();
-  await page.goto("/");
+  await page.goto("/?tab=property");
   await page.waitForRequest(/\/planet\//);
   // MapLibre needs a moment to cluster the properties.
   await page.waitForTimeout(1_000);

@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import { DateTrace } from "./fund/DateTrace";
 import releases from "@/data/releases.json";
 import { count, period } from "@/lib/atlas";
 
@@ -62,7 +63,7 @@ export function Timeline({
         disabled={allDates}
       />
       <div className="date">
-        <span>Disclosure</span>
+        <span>As of</span>
         <DisclosureSelect {...{ index, allDates, changeDate }} />
       </div>
       <div className="trend">
@@ -95,6 +96,12 @@ export function Timeline({
               </button>
             ))
             .reverse()}
+          {!allDates && releases[index] && (
+            <DateTrace
+              at={releases.length - 1 - index}
+              count={releases.length}
+            />
+          )}
         </div>
       </div>
       <DisclosureStep

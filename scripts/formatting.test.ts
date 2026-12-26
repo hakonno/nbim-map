@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { expect, it, vi } from "vitest";
 import releases from "../data/releases.json";
 import { byAddress, count, period } from "../lib/atlas";
-import { amount } from "../lib/finance";
+import { amount, bareSum, fullSum } from "../lib/finance";
 import { distanceLabel } from "../lib/proximity";
 
 it("sorts every snapshot exactly like localeCompare with numeric English", () => {
@@ -23,6 +23,22 @@ it("sorts every snapshot exactly like localeCompare with numeric English", () =>
       expected,
     );
   }
+});
+
+it("writes kroner the Norwegian way and dollars the English way", () => {
+  const sums = {
+    "372,81 mrd. kr": fullSum(amount(372_805_033_083), "NOK"),
+    "-1 234,57 mrd.": bareSum(amount(-1_234_567_890_123), "NOK"),
+    "428,34 mill.": bareSum(amount(428_340_000), "NOK"),
+    "22 695 173 420 247 kr": fullSum(count(22_695_173_420_247), "NOK"),
+    "$37.67bn": fullSum(amount(37_674_198_685), "USD"),
+    "37.67bn": bareSum(amount(37_674_198_685), "USD"),
+    "USD 1.86bn": fullSum(amount(1_860_000_000), "USD", "USD "),
+  };
+  for (const [expected, sum] of Object.entries(sums))
+    expect(sum.replaceAll("\u00a0", " ")).toBe(expected);
+  // A sum in kroner must not be split between two lines.
+  expect(sums["22 695 173 420 247 kr"]).not.toContain(" ");
 });
 
 it("formats dates, counts, amounts and distances like the old expressions", () => {

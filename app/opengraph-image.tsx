@@ -1,8 +1,7 @@
-import { SITE_URL } from "./siteMetadata";
+import { SITE_NAME, SITE_URL } from "./siteMetadata";
 import { ImageResponse } from "next/og";
 
-export const alt =
-  "NBIM Real Estate Map – Properties owned by Norway's sovereign wealth fund";
+export const alt = `${SITE_NAME}: everything Norway’s oil fund owns`;
 export const size = { width: 1200, height: 630 };
 
 export default function OpengraphImage() {
@@ -47,7 +46,7 @@ export default function OpengraphImage() {
             fontWeight: 600,
           }}
         >
-          NBIM Real Estate Map
+          {`${SITE_NAME} · Unofficial`}
         </div>
       </div>
 
@@ -61,7 +60,7 @@ export default function OpengraphImage() {
             letterSpacing: -1.5,
           }}
         >
-          Properties owned by Norway&apos;s sovereign wealth fund.
+          Everything Norway’s oil fund owns.
         </div>
         <div
           style={{
@@ -71,8 +70,8 @@ export default function OpengraphImage() {
             maxWidth: 900,
           }}
         >
-          Explore an interactive map of NBIM-owned real estate in London, New
-          York, Paris and more.
+          Companies, loans, buildings, wind and solar around the world, on the
+          map and since 1998.
         </div>
       </div>
 
@@ -86,11 +85,13 @@ export default function OpengraphImage() {
         }}
       >
         <div style={{ display: "flex", gap: 24 }}>
-          <span>Property history</span>
+          <span>Shares</span>
           <span style={{ color: "#475569" }}>·</span>
-          <span>Global coverage</span>
+          <span>Loans</span>
           <span style={{ color: "#475569" }}>·</span>
-          <span>NBIM disclosures</span>
+          <span>Buildings</span>
+          <span style={{ color: "#475569" }}>·</span>
+          <span>Wind and solar</span>
         </div>
         <div style={{ color: "#cbd5f5", fontWeight: 600 }}>
           {new URL(SITE_URL).host}

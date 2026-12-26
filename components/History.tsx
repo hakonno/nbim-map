@@ -137,9 +137,9 @@ export function Facts({ point: p, date }: { point: Holding; date: string }) {
       <details className="pricing">
         <summary>What is the stake worth?</summary>
         <p>
-          NBIM gives a country total, but no individual building value. The
-          stake is the fund’s share of this property. Multiplying it by the
-          country total would give a misleading price.
+          NBIM gives a country total, but no value for each property. The stake
+          is the fund’s share of this property. Multiplying it by the country
+          total would give a misleading price.
         </p>
       </details>
     </>

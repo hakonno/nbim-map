@@ -1,4 +1,4 @@
-# What the NBIM data can tell us
+# NBIM real estate fields and financial measures
 
 This inventory covers the unlisted real estate data used by the atlas. The 18 disclosures through June 2026 cover 2011–2025 year-ends and the June disclosures for 2024–2026. They contain 14,470 dated property observations and 228 country or international fund totals. A building can appear at many dates.
 

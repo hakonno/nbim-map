@@ -22,6 +22,10 @@ export function PropertyDetails({
 }) {
   return (
     <>
+      <span className="kicker">
+        <span className="selection-mark" aria-hidden />
+        Real estate
+      </span>
       <h1>{chosen ? nameOf(chosen) : lastTitle}</h1>
       {chosen ? (
         <Facts point={chosen} date={selectedDate} />

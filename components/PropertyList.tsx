@@ -17,7 +17,7 @@ import {
 } from "@/lib/atlas";
 import { useState } from "react";
 import releases from "@/data/releases.json";
-import { allocations, amount, type Currency } from "@/lib/finance";
+import { allocations, amount, bareSum, type Currency } from "@/lib/finance";
 import { PropertySummary } from "./PropertySummary";
 export function PropertyList({
   distances,
@@ -83,7 +83,7 @@ export function PropertyList({
   return (
     <>
       <div className="split results">
-        <h3>
+        <h2 className="result-title">
           {listActive
             ? count(visible.length) +
               " " +
@@ -93,7 +93,7 @@ export function PropertyList({
                   ? "property"
                   : "properties")
             : "By country"}
-        </h3>
+        </h2>
         <button onClick={listActive ? onClear : onLocal}>
           {listActive ? "Clear all" : "In map view"}
           {listActive ? <X /> : <Layers />}
@@ -138,7 +138,7 @@ export function PropertyList({
                 {r.value == null ? (
                   <span title="Not reported">–</span>
                 ) : (
-                  amount(r.value)
+                  bareSum(amount(r.value), currency)
                 )}
               </small>
               <span>

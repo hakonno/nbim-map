@@ -107,7 +107,7 @@ for (const [width, height] of [
     test.skip(isMobile, "The sizes include phones.");
     await page.setViewportSize({ width, height });
     const releaseStyle = await holdStyle(page);
-    await page.goto("/");
+    await page.goto("/?tab=property");
     await page.addStyleTag({
       content: `
         .canvas > :not(.opening-map, .absolute) { display: none !important }
@@ -132,7 +132,7 @@ test("no dot of the picture covers a number", async ({ page, isMobile }) => {
   await holdStyle(page);
   for (const width of [393, 600, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/");
+    await page.goto("/?tab=property");
     await expect(picture(page)).toBeVisible();
     // Clicks pass through the picture. Without that, a point can be looked up.
     await page.addStyleTag({
@@ -205,7 +205,7 @@ test("a map that is taller than the world has no picture", async ({
     [3840, 3000],
   ]) {
     await page.setViewportSize({ width, height });
-    await page.goto("/");
+    await page.goto("/?tab=property");
     await expect(page.locator(".opening-map")).toHaveCount(1);
     await expect(picture(page)).toBeHidden();
   }
@@ -215,7 +215,7 @@ test("a drag before the map style arrives removes the picture", async ({
   page,
 }) => {
   await holdStyle(page);
-  await page.goto("/");
+  await page.goto("/?tab=property");
   const map = page.locator(".maplibregl-canvas");
   await expect(map).toBeVisible();
   await expect(picture(page)).toBeVisible();
@@ -231,7 +231,7 @@ test("dots react under the picture while tiles are on their way", async ({
   page,
 }) => {
   const releaseStyle = await holdStyle(page, { tiles: true });
-  await page.goto("/");
+  await page.goto("/?tab=property");
   const tile = page.waitForRequest(/\/planet\//);
   releaseStyle();
   await tile;
@@ -252,7 +252,7 @@ test("dots react under the picture while tiles are on their way", async ({
 test("the picture covers no control", async ({ page }) => {
   const releaseStyle = await holdStyle(page, { tiles: true });
   releaseStyle();
-  await page.goto("/");
+  await page.goto("/?tab=property");
   // Properties outside the view have a button of their own at the edge.
   await expect(page.locator(".map-edge").first()).toBeVisible();
   await expect(picture(page)).toBeVisible();
@@ -295,7 +295,7 @@ test("another view removes the picture before the map is complete", async ({
     () => page.setViewportSize({ width: 800, height: 600 }),
   ]) {
     const tile = page.waitForRequest(/\/planet\//);
-    await page.goto("/");
+    await page.goto("/?tab=property");
     await tile;
     await expect(picture(page)).toBeVisible();
     await leave();
@@ -331,7 +331,7 @@ test("the picture stays when the connection drops before the land has arrived", 
   releaseStyle();
   await page.route("**/planet/**", (route) => route.abort());
   const failure = page.waitForEvent("requestfailed");
-  await page.goto("/");
+  await page.goto("/?tab=property");
   await failure;
   // Long enough for MapLibre to come to rest without its tiles.
   await page.waitForTimeout(500);
@@ -347,7 +347,7 @@ test("the picture stays when the map cannot start", async ({ page }) => {
   await page.route("https://tiles.openfreemap.org/**", (route) =>
     route.abort(),
   );
-  await page.goto("/");
+  await page.goto("/?tab=property");
   await expect(page.getByText("Map unavailable")).toBeVisible();
   await expect(picture(page)).toBeVisible();
 });

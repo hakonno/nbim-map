@@ -2,9 +2,9 @@
 :root {
   --ink: #112f46;
   --blue: #174c82;
-  --muted: #5c7284;
+  --muted: #50687b;
   --line: #dfe7ed;
-  --sea: #007c76;
+  --sea: #006f6a;
   --soft: #eff5f7;
   --shadow: 0 3px 16px #122d4817, 0 1px 4px #122d4815;
 }
@@ -228,7 +228,7 @@ aside {
   bottom: max(36px, calc(var(--credits-height, 0px) + 20px));
   left: 50%;
   transform: translateX(-50%);
-  width: min(610px, calc(100% - 155px));
+  width: min(700px, calc(100% - 155px));
   padding: 14px 12px;
   gap: 12px;
 }
@@ -276,6 +276,16 @@ aside {
   flex: 1;
   min-width: 0;
 }
+/* Carry the space between property bars inside the buttons for easier taps. */
+.timeline:not(.years) .bars {
+  --bar-gap: 0px;
+  position: relative;
+  gap: 0;
+}
+.timeline:not(.years) .bars button,
+.timeline:not(.years) .date-slot {
+  padding-inline: 1.5px;
+}
 .bars i {
   border-radius: 3px 3px 0 0;
   display: block;
@@ -309,7 +319,8 @@ h1 {
 h2 {
   font-size: 23px;
 }
-h3 {
+h3,
+.result-title {
   font-size: 17px;
   letter-spacing: -0.025em;
 }
@@ -1139,12 +1150,16 @@ footer button {
   font-weight: 550;
   font-size: 12px;
 }
-.scope button {
-  padding: 5px;
+.scope select {
+  min-width: 0;
+  min-height: 32px;
 }
-.scope button svg {
-  width: 15px;
-  height: 15px;
+.scope button {
+  min-height: 32px;
+  padding: 4px 6px;
+  color: var(--sea);
+  font-weight: 600;
+  white-space: nowrap;
 }
 .stake time {
   display: block;
@@ -1356,7 +1371,7 @@ p + .value-row {
     justify-content: center;
   }
 }
-.workspace > [role="alert"] {
+.workspace > :is([role="alert"], [role="status"]) {
   position: absolute;
   inset: auto 12px 12px;
   margin: auto;
@@ -1376,7 +1391,7 @@ p + .value-row {
   .trend .bars {
     gap: 2px;
   }
-  .trend .bars button:not(:first-child):not(:last-child) small {
+  .trend .bars button:not(:first-child):not(:last-of-type) small {
     display: none;
   }
 }
@@ -1484,7 +1499,8 @@ p + .value-row {
   }
 }
 .about-map {
-  padding: 0 22px 22px;
+  padding: 0 min(5vw, 22px) 22px;
+  box-shadow: 0 16px 56px #10293c38;
   max-height: 88dvh;
   overflow: auto;
   overscroll-behavior: contain;
@@ -1509,7 +1525,21 @@ p + .value-row {
 .about-map h3 {
   font-size: 15px;
 }
+.about-map .report-issue {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  margin: 0 0 14px;
+  border-radius: 9px;
+  background: var(--sea);
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+}
 .repo-link {
+  align-items: center;
+  min-height: 40px;
   display: flex;
   width: fit-content;
   margin-bottom: 12px;
