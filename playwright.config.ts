@@ -10,6 +10,8 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   use: {
     baseURL,
+    // The currency shown first follows where the reader is.
+    timezoneId: "Europe/Oslo",
     trace: "retain-on-failure",
     contextOptions: { reducedMotion: "reduce" },
     launchOptions: { args: ["--enable-unsafe-swiftshader"] },

@@ -4,6 +4,7 @@ import { MapEdges } from "./MapEdges";
 import { LocationOverlay } from "./LocationOverlay";
 import { skipFlyoverTiles } from "@/lib/flyover";
 import type { Proximity } from "@/lib/proximity";
+import { FundLayers } from "./fund/Layers";
 import { PropertyPopup } from "./PropertyPopup";
 import type { Holding } from "@/lib/atlas";
 import {
@@ -27,6 +28,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type ComponentProps,
   type RefObject,
 } from "react";
 
@@ -63,6 +65,8 @@ export type AtlasStart = {
   focus?: AtlasFocus | null;
   filterKey?: string;
   origin?: Proximity["origin"] | null;
+  /** Where the property map was, while the other parts of the fund use the map. */
+  home?: CameraOptions | null;
 };
 
 /** [west, south, east, north] — `LngLatBounds#toArray()` flattened. */
@@ -94,6 +98,8 @@ export type AtlasMapProps = {
   onSettled: () => void;
   /** Camera command; null means "no request", never a move back. */
   focus: AtlasFocus | null;
+  /** The other parts of the fund, drawn on this map in place of its own tools. */
+  layers?: Omit<ComponentProps<typeof FundLayers>, "map" | "home">;
 };
 
 // OpenFreeMap serves vector tiles, styles, glyphs and sprites with no API
@@ -204,6 +210,7 @@ export default function AtlasMap({
   onReady,
   onSettled,
   focus,
+  layers,
 }: AtlasMapProps) {
   const selected = selection?.id;
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -219,6 +226,7 @@ export default function AtlasMap({
   // The other camera commands this map, or the one before it, has carried out.
   const flown = useRef<AtlasFocus | null>(null);
   const framedOrigin = useRef<Proximity["origin"] | null>(null);
+  const home = useRef<CameraOptions | null>(null);
   const onSelectRef = useRef(onSelect);
   const onBoundsRef = useRef(onBounds);
   const onErrorRef = useRef(onError);
@@ -250,6 +258,7 @@ export default function AtlasMap({
       flown.current = start.focus ?? null;
       lastFilter.current = start.filterKey ?? "";
       framedOrigin.current = start.origin ?? null;
+      home.current = start.home ?? null;
     }
 
     // Surface a persistent failure exactly once, then leave the map alone.
@@ -369,6 +378,7 @@ export default function AtlasMap({
         focus: flown.current,
         filterKey: lastFilter.current,
         origin: framedOrigin.current,
+        home: home.current,
       };
       onLostRef.current();
     });
@@ -651,7 +661,10 @@ export default function AtlasMap({
   return (
     <>
       <div ref={containerRef} className="absolute inset-0" />
-      {map && styleReady && (
+      {map && styleReady && layers && (
+        <FundLayers map={map} home={home} {...layers} />
+      )}
+      {map && styleReady && !layers && (
         <MapEdges
           map={map}
           points={points}

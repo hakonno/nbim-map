@@ -1,4 +1,4 @@
-# Contributing to NBIM Real Estate Map
+# Contributing to NBIM Portfolio
 
 Start with the [local setup](README.md#development). The repository includes dated snapshots. You can work on search, layout, comparisons and tests without importing data, signing into a service or setting environment variables.
 
@@ -6,6 +6,10 @@ Start with the [local setup](README.md#development). The repository includes dat
 
 | If you want to change… | Start here |
 | --- | --- |
+| Portfolio overview, countries and source notes | [Front](components/fund/Front.tsx), [World](components/fund/World.tsx) and [Sources](components/fund/Sources.tsx) |
+| Equity and bond lists, tiles and company pages | [Explorer](components/fund/Explorer.tsx), [Tiles](components/fund/Tiles.tsx) and [Details](components/fund/Details.tsx) |
+| Live estimate, pause behavior and conversion | [Counter](components/fund/LiveValue.tsx) and [feed parsers](lib/liveValue.ts) |
+| Holdings, allocation and issuer history | [Portfolio reader](lib/fund.ts), [snapshot guide](docs/portfolio.md) and [integrity tests](scripts/fund-data.test.ts) |
 | Disclosure, selection, URL and tab state | [Atlas](components/Atlas.tsx) and [mobile navigation](components/MobileNavigation.tsx) |
 | Search, ownership counts and map bounds | [Filters](components/PropertyFilters.tsx), [results](components/useHoldings.ts) and [stake ranges](lib/stakes.ts) |
 | Country rows, result cards and paging | [Property list](components/PropertyList.tsx) |
@@ -23,7 +27,9 @@ Start with the [local setup](README.md#development). The repository includes dat
 
 ## Keep mobile and desktop in sync
 
-Both layouts render the same map and results. On phones the grid keeps the inactive surface sized and hides it with CSS. Unmounting the map on each tab change would lose the camera and reload tiles. Keep the mobile tabs visible on direct links, including when rotating a wide phone or resizing the visible viewport. Keep Back and Share outside the scroll region so the last history entry remains reachable. Only explicit map links request `view=map` on entry. The shared property URL opens the dated details.
+Keep the date and the selected country across portfolio tabs. The percentage beside each asset tab always uses the global allocation. Check the scroll boundary on Overview, deep links, rapid changes of direction, browser history and reduced motion. Keep touch targets separate from the proportional marks they control.
+
+Both real estate layouts render the same map and results. On phones the grid keeps the inactive surface sized and hides it with CSS. Unmounting the map on each tab change would lose the camera and reload tiles. Keep the mobile tabs visible on direct links, including when rotating a wide phone or resizing the visible viewport. Keep Back and Share outside the scroll region so the last history entry remains reachable. Only explicit map links request `view=map` on entry. The shared property URL opens the dated details.
 
 When editing filters, count the unique properties that would match each stake range **before** applying the selected range. Across disclosures a property can match multiple ranges. Within each range, show its most recent matching observation. At zoom 7 or higher, the mobile summary offers an in-view count when no search or comparison is active. Only restrict the results list to those bounds when requested. Feeding those bounds back into the map source would change the result set during a pan.
 
@@ -43,6 +49,9 @@ npm run verify
 | Rebuild static pages and ownership history | `npm run build` |
 | Remake the [world tiles](docs/data.md#source-attribution) | `node scripts/world-tiles.mjs` |
 | Run a single phone test against the last build | `npm run test:e2e -- --project=mobile -g "stay mounted"` |
+| Check a static build for slow interactions | Start the build with `npm start`, then run `node scripts/ui-frames.mjs --details` in another terminal |
+| Check the portfolio views and transitions in Chromium | `npm run test:e2e -- tests/portfolio.spec.ts tests/portfolio-motion.spec.ts` |
+| Check those views in desktop and iPhone WebKit | `npx playwright install webkit`, then `npm run test:e2e -- -c playwright.webkit.config.ts` |
 | Run both test suites against the last build | `npm test` |
 
 Playwright serves `out/` and mocks the tile provider. Rebuild after changing the app or data. If you see unexpected results, check whether another server is using port 3478. To run alongside a preview, use `PLAYWRIGHT_PORT=3489 npm run verify` in a POSIX shell or set `$env:PLAYWRIGHT_PORT = "3489"` in PowerShell first.
@@ -54,7 +63,7 @@ For a camera change, open Americas Tower, pan away from the center and change th
 ## Propose a change
 
 - Describe the problem, reproduction steps, expected behavior and checks you ran. For a UI change, include desktop and phone examples without private browser details.
-- For a data correction, link the original disclosure and identify the property and date. Add a regression test and document any exception in the data guide. Avoid inferring transaction dates from two holdings lists.
+- For a data correction, link the original disclosure and identify the holding and date. Add a regression test and document any exception in the data guide. Avoid inferring transaction dates from two holdings lists.
 - Use English and strict TypeScript. Explain constraints and trade-offs in comments where the next maintainer might otherwise undo a decision. Prefer small modules and descriptive names.
 - Never include secrets, personal logs or private deployment details. Report security concerns privately through GitHub’s security reporting feature if available.
 

@@ -2,7 +2,7 @@
   "name": "nbim-map",
   "version": "0.1.0",
   "private": true,
-  "description": "Interactive map visualization of NBIM (Norway's sovereign wealth fund) real estate investments across cities and countries",
+  "description": "Interactive atlas of Norway’s sovereign wealth fund across equities, bonds, real estate and renewable energy infrastructure",
   "keywords": [
     "map",
     "real-estate",

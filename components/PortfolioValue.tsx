@@ -3,9 +3,15 @@ import { ChevronRight, Download, X } from "lucide-react";
 import releases from "@/data/releases.json";
 import { releaseOptions } from "./Timeline";
 import { count, period } from "@/lib/atlas";
-import { amount, breakdown, type Currency, type Group } from "@/lib/finance";
+import {
+  amount,
+  bareSum,
+  breakdown,
+  fullSum,
+  type Currency,
+  type Group,
+} from "@/lib/finance";
 
-const signed = (v: number) => (v > 0 ? "+" : "") + amount(v);
 const percent = (v: number) => (100 * v).toFixed(1) + "%";
 
 export function PortfolioValue({
@@ -35,17 +41,9 @@ export function PortfolioValue({
           aria-haspopup="dialog"
         >
           {country || "Unlisted real estate"} ·{" "}
-          {value == null ? "Not reported" : amount(value)}
+          {value == null ? "Not reported" : fullSum(amount(value), currency)}
           <ChevronRight />
         </button>
-        <select
-          aria-label="Display currency"
-          value={currency}
-          onChange={(e) => setCurrency(e.target.value as Currency)}
-        >
-          <option>NOK</option>
-          <option>USD</option>
-        </select>
       </div>
       {open && (
         <ValueReport
@@ -89,6 +87,9 @@ function ValueReport({
   const market = now.finance.market[currency];
   const before = prior?.finance.market[currency];
   const { rows, total, gap } = breakdown(now, prior, currency, group);
+  const bare = (v: number) => bareSum(amount(v), currency);
+  const signed = (v: number) => (v > 0 ? "+" : "") + bare(v);
+  const exact = fullSum(count(total), currency, "USD ");
   const fund = now.finance.areas.find(
     (a) => a.country === "International fund",
   )?.[currency];
@@ -137,9 +138,7 @@ function ValueReport({
         </select>
       </div>
       <strong>Worldwide market value</strong>
-      <div className="market">
-        {currency} {amount(market)}
-      </div>
+      <div className="market">{fullSum(amount(market), currency, "USD ")}</div>
       {prior && (
         <div className="change">
           <b>
@@ -164,7 +163,8 @@ function ValueReport({
         {releases
           .map((r, i) => {
             const v = r.finance.market[currency];
-            const label = period(r.date) + " · " + currency + " " + amount(v);
+            const label =
+              period(r.date) + " · " + fullSum(amount(v), currency, "USD ");
             return (
               <button
                 key={r.date}
@@ -199,23 +199,20 @@ function ValueReport({
       <dl>
         <div>
           <dt>Country totals</dt>
-          <dd>{amount(total - (fund ?? 0))}</dd>
+          <dd>{bare(total - (fund ?? 0))}</dd>
         </div>
         {fund != null && (
           <div>
             <dt>International fund</dt>
-            <dd>{amount(fund)}</dd>
+            <dd>{bare(fund)}</dd>
           </div>
         )}
         <div>
           <dt>Holdings subtotal</dt>
           <dd className="holdings-total" key={currency + now.date}>
-            <span className="sr-only">
-              {currency} {count(total)}
-            </span>
+            <span className="sr-only">{exact}</span>
             <span aria-hidden="true">
-              {currency}{" "}
-              {Array.from(count(total), (digit, i) => (
+              {Array.from(exact, (digit, i) => (
                 <span key={i} style={{ animationDelay: i * 18 + "ms" }}>
                   {digit}
                 </span>
@@ -268,7 +265,7 @@ function ValueReport({
           {rows.map((r) => (
             <tr key={r.name} className={country === r.name ? "highlight" : ""}>
               <th scope="row">{r.name}</th>
-              <td>{r.current == null ? "—" : amount(r.current)}</td>
+              <td>{r.current == null ? "—" : bare(r.current)}</td>
               <td>{r.share == null ? "—" : percent(r.share)}</td>
               {prior && <td>{r.change == null ? "—" : signed(r.change)}</td>}
             </tr>

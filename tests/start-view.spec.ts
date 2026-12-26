@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 import releases from "../data/releases.json";
 import { count, type Snapshot } from "../lib/atlas";
-import { amount } from "../lib/finance";
+import { amount, fullSum } from "../lib/finance";
 
 // The opening view on `/`: the country list and the market value ship in the
 // HTML, a query string must not show them, and the loaded disclosure must
@@ -73,6 +73,8 @@ test("the opening list and value are readable without scripts", async ({
   });
   const page = await context.newPage();
   await page.goto("/");
+  await expect(page.locator(".band h1")).toHaveText("22 683 427 000 000 kr");
+  await expect(page.locator(".band")).toContainText("30 Jun 2026");
   const rows = page.locator(".country.row");
   await expect(rows).toHaveCount(properties.size);
   await expect(rows.first()).toBeVisible();
@@ -84,7 +86,9 @@ test("the opening list and value are readable without scripts", async ({
   const value = page.locator(".value");
   await expect(value).toBeVisible();
   await expect(value).toContainText("Unlisted real estate");
-  await expect(value).toContainText(amount(releases[0].finance.market.NOK));
+  await expect(value).toContainText(
+    fullSum(amount(releases[0].finance.market.NOK), "NOK"),
+  );
   await context.close();
 });
 
@@ -97,11 +101,13 @@ test("query links stay empty of the opening list while their data loads", async 
     [
       "/?date=2026-06-30&country=France",
       async (page: Page) => {
-        await expect(page.locator(".split.results h3")).toHaveText(
+        await expect(page.locator(".split.results h2")).toHaveText(
           "100 🇫🇷 France",
         );
         await expect(page.locator(".property")).toHaveCount(30);
-        await expect(page.locator(".value")).toContainText("France · 62.47bn");
+        await expect(page.locator(".value")).toContainText(
+          "France · 62,47 mrd. kr",
+        );
       },
     ],
     [
@@ -136,13 +142,17 @@ test("query links stay empty of the opening list while their data loads", async 
     await page.goto(url, { waitUntil: "domcontentloaded" });
     // No script has run yet: what is hidden here is hidden by the guard
     // the server sent, not by React.
-    await expect(page.locator("h1")).toHaveText("Real estate holdings");
+    // Before hydration, the fund and property headings share the HTML.
+    await expect(page.locator(".workspace .title")).toHaveText("Real estate holdings");
+    await expect(page.locator(".workspace .title")).toBeVisible();
+    await expect(page.locator(".band h1")).toBeHidden();
     await expect(page.locator(".country.row").first()).toBeHidden();
     await expect(page.locator(".value")).toBeHidden();
     releaseChunks();
     // React keeps the linked view empty until its own data arrives.
     await expect(page.locator(".country.row")).toHaveCount(0);
     releaseData();
+    await expect(page.locator("h1")).toHaveText("Real estate holdings");
     await afterData(page);
     await context.close();
   }
@@ -164,7 +174,7 @@ test("the opening rows match the loaded list without console or page errors", as
   await quietTiles(page);
   const release = holdDisclosures(page);
   const requested = page.waitForRequest(/\/holdings\/\d{4}-.*\.json$/);
-  await page.goto("/");
+  await page.goto("/?tab=property");
   await propertiesTab(page);
   await expect(page.locator(".country.row")).toHaveCount(properties.size);
   // The request is out, so React is attached and the rows below are the ones
@@ -190,6 +200,8 @@ test("the opening rows match the loaded list without console or page errors", as
   problems.length = 0;
   await page.locator(".brand").click();
   await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator(".front .mix-heading")).toContainText("Holdings");
+  await page.locator("header nav:visible, .main-nav:visible").getByRole("button", {name: "Real estate", exact:true}).click();
   await propertiesTab(page);
   await expect(page.locator(".country.row")).toHaveCount(properties.size);
   await expect(page.locator(".country.row").first()).toBeVisible();
@@ -202,7 +214,7 @@ test("a country picked before the data arrives opens its list", async ({
   await quietTiles(page);
   const release = holdDisclosures(page);
   const requested = page.waitForRequest(/\/holdings\/\d{4}-.*\.json$/);
-  await page.goto("/");
+  await page.goto("/?tab=property");
   await propertiesTab(page);
   await requested;
   await page.locator(".country.row").filter({ hasText: "France" }).click();
@@ -210,7 +222,7 @@ test("a country picked before the data arrives opens its list", async ({
   await expect(page.locator(".country.row")).toHaveCount(0);
   await expect(page.getByLabel("Search holdings")).toBeVisible();
   release();
-  await expect(page.locator(".split.results h3")).toHaveText(
+  await expect(page.locator(".split.results h2")).toHaveText(
     `${properties.get("France")} 🇫🇷 France`,
   );
   await expect(page.locator(".property").first()).toBeVisible();

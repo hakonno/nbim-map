@@ -17,6 +17,25 @@ export function amount(value: number) {
   );
 }
 
+// Kroner are written the Norwegian way, because most who read sums in kroner
+// are Norwegian. To them a "billion" is a thousand times more than in English,
+// and a comma marks decimals, so "1,191bn" can be misread twice.
+const space = "\u00a0";
+const norwegian = (text: string) =>
+  text
+    .replaceAll(",", space)
+    .replace(".", ",")
+    .replace(/(bn|m)$/, (unit) => space + (unit === "bn" ? "mrd." : "mill."));
+
+/** An English sum for tables, "1,191bn", as its currency is written:
+ *  "1 191 mrd." in kroner. */
+export const bareSum = (sum: string, currency: Currency) =>
+  currency === "NOK" ? norwegian(sum) : sum;
+
+/** The same with the currency: "1 191 mrd. kr" or "$124bn". */
+export const fullSum = (sum: string, currency: Currency, dollars = "$") =>
+  currency === "NOK" ? norwegian(sum) + space + "kr" : dollars + sum;
+
 // The international fund is an allocation, even though it has no map pin.
 // Keep absent rows missing so a new disclosure cannot imply a 100% loss.
 export function allocations(
