@@ -1,5 +1,5 @@
 {
-  "name": "nbim-map",
+  "name": "nbim-portfolio",
   "version": "0.1.0",
   "private": true,
   "description": "Interactive atlas of Norway’s sovereign wealth fund across equities, bonds, real estate and renewable energy infrastructure",
@@ -17,12 +17,12 @@
     "maplibre-gl",
     "next.js"
   ],
-  "homepage": "https://github.com/hakonno/nbim-map",
-  "bugs": "https://github.com/hakonno/nbim-map/issues",
+  "homepage": "https://github.com/hakonno/nbim-portfolio",
+  "bugs": "https://github.com/hakonno/nbim-portfolio/issues",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/hakonno/nbim-map.git"
+    "url": "https://github.com/hakonno/nbim-portfolio.git"
   },
   "scripts": {
     "dev": "next dev",

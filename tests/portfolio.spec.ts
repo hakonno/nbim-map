@@ -133,6 +133,14 @@ test("source links follow the chosen disclosure, and opening a draft leaks no qu
   await expect(dialog).toContainText("Half-year report");
   await dialog.getByRole("button", { name: "Close" }).click();
   await tab(page, "Bonds").click();
+  // An issue draft must never copy search terms, coordinates or the page URL.
+  await page.evaluate(() => {
+    const url = new URL(location.href);
+    url.searchParams.set("q", "private-query");
+    url.searchParams.set("lat", "12.3456");
+    url.searchParams.set("lng", "34.5678");
+    history.replaceState(history.state, "", url);
+  });
   await page.getByRole("button", { name: "About", exact: true }).click();
   await expect(dialog.getByRole("link", { name: /View NBIM/ })).toHaveAttribute(
     "href",
@@ -144,13 +152,14 @@ test("source links follow the chosen disclosure, and opening a draft leaks no qu
       .getAttribute("href"))!,
   );
   expect(issue.origin + issue.pathname).toBe(
-    "https://github.com/hakonno/nbim-map/issues/new",
+    "https://github.com/hakonno/nbim-portfolio/issues/new",
   );
   expect(issue.searchParams.get("body")).toContain(
     "Section: bonds\nHoldings date: 2025-06-30",
   );
+  expect([...issue.searchParams.keys()]).toEqual(["body"]);
   expect(issue.searchParams.get("body")).not.toMatch(
-    /https?:|localhost|[?&]y=/,
+    /https?:|localhost|[?&]y=|private-query|12\.3456|34\.5678/,
   );
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);

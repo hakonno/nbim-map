@@ -1,5 +1,5 @@
 export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://nbim-map.vercel.app";
+  process.env.NEXT_PUBLIC_SITE_URL || "https://oilfund.hakono.me";
 export const SITE_NAME = "NBIM Portfolio";
 export const SITE_DESCRIPTION =
   "Look up what Norway’s oil fund owns around the world. Explore shares, bonds, properties and renewable energy investments from 1998 onwards.";

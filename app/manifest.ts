@@ -5,7 +5,7 @@ import { SITE_DESCRIPTION, SITE_NAME } from "./siteMetadata";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: SITE_NAME,
-    short_name: "NBIM Map",
+    short_name: SITE_NAME,
     description: SITE_DESCRIPTION,
     start_url: "/",
     display: "standalone",

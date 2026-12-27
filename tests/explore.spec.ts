@@ -786,7 +786,7 @@ test("About describes the disclosure controls visible at this width", async ({
   await expect(help).toContainText("We don’t save your location");
   await expect(help.getByRole("link", { name: /Open source on GitHub/ })).toHaveAttribute(
     "href",
-    "https://github.com/hakonno/nbim-map",
+    "https://github.com/hakonno/nbim-portfolio",
   );
   await help.getByRole("link", { name: /NBIM/ }).scrollIntoViewIfNeeded();
   const close = help.getByRole("button", { name: "Close" });
