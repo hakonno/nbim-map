@@ -97,15 +97,18 @@ If the connection breaks while a page loads, the page loads again once its missi
 
 ## Configuration and privacy
 
-Both settings in [the example environment file](.env.example) are optional and public. Set them before building. Never put secrets in either value.
+The settings in [the example environment file](.env.example) are optional and public. Set them before building. Never put secrets in them.
 
 | Variable | Purpose |
 | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | Set the public origin for metadata and the sitemap when hosting a fork. |
 | `NEXT_PUBLIC_METRICS_URL` | Enable optional event counts by supplying a receiving endpoint. Empty by default. |
+| `NEXT_PUBLIC_VISITS_URL` | Enable the optional visit counter by supplying a receiving endpoint. Empty by default. |
 
 Production builds on Vercel keep [Web Analytics](https://vercel.com/docs/analytics) for page views. [The page filter](components/PageAnalytics.tsx) strips query strings and fragments and groups individual property URLs. Search and disclosure changes stay on the same page. Local builds and previews omit the analytics component. The site sends only the origin in the HTTP referrer header.
 
 When event counts are enabled at build time, About explains what the browser sends. The separate optional [event sender](lib/atlas.ts) posts a fixed event name as plain text without credentials or a referrer. It sends no search terms, property IDs or coordinates. Counts describe actions, not unique people. A filter counts when selected, a search when typing begins and Near me when a location is returned. For a cross-origin endpoint, allow the site origin and accept plain-text POST bodies from the [fixed event list](lib/atlas.ts). The repository includes no collector. Review server logging and retention before enabling it. The tile provider receives requests for the viewed area.
+
+The optional [visit counter](lib/visits.ts) covers what page views alone miss: most views share the address `/`, and many automatic visits only load the page. It waits for the first tap, key or pointer movement. Then it posts JSON as plain text, such as `{"page":"/equities/company","from":"www.google.com"}`, with the kind of page and the referring host. While the page is used, it sends `{"page":"/equities/company","active":true}` at most every two minutes. It stores nothing in the browser and never sends which company, property or search was opened. The receiver sees the network address, as with any request, and decides what to keep. About explains the counter when it is enabled, so keep that text true for your receiver.
 
 The [MIT license](LICENSE) covers the code, not the map tiles in `public/world/`. See [source attribution](docs/data.md#source-attribution) for the holdings, the basemap and those tiles.

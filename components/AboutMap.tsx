@@ -142,6 +142,18 @@ export function AboutMap({
               </p>
             </>
           )}
+          {process.env.NEXT_PUBLIC_VISITS_URL && (
+            <>
+              <h3>How do we count visitors?</h3>
+              <p>
+                Once you start using the page, we count the kind of page you are
+                on and the site you came from, but not which company or property
+                you look at. A shortened network address and your browser type
+                give an estimate of visitors and their area for that day. We
+                don’t use cookies or save the address.
+              </p>
+            </>
+          )}
           <a className="repo-link" href={repo} target="_blank" rel="noreferrer">
             Open source on GitHub ↗
           </a>
