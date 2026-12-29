@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 import { period, source } from "@/lib/atlas";
 import type { Tab } from "./fund/usePlace";
 
-const repo = "https://github.com/hakonno/nbim-map";
+const repo = "https://github.com/hakonno/nbim-portfolio";
 
 export function AboutMap({
   date,

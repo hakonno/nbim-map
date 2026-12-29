@@ -6,9 +6,11 @@ Explore Norway’s sovereign wealth fund by country, company, borrower and prope
 
 ## Development
 
-Use a current Node.js 22 or 24 release and npm. From a fresh checkout, run the following commands.
+Use a current Node.js 22 or 24 release and npm.
 
 ```sh
+git clone https://github.com/hakonno/nbim-portfolio.git
+cd nbim-portfolio
 npm ci
 npm run dev
 ```
@@ -101,7 +103,7 @@ The settings in [the example environment file](.env.example) are optional and pu
 
 | Variable | Purpose |
 | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | Set the public origin for metadata and the sitemap when hosting a fork. |
+| `NEXT_PUBLIC_SITE_URL` | Override the default origin, `https://oilfund.hakono.me`, for metadata and the sitemap when hosting a fork. |
 | `NEXT_PUBLIC_METRICS_URL` | Enable optional event counts by supplying a receiving endpoint. Empty by default. |
 | `NEXT_PUBLIC_VISITS_URL` | Enable the optional visit counter by supplying a receiving endpoint. Empty by default. |
 
